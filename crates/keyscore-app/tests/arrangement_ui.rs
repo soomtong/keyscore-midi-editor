@@ -470,3 +470,63 @@ fn arrangement_playhead_follows_transport(cx: &mut TestAppContext) {
     assert!(x > 0.0, "{x}");
     assert!(cx.read(|cx| view.read(cx).arrangement().scene().playhead.is_none()));
 }
+
+// ---------- 23. 따라가기는 커서가 바뀔 때만(S4-T1a 리뷰 2) ----------
+
+/// 그릴 때 커서가 바뀌었으면 따라간다(`observe_cursor`). 휠로 멀리 간 뒤 커서와 상관없는 편집(트랙 이름)은 뷰포트를
+/// 되돌리지 않고, 위에 트랙을 여럿 넣어 커서 줄이 내려가면 따라간다.
+#[gpui_kit::test]
+fn arrangement_follows_cursor_changes_but_not_unrelated_edits(cx: &mut TestAppContext) {
+    let (handle, view) = setup(cx, "follow-only-on-change");
+    let at = main_view_origin(cx, handle) + point(px(200.0), px(20.0));
+    let shift = Modifiers {
+        shift: true,
+        ..Modifiers::default()
+    };
+    wheel(cx, handle, at, 0.0, -9600.0, shift);
+    let away = arr_viewport(cx, &view);
+    assert!(away.first_tick > 0.0);
+    let ids = track_ids(cx, &view);
+    let edit = |cx: &mut TestAppContext, edits: Vec<keyscore_core::Edit>| {
+        cx.update(|cx| {
+            view.update(cx, |w, cx| {
+                w.document().update(cx, |doc, cx| {
+                    doc.apply(edits).unwrap();
+                    cx.notify();
+                });
+            });
+        });
+        cx.run_until_parked();
+        render(cx, handle);
+    };
+    edit(
+        cx,
+        vec![keyscore_core::Edit::SetTrackProp {
+            track: ids[1],
+            prop: keyscore_core::TrackProp::Name("Renamed".into()),
+        }],
+    );
+    assert_eq!(
+        arr_viewport(cx, &view),
+        away,
+        "커서가 그대로면 되돌리지 않는다"
+    );
+    // 줄 0(현재 트랙) 위에 트랙 40개: 커서 줄이 40으로 내려가고 뷰포트가 따라간다
+    let inserts = (0..40)
+        .map(|i| keyscore_core::Edit::InsertTrack {
+            index: 0,
+            track: Box::new(Track::new(
+                format!("N{i}"),
+                Channel::new(4).unwrap(),
+                TrackColor::new(3).unwrap(),
+            )),
+        })
+        .collect();
+    edit(cx, inserts);
+    let (row, tick) = cursor(cx, &view);
+    assert_eq!((row, tick), (40, 0));
+    let vp = arr_viewport(cx, &view);
+    assert_eq!(vp.first_tick, 0.0, "틱 0이 보인다");
+    let y = vp.y_of(40.0);
+    assert!(y >= 0.0 && y + vp.row_height <= vp.height + 0.5, "{vp:?}");
+}

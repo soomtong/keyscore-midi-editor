@@ -339,9 +339,10 @@ impl ProjectWindow {
             if entered_piano_roll {
                 self.entered_piano_roll(cx);
             }
-            // 배치 뷰로 돌아오면 피아노롤에서 움직인 커서(틱·트랙)를 보이게 한다(S4-T1a 리뷰 1 지적 1)
+            // 배치 뷰로 돌아오면 피아노롤에서 움직인 커서(틱·트랙)를 보이게 한다(S4-T1a 리뷰 1 지적 1). 숨어 있는
+            // 동안 주 뷰 크기가 바뀌었을 수 있어 다음 그리기의 크기로 판단한다(리뷰 2 지적 3)
             if entered_arrangement {
-                self.follow_arrangement_cursor(cx);
+                self.arrangement.follow_on_next_paint();
             }
             // FSM이 선택을 비웠으면(뷰 전환, 선택 해제) 실제 선택도 비운다(S3-T2). 기준 칸만 남은 상태도 선택 중이라
             // 함께 지운다. 남기면 문서가 바뀔 때 노트 없는 `Selection` 컨텍스트가 다시 켜진다(리뷰 4 지적 3).

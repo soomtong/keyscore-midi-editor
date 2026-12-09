@@ -298,6 +298,10 @@ pub(crate) struct Inner {
     pub(crate) painted_labels: Vec<String>,
     /// 크기를 알기 전에 온 따라가기 요청.
     pending: Option<Follow>,
+    /// 마지막 그리기 때의 커서(줄, 틱). 그릴 때 커서가 이것과 다르면 따라간다(`observe_cursor`).
+    last_cursor: Option<(usize, Tick)>,
+    /// 다음 그리기에서 커서가 같아도 따라간다(배치 뷰에 다시 들어올 때).
+    follow_next: bool,
 }
 
 /// 크기를 알기 전에 미뤄 둔 뷰포트 요청.
@@ -373,6 +377,21 @@ impl Inner {
         self.first_row = self.first_row.clamp(0.0, max_first);
     }
 
+    /// 그릴 때(`set_size` 뒤): 커서가 마지막 그리기 때와 다르거나 다시 들어온 직후면 지금 크기로 따라간다.
+    ///
+    /// 커서(현재 트랙 줄, 공유 틱)를 바꾸는 길은 키·Step 입력·트랙 순서 바꾸기·undo·피아노롤 등 여럿이다. 길마다
+    /// 따라가기를 부르면 빠지는 길이 생기므로(S4-T1a 리뷰 1·2) 그리는 자리 한곳에서 본다. 휠 스크롤은 커서를
+    /// 바꾸지 않아 되돌리지 않는다.
+    pub(crate) fn observe_cursor(&mut self, cursor: Option<(usize, Tick)>) {
+        if (self.follow_next || cursor != self.last_cursor)
+            && let Some(c) = cursor
+        {
+            self.ensure_visible(c);
+        }
+        self.follow_next = false;
+        self.last_cursor = cursor;
+    }
+
     /// 그릴 때: 크기와 트랙 수를 적고, 처음 크기를 알면 미뤄 둔 요청을 적용한다.
     pub(crate) fn set_size(&mut self, width: f32, height: f32, rows: usize) {
         let first = !self.sized();
@@ -413,6 +432,8 @@ impl ArrangementState {
                 painted: 0,
                 painted_labels: Vec::new(),
                 pending: None,
+                last_cursor: None,
+                follow_next: false,
             })),
         }
     }
@@ -480,6 +501,12 @@ impl ArrangementState {
     /// 커서(줄, 틱)가 보이도록. 크기를 모르면 처음 크기를 알 때 한다.
     pub fn ensure_visible(&self, cursor: (usize, Tick)) {
         self.inner.borrow_mut().ensure_visible(cursor);
+    }
+
+    /// 다음 그리기에서 커서를 보이게 한다. 그때의 크기로 판단한다(배치 뷰가 숨어 있는 동안 크기가 바뀔 수 있다,
+    /// S4-T1a 리뷰 2 지적 3).
+    pub fn follow_on_next_paint(&self) {
+        self.inner.borrow_mut().follow_next = true;
     }
 
     /// 커서를 가운데로.

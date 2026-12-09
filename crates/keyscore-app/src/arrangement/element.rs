@@ -205,6 +205,7 @@ impl Element for ArrangementElement {
                 f32::from(bounds.size.height),
                 project.tracks().len(),
             );
+            inner.observe_cursor(self.cursor);
             let viewport = inner.viewport();
             let super::Inner {
                 scene, selection, ..
