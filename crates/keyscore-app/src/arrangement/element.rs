@@ -134,7 +134,10 @@ impl ArrangementElement {
         )
     }
 
+    /// 한 줄 글의 모양. 이름·가사는 `.ksq`·SMF에서 검사 없이 들어와 줄바꿈이 있을 수 있고 `shape_line`은 줄바꿈을
+    /// 받지 않는다(디버그 빌드 패닉, S4-T1a 리뷰 1 지적 3). 줄바꿈은 공백으로 바꿔 한 줄로 그린다.
     fn shape(text: &str, color: Hsla, window: &Window) -> ShapedLine {
+        let text = one_line(text);
         let run = TextRun {
             len: text.len(),
             font: window.text_style().font(),
@@ -143,12 +146,9 @@ impl ArrangementElement {
             underline: None,
             strikethrough: None,
         };
-        window.text_system().shape_line(
-            SharedString::from(text.to_owned()),
-            px(FONT_PX),
-            &[run],
-            None,
-        )
+        window
+            .text_system()
+            .shape_line(SharedString::from(text), px(FONT_PX), &[run], None)
     }
 }
 
@@ -248,7 +248,7 @@ impl Element for ArrangementElement {
                         x: slot.rect.x + TEXT_PAD,
                         y: slot.rect.y + 1.0 + LINE_HEIGHT_PX * f32_of(i),
                         line,
-                        text: SharedString::from(text.to_owned()),
+                        text: SharedString::from(one_line(text)),
                     });
                 }
             }
@@ -291,6 +291,11 @@ impl Element for ArrangementElement {
         }
         self.register_mouse(bounds, &prepainted.hitbox, window);
     }
+}
+
+/// 줄바꿈(`\n`, `\r`)을 공백으로 바꾼 한 줄.
+fn one_line(text: &str) -> String {
+    text.replace(['\n', '\r'], " ")
 }
 
 /// 작은 정수(글 줄 번호)를 f32로.
