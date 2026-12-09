@@ -59,7 +59,7 @@ cargo bench -p keyscore-app --bench arrangement: arrangement/scene_64x200 83.4 �
 
 - [x] fmt
 - [x] clippy -D warnings
-- [ ] test(정비 병합 후 전체 시험, 결과를 여기에 적는다)
+- [x] test: 리뷰 3 수정 뒤(`1b5b69f`) `cargo test --workspace --no-fail-fast` 2876 passed, 0 failed, 2 ignored
 - [x] deny(정비 브랜치 `maint/advisories-2026-12-09`를 `main`에 병합한 뒤 통과. 권고 DB가 새로 받은 권고라 이 Task와 따로 고쳤다: `docs/reports/maint/advisories-2026-12-09.md`)
 - [x] check-deps, check-deps.test, bench-check.test
 - [ ] 단계별 추가 게이트: 벤치(트랙 64 × 클립 200) 기준값 83402 ns 등록. `scripts/bench-check.py` 전체 비교는 리뷰 뒤 병합 전에 돌린다
