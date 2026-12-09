@@ -41,3 +41,7 @@ A.
 ## 결정
 
 A(2026-10-16, YoungTaek). 허용 목록에 `0BSD`, `CC0-1.0`을 더하고, 권고 넷은 ID와 이유를 적어 `deny.toml`에서 무시한다. gpui-kit을 올릴 때마다 무시 목록을 다시 본다.
+
+## 부록(2026-12-09): 같은 방침으로 더한 무시
+
+- RUSTSEC-2026-0543 `chrono` 유지보수 중단. `gpui-base`·`gpui-component`·`gpui-pre`의 전이 의존이고 안전한 업그레이드가 없다. A의 방침대로 `deny.toml` 무시 목록에 넣었다(`docs/reports/maint/advisories-2026-12-09.md`).
