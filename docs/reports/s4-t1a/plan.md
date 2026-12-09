@@ -66,10 +66,11 @@ impl ArrangementState {
     pub fn viewport(&self) -> Viewport;
     pub fn selection(&self) -> ClipSelection;
     pub fn set_selection(&self, selection: ClipSelection);
-    pub fn zoom(&self, factor: f64, cursor: Tick);
+    pub fn zoom(&self, factor: f64, cursor: (usize, Tick));
     pub fn zoom_reset(&self, cursor: (usize, Tick));
     pub fn zoom_at(&self, factor: f64, x: f32);
-    pub fn scroll_by(&self, dx: f32, dy: f32, rows: usize);
+    /// 세로 한계는 마지막으로 그린 트랙 수(`set_size`가 적음).
+    pub fn scroll_by(&self, dx: f32, dy: f32);
     pub fn ensure_visible(&self, cursor: (usize, Tick));
     pub fn center(&self, cursor: (usize, Tick));
     pub fn painted_clips(&self) -> usize;          // 시험용
