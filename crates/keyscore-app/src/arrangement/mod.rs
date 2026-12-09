@@ -330,6 +330,9 @@ impl Inner {
             return;
         }
         self.pending = None;
+        // 커서 줄은 트랙이 있는 줄이다. 마지막으로 그린 뒤 트랙이 늘었으면(새 트랙, undo) 그 수로 자르면 새 줄이
+        // 화면 밖에 남는다(S4-T1a 리뷰 1 지적 2). 다음 그리기의 `set_size`가 실제 수로 다시 맞춘다.
+        self.rows = self.rows.max(cursor.0 + 1);
         let vp = self.viewport();
         let tick = tick_f(cursor.1.get());
         let span = f64::from(vp.width) / vp.px_per_tick;
@@ -355,6 +358,9 @@ impl Inner {
             return;
         }
         self.pending = None;
+        // 커서 줄은 트랙이 있는 줄이다. 마지막으로 그린 뒤 트랙이 늘었으면(새 트랙, undo) 그 수로 자르면 새 줄이
+        // 화면 밖에 남는다(S4-T1a 리뷰 1 지적 2). 다음 그리기의 `set_size`가 실제 수로 다시 맞춘다.
+        self.rows = self.rows.max(cursor.0 + 1);
         let span = f64::from(self.width) / self.px_per_tick;
         self.first_tick = (tick_f(cursor.1.get()) - span / 2.0).max(0.0);
         self.first_row = row_f(cursor.0) + 0.5 - self.viewport().rows_visible() / 2.0;
