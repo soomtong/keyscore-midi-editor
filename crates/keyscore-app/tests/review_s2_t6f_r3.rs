@@ -165,7 +165,9 @@ fn min_window_skewed_widths_small_drags_are_saved(cx: &mut TestAppContext) {
     cx.simulate_window_resize(handle, size(px(720.0), px(600.0)));
     draw(cx, handle);
     let (_, track) = region(cx, handle, "track-list");
+    // `main-view`는 패널 안 둘레 4 px 여백 안쪽이다(S3-T1 리뷰 1 제안 4, S4-T1a부터 배치 뷰도). 패널 너비로 본다
     let (_, main) = region(cx, handle, "main-view");
+    let main = main + 8.0;
     let before = sizes(cx, &view);
     let target = before[2] - 5.0;
     resize_panel(cx, handle, &view, false, 2, target);

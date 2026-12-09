@@ -612,8 +612,10 @@ fn brk_next_note_walks_tail_note_and_only_this_track() {
 
 // ---------- 시도 12. 배치 뷰의 Cmd+A ----------
 
+/// S4-T1a부터 배치 뷰의 `Cmd+A`는 클립 전부를 고른다(S3-T2 이월). 노트 선택은 여전히 비고, FSM 선택과 컨텍스트는
+/// 클립 선택을 따른다.
 #[gpui_kit::test]
-fn brk_cmd_a_in_arrangement_view_does_nothing(cx: &mut TestAppContext) {
+fn brk_cmd_a_in_arrangement_view_selects_clips_not_notes(cx: &mut TestAppContext) {
     start(cx, "cmd-a-arr");
     let (handle, view) = open(cx, fixture());
     assert_eq!(
@@ -621,10 +623,11 @@ fn brk_cmd_a_in_arrangement_view_does_nothing(cx: &mut TestAppContext) {
         View::Arrangement
     );
     press(cx, handle, "cmd-a");
-    assert!(selection_of(cx, &view).is_empty());
-    assert!(!has_selection(cx, &view));
+    assert!(selection_of(cx, &view).is_empty(), "노트 선택은 없다");
+    assert!(!cx.read(|cx| view.read(cx).clip_selection().is_empty()));
+    assert!(has_selection(cx, &view));
     assert_eq!(
         cx.read(|cx| view.read(cx).mode_state().context_path()),
-        &["Normal", "Arrangement"]
+        &["Normal", "Arrangement", "Selection"]
     );
 }

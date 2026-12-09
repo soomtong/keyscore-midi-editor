@@ -209,7 +209,8 @@ fn zoom_before_first_layout_then_enter_far_clip_keeps_cursor_visible(cx: &mut Te
     let far = 50 * BAR;
     let (handle, view) = open(cx, project_with_clip(clip(far, BAR, &[note(0, 960, 60)])));
     assert_eq!(current_view(cx, &view), View::Arrangement);
-    press(cx, handle, "cmd-= cmd-= cmd-= cmd-= cmd-=");
+    // S4-T1a부터 배치 뷰의 `cmd-=`는 배치 뷰를 줌한다. 피아노롤이 그려지기 전의 줌은 API로 직접 건다
+    cx.read(|cx| view.read(cx).piano_roll().zoom(1.25_f64.powi(5)));
     let zoomed = vp(cx, &view);
     assert!(zoomed.px_per_tick > DEFAULT_PX_PER_TICK, "{zoomed:?}");
     assert_eq!(zoomed.width, 0.0, "아직 그리기 전");
