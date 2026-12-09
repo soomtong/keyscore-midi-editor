@@ -79,3 +79,22 @@ cargo bench -p keyscore-app --bench arrangement: arrangement/scene_64x200 83.4 �
 - FSM 선택 = 노트 선택 또는 클립 선택(`sync_selection_mode`). 한쪽만 남는 경로가 있는지(뷰 전환, `select::Clear`, 문서 변경).
 - `ArrangementState`의 크기 모를 때 미뤄 둔 따라가기(`pending`)와 `set_size` 순서.
 - 글 그리기를 `paint_layer` 안에서 블록마다 `with_content_mask`로 감싼다. 레이어 안의 마스크가 실제로 자르는지는 헤드리스 시험이 보지 못한다(실제 창 확인 필요).
+
+## 리뷰 대응
+
+- 리뷰 1(수정 후 재리뷰): 지적 1 `6afdebd`, 지적 2 `ff5e440`, 지적 3 `f2e1b50`, 제안 4–7 `00a7021`.
+- 리뷰 2(수정 후 재리뷰): 지적 1–3을 `783f9a3` 하나로 고쳤다. 길마다 따라가기를 부르던 것을 그리는 자리(`Inner::observe_cursor`)로 모았다. 그릴 때 커서(줄, 틱)가 마지막 그리기와 다르면 지금 크기로 따라가고, 배치 뷰에 다시 들어오면(`follow_on_next_paint`) 커서가 같아도 다음 그리기의 크기로 따라간다.
+
+따라가기 경로 목록(리뷰 2 제안 4)과 그 시험
+
+| 경로 | 무엇이 바뀌나 | 시험 |
+| --- | --- | --- |
+| 배치 뷰 키(`h l j k`, `Ctrl+…`, `Tab`) | 줄·틱 | `arrangement_keys_move_cursor_and_follow` |
+| 클릭 | 줄·틱 | `arrangement_click_moves_cursor` |
+| 피아노롤에서 움직이고 `v`/`Enter` 복귀 | 줄·틱 | `review_s4_t1a::brk_cursor_moved_in_piano_roll_is_visible_after_v` |
+| 숨어 있는 동안 주 뷰 폭이 바뀜 | 크기 | `review_s4_t1a_r2::brk2_follow_on_v_uses_current_width` |
+| 배치 뷰 Step 입력 뒤 Normal | 틱 | `review_s4_t1a_r2::brk2_cursor_after_step_input_in_arrangement_is_visible` |
+| 새 트랙(`track::New`) | 줄·트랙 수 | `review_s4_t1a::brk_new_track_below_last_row_is_followed` |
+| 트랙 순서 바꾸기·위 트랙 삽입·undo | 줄(같은 트랙 id) | `review_s4_t1a_r2::brk2_moving_current_track_down_is_followed`, `arrangement_follows_cursor_changes_but_not_unrelated_edits` |
+| 커서와 상관없는 편집·휠 스크롤 | 없음(되돌리지 않음) | `arrangement_follows_cursor_changes_but_not_unrelated_edits` |
+| 줌·가운데 맞추기 키 | 배율 | `arrangement_zoom_keys_do_not_touch_piano_roll` |
