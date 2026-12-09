@@ -15,6 +15,8 @@
 - 이월(S3-T2): 배치 뷰 Element에 피아노롤과 같은 우클릭 메뉴 「마크 설정 ▸ a–z」「마크로 이동 ▸ a–z」를 단다(`ProjectWindow::open_piano_roll_menu`와 같은 `open_popup_with`, 결정 `2026-10-17-vim-marks-visible-ui` a). `select::All`은 배치 뷰에서 클립 전부를 선택한다(지금은 아무 일도 하지 않음, `selection.rs` `select_all`). `transport::PlayFromCursor`는 배치 뷰 커서가 생기면 그 커서부터(지금은 처음부터, `transport_play_from_cursor`). `cursor::NextClip/PrevClip/ClipStart/ClipEnd`·마크는 지금 피아노롤 커서(창에 하나)를 움직인다. 배치 뷰 커서를 따로 두면 뷰에 따라 나눈다.
 - 이월(S3-T4c, 결정 `2026-10-17-mode-entry-view.md`): 배치 뷰 Step 모드의 위치 표시는 지금 자리표시 안의 글이다(`ProjectWindow::arrangement_step`, `render_arrangement_step`, 시험 `tests/arrangement_step.rs`). 격자가 생기면 Step 커서(트랙, 틱)를 격자 위에 그리고, 클립 밖이면 입력하면 생길 클립을 고스트 블록으로 그린다(마디는 `arrangement_step`과 같은 계산). 글 표시는 접근성 이름으로 남기거나 지우고, 시험의 기대를 그에 맞게 고친다.
 
+- 나눔(2026-12-09, 결정 `2026-12-09-s4-t1-arrangement-view.md` 1절): S4-T1a 배치 뷰 Element(격자·클립 블록·커서와 기본 이동·선택 모양과 `Cmd+A`·재생 헤드·줌·스크롤·`v`/`Enter`/`Esc`·줌 처리기 나눔·벤치), S4-T1b 이월 줄(우클릭 마크 메뉴, `PlayFromCursor`, Step 커서·고스트 클립을 격자에). `Esc`는 A13 결정대로 뷰를 바꾸지 않는다.
+
 ### S4-T2 클립 조작 키
 
 - 범위: REQ 5.10 표와 목록. 수식키 체계의 클립 단위 적용, `Shift+이동` 선택, `x`/`Cmd+X/C/V/D`(겹치면 뒤로 밀기), `r`, `/` 분할(레인 데이터 경계 보간, CTL-7 준비), `Cmd+J`, 비파괴 트림(줄여도 노트 보존, 늘리면 복귀), 빈 공간 확장, 트랙 간 이동 시 채널 경고.
