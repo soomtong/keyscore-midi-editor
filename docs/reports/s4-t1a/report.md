@@ -99,3 +99,4 @@ cargo bench -p keyscore-app --bench arrangement: arrangement/scene_64x200 83.4 �
 | 커서와 상관없는 편집·휠 스크롤 | 없음(되돌리지 않음) | `arrangement_follows_cursor_changes_but_not_unrelated_edits` |
 | 줌·가운데 맞추기 키 | 배율 | `arrangement_zoom_keys_do_not_touch_piano_roll` |
 - 리뷰 3(수정 후 재리뷰, 상한): 지적 2 `01d5d38`, 제안 1 `1b5b69f`. 결정 요청 `docs/decisions/2026-12-09-s4-t1a-review-limit.md`(추천 A: 좁은 확인 1회).
+- 벤치(`scripts/bench-check.py`, 리뷰 3 수정 뒤): `arrangement/scene_64x200` 82.8 µs(기준 83.4, -0.7%), `pianoroll/scene_10k_notes` -10.5%, 나머지 ±5% 안. `ksq/read_100k_notes`만 +11.2%로 걸렸으나 이 브랜치는 `keyscore-core`를 바꾸지 않았고, 따로 두 번 돌리면 14.84·14.79 ms(기준 15.50, -4%)라 잡음으로 본다.
