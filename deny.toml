@@ -18,6 +18,7 @@ ignore = [
   { id = "RUSTSEC-2024-0436", reason = "paste: gpui-component·metal 전이 의존, 업그레이드 없음" },
   { id = "RUSTSEC-2026-0206", reason = "rustybuzz: usvg ← gpui-pre 전이 의존, 업그레이드 없음" },
   { id = "RUSTSEC-2026-0192", reason = "ttf-parser: 폰트 경로 전이 의존, 업그레이드 없음" },
+  { id = "RUSTSEC-2026-0543", reason = "chrono: gpui-base·gpui-component·gpui-pre 전이 의존, 업그레이드 없음(결정 2026-10-16 A의 방침)" },
 ]
 
 [licenses]
