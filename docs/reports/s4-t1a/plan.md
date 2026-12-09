@@ -42,6 +42,8 @@ pub struct ClipSelection { /* BTreeSet<(TrackId, ClipId)> */ }
 impl ClipSelection {
     pub fn is_empty(&self) -> bool; pub fn len(&self) -> usize;
     pub fn contains(&self, track: TrackId, clip: ClipId) -> bool;
+    /// 그 트랙의 선택된 클립(정렬). 장면이 줄마다 한 번 찾는다(벤치 때문에 더함).
+    pub fn in_track(&self, track: TrackId) -> &[ClipId];
     pub fn iter(&self) -> impl Iterator<Item = (TrackId, ClipId)>;
     pub fn all(project: &Project) -> ClipSelection;
     pub fn clear(&mut self);
@@ -116,7 +118,7 @@ pub fn clip_selection(&self) -> ClipSelection;
 | 13 | `viewport_cell_at_maps_rows_and_ticks` | 단위 | 좌표 → (줄, 틱), 밖이면 None |
 | 14 | `arrangement_v_enter_esc_transitions` | UI | `v` 왕복, `Enter` 진입, 배치 뷰 `Esc`는 뷰 유지·선택만 해제(게이트) |
 | 15 | `arrangement_paints_clips_with_names_and_lyrics` | UI | 실제 창이 그린 블록 수·글 |
-| 16 | `arrangement_keys_move_cursor_and_follow` | UI | `h l j k ctrl-h ctrl-l ctrl-j ctrl-k`, 뷰포트 따라감, 미리듣기 없음 |
+| 16 | `arrangement_keys_move_cursor_and_follow` | UI | `h l j k ctrl-h ctrl-l ctrl-j ctrl-k`·`tab`, 뷰포트 따라감 |
 | 17 | `arrangement_zoom_keys_do_not_touch_piano_roll` | UI | 배치 뷰 줌은 배치 뷰만, 피아노롤 줌은 피아노롤만(이월 S3-T1 제안 7) |
 | 18 | `arrangement_select_all_and_escape` | UI | `Cmd+A` 전부, `Esc` 해제, 컨텍스트 `Selection`, 뷰 전환이 선택을 비움, undo로 사라진 클립 빠짐 |
 | 19 | `arrangement_wheel_scrolls_and_pinch_zooms` | UI | 휠 세로 = 트랙 줄, `Shift+휠` 가로, `Cmd+휠` 줌 |

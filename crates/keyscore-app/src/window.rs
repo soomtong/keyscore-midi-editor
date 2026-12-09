@@ -113,6 +113,8 @@ pub struct ProjectWindow {
     pub(crate) autosave: crate::autosave::WindowAutosave,
     /// 피아노롤 커서·뷰포트·선택(S3-T1).
     pub(crate) pianoroll: crate::pianoroll::PianoRollState,
+    /// 배치 뷰의 뷰포트·클립 선택(S4-T1a).
+    pub(crate) arrangement: crate::arrangement::ArrangementState,
     /// 음 키 대기·레가토 기억·마지막 편집(S3-T3b).
     pub(crate) note_ops: crate::note_ops::NoteOpsState,
     pub(crate) vim: crate::vim::VimState,
@@ -218,6 +220,7 @@ impl ProjectWindow {
             file_flow: false,
             autosave: crate::autosave::WindowAutosave::new(),
             pianoroll: crate::pianoroll::PianoRollState::new(),
+            arrangement: crate::arrangement::ArrangementState::new(),
             note_ops: crate::note_ops::NoteOpsState::default(),
             vim: crate::vim::VimState::default(),
             step: crate::step::StepState::new(AppSettings::get(cx).input.step_default_length),
@@ -343,6 +346,11 @@ impl ProjectWindow {
                     .set_selection(crate::pianoroll::Selection::default());
                 self.pianoroll.set_anchor(None);
             }
+            // 배치 뷰의 클립 선택도 같은 FSM 선택이다(S4-T1a)
+            if !next.has_selection() && !self.arrangement.selection().is_empty() {
+                self.arrangement
+                    .set_selection(crate::arrangement::ClipSelection::default());
+            }
             // 입력란에서 전역 키(`ctrl-tab`)로 모드가 바뀌면 문서로 포커스를 옮긴다. 그대로 두면 상태줄은
             // 새 모드인데 키는 입력란 글자가 된다(리뷰 2 제안 1).
             if self.field_focused(window, cx) {
@@ -432,6 +440,10 @@ impl ProjectWindow {
             self.current_track = track;
             // 오퍼레이터 대기는 그 트랙의 커서에 걸린 것이다(S3-T3c)
             self.clear_operator(cx);
+            // 배치 뷰는 커서 줄이 보이게 따라간다(`Tab`·트랙 목록 클릭·`Ctrl+j/k`, S4-T1a)
+            if self.in_arrangement() {
+                self.follow_arrangement_cursor(cx);
+            }
             cx.notify();
         }
     }
@@ -1273,7 +1285,7 @@ impl Render for ProjectWindow {
         let main_view = match self.mode.view() {
             View::Arrangement => match self.arrangement_step(cx) {
                 Some(shown) => Self::render_arrangement_step(shown, cx).into_any_element(),
-                None => Self::region("main-view", "배치 뷰", cx).into_any_element(),
+                None => self.render_arrangement(cx).into_any_element(),
             },
             View::PianoRoll => self.render_piano_roll(window, cx).into_any_element(),
         };

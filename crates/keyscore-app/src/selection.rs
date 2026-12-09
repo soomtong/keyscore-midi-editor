@@ -100,6 +100,10 @@ impl ProjectWindow {
             self.pianoroll.set_anchor(None);
         }
         self.sync_selection_mode(cx);
+        // 배치 뷰에서도 같은 시간 커서를 움직이는 키(`Cmd+←→`, 마크)가 있다. 그때는 배치 뷰가 따라간다(S4-T1a)
+        if self.in_arrangement() {
+            self.follow_arrangement_cursor(cx);
+        }
         self.pianoroll.ensure_cursor_visible();
         // 커서를 따라 뷰포트가 움직였으면 끄는 중인 러버밴드도 다시 계산한다(S3-T6a 리뷰 3 제안 1)
         self.piano_roll_view_changed(cx);
@@ -132,7 +136,9 @@ impl ProjectWindow {
     /// 비어도 `Shift+이동`의 기준 칸이 남아 있으면(빈 칸을 넓히는 중) 선택 중으로 본다. 그래야 `Esc`가 통상의
     /// 취소로 기준 칸을 지운다(리뷰 3 제안 5).
     pub(crate) fn sync_selection_mode(&mut self, cx: &mut Context<Self>) {
-        let has = !self.pianoroll.selection().is_empty() || self.pianoroll.anchor().is_some();
+        let has = !self.pianoroll.selection().is_empty()
+            || self.pianoroll.anchor().is_some()
+            || !self.arrangement.selection().is_empty();
         // 오퍼레이터 대기와 선택은 함께 있지 않다(S3-T3c 불변식). 메뉴·팔레트의 선택이나 undo가 되살린 노트로 선택이
         // 생기면 대기를 끝낸다. 대기 중 키 입력은 가로채기가 거르지만 키가 아닌 경로는 여기서만 잡힌다(리뷰 1 지적 1).
         if has {
@@ -168,6 +174,7 @@ impl ProjectWindow {
                 cx.notify();
             }
         }
+        self.arrangement_document_changed(cx);
         self.sync_selection_mode(cx);
     }
 
@@ -349,8 +356,12 @@ impl ProjectWindow {
     /// 입력란에 포커스가 있으면 글자 전체 선택이다. 표준 키(`cmd-a`)가 입력란의 바인딩보다 우선하므로 여기서
     /// 전파를 이어 입력란 바인딩이 실행되게 한다(KM-14의 undo와 같은 태도).
     fn select_all(&mut self, _: &select::All, window: &mut Window, cx: &mut Context<Self>) {
-        if Self::text_input_focused(window) || self.mode_state().view() != View::PianoRoll {
+        if Self::text_input_focused(window) {
             cx.propagate();
+            return;
+        }
+        if self.mode_state().view() != View::PianoRoll {
+            self.arrangement_select_all(cx);
             return;
         }
         self.select_in_current_clip(|clip, _| clip.notes().iter().cloned().collect(), cx);
@@ -359,6 +370,9 @@ impl ProjectWindow {
     /// `Esc`(`Normal > Selection`): 선택 해제. 커서·뷰는 그대로다(A13).
     fn select_clear(&mut self, _: &select::Clear, _: &mut Window, cx: &mut Context<Self>) {
         self.pianoroll.set_anchor(None);
+        // 배치 뷰의 클립 선택도 지운다(S4-T1a). 노트 선택을 바꾸는 `set_selection`이 FSM을 맞춘다
+        self.arrangement
+            .set_selection(crate::arrangement::ClipSelection::default());
         self.set_selection(Selection::default(), cx);
     }
 
@@ -798,7 +812,8 @@ impl ProjectWindow {
     /// 않게 창마다 한 번만 알린다(리뷰 1 제안 11).
     fn preview_cursor_note(&mut self, cx: &mut Context<Self>) {
         let settings = AppSettings::get(cx).preview.clone();
-        if !settings.on_move {
+        // 배치 뷰의 커서 이동은 노트를 미리듣지 않는다(결정 `2026-12-09-s4-t1-arrangement-view.md` 2절 4)
+        if !settings.on_move || self.in_arrangement() {
             return;
         }
         let Some((track_id, _, note)) = self.note_under_cursor(cx) else {

@@ -31,6 +31,7 @@ impl ProjectWindow {
             .on_action(cx.listener(Self::view_zoom_out))
             .on_action(cx.listener(Self::view_zoom_reset))
             .on_action(cx.listener(Self::view_center_cursor));
+        let element = Self::arrangement_handlers(element, cx);
         let element = Self::selection_handlers(element, cx);
         let element = Self::vim_handlers(element, cx);
         let element = Self::note_edit_handlers(element, cx);
@@ -194,6 +195,11 @@ impl ProjectWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // 배치 뷰도 같은 마디 이동이지만 노트 미리듣기·오퍼레이터가 없다(결정 2절 3·4)
+        if self.in_arrangement() {
+            self.arrangement_move(crate::arrangement::ArrangementMove::PrevBar, cx);
+            return;
+        }
         self.run_motion(Motion::PrevBar, window, cx);
     }
 
@@ -203,6 +209,10 @@ impl ProjectWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.in_arrangement() {
+            self.arrangement_move(crate::arrangement::ArrangementMove::NextBar, cx);
+            return;
+        }
         self.run_motion(Motion::NextBar, window, cx);
     }
 
@@ -230,6 +240,12 @@ impl ProjectWindow {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // 줌은 지금 뷰의 것만 바꾼다(S3-T1 리뷰 1 제안 7, S4-T1a)
+        if let Some(c) = self.arrangement_zoom_cursor(cx) {
+            self.arrangement.zoom(ZOOM_FACTOR, c);
+            cx.notify();
+            return;
+        }
         self.pianoroll.zoom(ZOOM_FACTOR);
         self.piano_roll_view_changed(cx);
         cx.notify();
@@ -241,6 +257,11 @@ impl ProjectWindow {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if let Some(c) = self.arrangement_zoom_cursor(cx) {
+            self.arrangement.zoom(1.0 / ZOOM_FACTOR, c);
+            cx.notify();
+            return;
+        }
         self.pianoroll.zoom(1.0 / ZOOM_FACTOR);
         self.piano_roll_view_changed(cx);
         cx.notify();
@@ -252,6 +273,11 @@ impl ProjectWindow {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if let Some(c) = self.arrangement_zoom_cursor(cx) {
+            self.arrangement.zoom_reset(c);
+            cx.notify();
+            return;
+        }
         self.pianoroll.zoom_reset();
         self.piano_roll_view_changed(cx);
         cx.notify();
@@ -263,6 +289,11 @@ impl ProjectWindow {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if let Some(c) = self.arrangement_zoom_cursor(cx) {
+            self.arrangement.center(c);
+            cx.notify();
+            return;
+        }
         self.pianoroll.center_cursor();
         self.piano_roll_view_changed(cx);
         cx.notify();
