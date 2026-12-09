@@ -98,3 +98,4 @@ cargo bench -p keyscore-app --bench arrangement: arrangement/scene_64x200 83.4 �
 | 트랙 순서 바꾸기·위 트랙 삽입·undo | 줄(같은 트랙 id) | `review_s4_t1a_r2::brk2_moving_current_track_down_is_followed`, `arrangement_follows_cursor_changes_but_not_unrelated_edits` |
 | 커서와 상관없는 편집·휠 스크롤 | 없음(되돌리지 않음) | `arrangement_follows_cursor_changes_but_not_unrelated_edits` |
 | 줌·가운데 맞추기 키 | 배율 | `arrangement_zoom_keys_do_not_touch_piano_roll` |
+- 리뷰 3(수정 후 재리뷰, 상한): 지적 2 `01d5d38`, 제안 1 `1b5b69f`. 결정 요청 `docs/decisions/2026-12-09-s4-t1a-review-limit.md`(추천 A: 좁은 확인 1회).
