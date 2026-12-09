@@ -110,6 +110,10 @@ impl ProjectWindow {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // 배치 뷰의 Action이다. 피아노롤에서 팔레트·사용자 키맵으로 와도 아무것도 하지 않는다(S4-T1a 리뷰 3 지적 2)
+        if !self.in_arrangement() {
+            return;
+        }
         self.arrangement_move(ArrangementMove::PrevBoundary, cx);
     }
 
@@ -119,14 +123,26 @@ impl ProjectWindow {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // 배치 뷰의 Action이다. 피아노롤에서 팔레트·사용자 키맵으로 와도 아무것도 하지 않는다(S4-T1a 리뷰 3 지적 2)
+        if !self.in_arrangement() {
+            return;
+        }
         self.arrangement_move(ArrangementMove::NextBoundary, cx);
     }
 
     fn cursor_track_up(&mut self, _: &cursor::TrackUp, _: &mut Window, cx: &mut Context<Self>) {
+        // 배치 뷰의 Action이다. 피아노롤에서 팔레트·사용자 키맵으로 와도 아무것도 하지 않는다(S4-T1a 리뷰 3 지적 2)
+        if !self.in_arrangement() {
+            return;
+        }
         self.arrangement_track_by(-1, cx);
     }
 
     fn cursor_track_down(&mut self, _: &cursor::TrackDown, _: &mut Window, cx: &mut Context<Self>) {
+        // 배치 뷰의 Action이다. 피아노롤에서 팔레트·사용자 키맵으로 와도 아무것도 하지 않는다(S4-T1a 리뷰 3 지적 2)
+        if !self.in_arrangement() {
+            return;
+        }
         self.arrangement_track_by(1, cx);
     }
 
