@@ -185,7 +185,14 @@ impl ProjectWindow {
         let mut c = self.pianoroll.cursor();
         c.tick = tick;
         self.pianoroll.set_cursor(c);
-        self.arrangement_cursor_moved(cx);
+        self.seal_history(cx);
+        self.clear_operator(cx);
+        // 누른 칸은 이미 보인다. 키 이동의 오른쪽 여유로 뷰포트를 밀면 더블클릭의 둘째 누름이 다른 칸에 떨어진다
+        // (S4-T1a 리뷰 3 제안 1). 그리기의 따라가기도 이 커서를 본 것으로 둔다
+        if let Some(cursor) = self.arrangement_cursor(cx) {
+            self.arrangement.accept_cursor(cursor);
+        }
+        cx.notify();
     }
 
     /// 가운데 주 뷰의 배치 뷰.

@@ -447,10 +447,8 @@ impl ProjectWindow {
             self.current_track = track;
             // 오퍼레이터 대기는 그 트랙의 커서에 걸린 것이다(S3-T3c)
             self.clear_operator(cx);
-            // 배치 뷰는 커서 줄이 보이게 따라간다(`Tab`·트랙 목록 클릭·`Ctrl+j/k`, S4-T1a)
-            if self.in_arrangement() {
-                self.follow_arrangement_cursor(cx);
-            }
+            // 배치 뷰는 다음 그리기에서 바뀐 커서 줄을 따라간다(`Inner::observe_cursor`). 여기서 따라가면 배치 뷰
+            // 클릭이 옛 틱으로 가로 스크롤한다(S4-T1a 리뷰 3 제안 1)
             cx.notify();
         }
     }

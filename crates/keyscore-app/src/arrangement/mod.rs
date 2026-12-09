@@ -509,6 +509,13 @@ impl ArrangementState {
         self.inner.borrow_mut().follow_next = true;
     }
 
+    /// 지금 커서를 따라가기 없이 본 것으로 둔다(클릭처럼 이미 보이는 자리로 옮겼을 때).
+    pub fn accept_cursor(&self, cursor: (usize, Tick)) {
+        let mut inner = self.inner.borrow_mut();
+        inner.last_cursor = Some(cursor);
+        inner.follow_next = false;
+    }
+
     /// 커서를 가운데로.
     pub fn center(&self, cursor: (usize, Tick)) {
         self.inner.borrow_mut().center(cursor);
