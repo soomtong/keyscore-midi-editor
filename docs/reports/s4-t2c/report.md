@@ -83,3 +83,11 @@ cargo test -p keyscore-app --no-fail-fast(fb96539, note_edit 고치기 전): 191
 | 5 | 제안 | 같은 채널 쌍 경고가 되풀이됨 | 같은 문구는 한 번만. 리뷰 시험 `rev_move_warning_repeats_same_channel_pair`의 기대값을 새 동작으로 고침(주석에 적음) |
 | 6 | 제안 | Step·Play 모드에서도 클립 키가 동작 | 유지. 피아노롤의 노트 편집도 모드를 보지 않고(`edit_allowed`는 뷰만 본다) 재생 중 편집은 DAW 관례다. Step 중 편집 키는 Step 입력의 키맵이 먼저 받는다 |
 | - | 범위 밖 | vim 프리셋의 `shift-h/l/k`가 배치 뷰에서 `note::*` | S4-T2d |
+
+## 리뷰 2 대응(판정 「수정 후 재리뷰」)
+
+| # | 구분 | 내용 | 대응 |
+| --- | --- | --- | --- |
+| 1 | 지적 | 커서 이동을 거치지 않는 트랙 바꾸기(`Tab`, `Ctrl+j/k`, 트랙 목록 클릭)가 기준 칸을 남김 | `set_current_track`에서 트랙이 바뀌면 기준 칸을 끊는다. `brk_tab_round_trip_keeps_old_extend_anchor`, `brk_last_first_track_round_trip_keeps_old_extend_anchor` 통과 |
+| 2 | 제안 | 결정 5절 7 문구가 「다른 쌍마다」 | 「다른 문구마다 한 번씩」으로 고침 |
+| - | 관찰 | 리뷰 1 시험의 원래 기대값이 이력에 없음 | 맞다. 리뷰 1 시험을 커밋하기 전에 기대값을 고쳤다. 원래 기대값(「채널 1 → 2; 채널 1 → 2」)은 `review-1.md`와 이 보고서 리뷰 1 대응 표에 남아 있다. 다음부터는 리뷰 시험을 받은 그대로 먼저 커밋한다 |

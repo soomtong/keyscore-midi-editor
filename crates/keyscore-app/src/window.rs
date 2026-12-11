@@ -477,6 +477,9 @@ impl ProjectWindow {
             self.current_track = track;
             // 오퍼레이터 대기는 그 트랙의 커서에 걸린 것이다(S3-T3c)
             self.clear_operator(cx);
+            // 커서 이동을 거치지 않는 트랙 바꾸기(`Tab`, `Ctrl+j/k`, 트랙 목록 클릭)도 `Shift+이동` 기준 칸을 끊는다
+            // (S4-T2c 리뷰 2 지적 1). 선택 넓히기는 이동 전에 기준 칸을 읽고 이동 뒤 다시 둔다.
+            self.arrangement.set_extend(None);
             // 배치 뷰의 커서 행이 바뀌었다. 트랙 목록 클릭·`Ctrl+j/k`처럼 커서 이동을 거치지 않는 길도 뷰포트가
             // 따라가게 여기서 맞춘다(S4-T1).
             if self.in_arrangement() {
