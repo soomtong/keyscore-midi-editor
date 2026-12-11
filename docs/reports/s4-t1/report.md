@@ -102,6 +102,19 @@ CI(macos-15) 결과: 실행 25 실패(시험 5, 위 표) → 실행 26 시험 �
 | 제안 5 | 받음 | 클립 끝 이어 쓰기의 `ExtendClip` 구간을 고스트로. 시험 `step_ghost_at_clip_end_shows_the_extension` | 2ad4908 |
 | 제안 6 | 받음(이월) | 단계 파일 S4-T5에 「메인 영역 상단 세그먼트 버튼」 이월 줄 | 문서 커밋 |
 
+### 리뷰 2 (`review-2.md`, 수정 후 재리뷰)
+
+Task가 이미 `main`에 있어 브랜치 `s4/t1-review-2-fixes`에서 고친다.
+
+| # | 종류 | 대응 | 커밋 |
+| --- | --- | --- | --- |
+| 지적 1 | 수정 | `keep_current_track`에서 현재 트랙의 (id, 행)이 바뀌면 배치 뷰가 커서 행을 따라간다(트랙 순서 바꾸기는 id가 그대로라 `set_current_track`을 지나지 않았다). 시험 `brk_moving_current_track_{below,above}_viewport_is_revealed` 통과 | 2ba66d3 |
+| 지적 2 | 수정 | `step_ghost`가 같은 클립의 `ExtendClip`과 `ReplaceNotes`(core `splice`의 밀기 확장) 가운데 큰 새 길이로 늘어나는 구간을 그린다. 시험 `brk_step_ghost_shows_extension_when_push_moves_notes_past_clip_end` 통과 | 9f65a2a |
+| 제안 1 | 받음 | `admit_row`를 `saturating_add`로. 시험 `brk_ensure_visible_with_row_usize_max_does_not_panic` 통과 | f57c754 |
+| 제안 2 | 받음 | `ClipBlock::lyric` 주석을 「클립 시작부터 박자표 맵의 그 마디 끝까지」로 | 1b39b56 |
+
+리뷰 2 대응 뒤 게이트(사람 Mac, 9f65a2a): fmt·clippy 통과. 개별 시험 `arrangement` 23, `arrangement_step` 9, `review_s4_t1_r1` 12, `review_s4_t1_r2` 11 통과. 전체 시험 2874 passed, 13 failed, 2 ignored. 실패는 `main`과 같은 모양의 S4-T1 밖 MIDI 시험이다. `MIDIClientCreate` `-304`가 12개(`review_s1_t2_r2` 7, `review_s2_t6d_r3` 2 + 자식, 그 밖), `review_s3_t8_r3::pause_just_before_loop_end_can_return_loop_end`(루프 끝 0/24, 부하)가 1개다. 따로 다시 돌리면 모두 통과했다(9·6·3).
+
 ## 병합 메모 (2026-11-05)
 
 사람이 2026-11-05에 「그냥 병합」을 지시해 병합 조건을 채우지 않은 채 `main`에 넣는다. 남은 것:
