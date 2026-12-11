@@ -242,20 +242,29 @@ impl ProjectWindow {
                 }),
                 _ => None,
             },
-            // 클립 끝의 이어 쓰기: 늘어나는 구간(옛 끝부터 새 끝까지)이 고스트다. 안 늘어나면 고스트 없음
+            // 기존 클립에 쓰는데 클립이 늘어나면 늘어나는 구간(옛 끝부터 새 끝까지)이 고스트다. 늘리는 길은 둘이다:
+            // 클립 끝의 이어 쓰기(`ExtendClip`)와 클립 안 밀어 넣기가 뒤 노트를 끝 밖으로 미는 경우(`ReplaceNotes`의
+            // `length`, core `splice`, 리뷰 2 지적 2). 안 늘어나면 고스트 없음
             Ok((edits, Some(id), _)) => {
                 let clip = project.track(write_track)?.clip(id)?;
-                edits.iter().find_map(|e| match e {
-                    Edit::ExtendClip {
-                        id: extended,
-                        length,
-                        ..
-                    } if *extended == id && *length > clip.length() => Some(StepGhost {
-                        start: Tick::new(clip.end()),
-                        end: clip.start().get().saturating_add(*length),
-                        blocked: false,
-                    }),
-                    _ => None,
+                let length = edits
+                    .iter()
+                    .filter_map(|e| match e {
+                        Edit::ExtendClip {
+                            id: target, length, ..
+                        }
+                        | Edit::ReplaceNotes {
+                            clip: target,
+                            length,
+                            ..
+                        } if *target == id => Some(*length),
+                        _ => None,
+                    })
+                    .max()?;
+                (length > clip.length()).then(|| StepGhost {
+                    start: Tick::new(clip.end()),
+                    end: clip.start().get().saturating_add(length),
+                    blocked: false,
                 })
             }
             Err(_) => {
