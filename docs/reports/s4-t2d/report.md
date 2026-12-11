@@ -89,3 +89,16 @@ cargo test --workspace --no-fail-fast(2a294ca): 3030 passed, 11 failed
 | 5 제안: 마지막 클립에서 `d w` | 동작은 그대로 두고 결정 6절 2에 「갈 곳이 없으면 대상 없음」과 이유를 적었다 | 이 커밋 |
 
 리뷰 시험 전체(`review_s4_t2d`) 15 passed. `arrangement_vim` 17, `vim_operators` 23, `review_s3_t3c_r2/r3/r4` 19/17/20 passed.
+
+## 리뷰 2 대응
+
+판정 「수정 후 재리뷰」(`review-2.md`, 시험 `tests/review_s4_t2d_r2.rs`). 두 지적 모두 리뷰 1 수정이 연 길이다.
+
+| 지적 | 대응 |
+| --- | --- |
+| 1 수정: 비주얼 중 텍스트 객체로 좁힌 선택이 문서 변경 뒤 기준 칸 ↔ 커서 칸 범위로 덮임 | 텍스트 객체가 고른 선택을 고정(`ArrangementState::visual_pinned`)한다. 문서가 바뀌면 없어진 클립만 빼고, 커서가 움직이면 고정이 풀려 다시 계산한다(피아노롤 비주얼의 객체 뒤 동작과 같다). `brk_visual_object_selection_overwritten_by_document_change`, `brk_visual_around_clip_selection_overwritten_by_undo` 통과 |
+| 2 수정: 문서를 바꾸지 않거나 거부된 메뉴 클립 동작 뒤 대기가 남음 | 「문서 변경」 대신 클립 처리기의 입구(`clip_key`, `clip_targets`)에서 대기를 끝낸다. GPUI에 모든 Action을 잡는 캡처가 없어 처리기에서 한다. 리뷰 1의 「문서가 바뀌면 끝냄」은 트랙 뮤트처럼 클립 처리기가 아닌 편집을 위해 남긴다. `brk_pending_operator_survives_non_editing_menu_action`, `brk_pending_operator_survives_refused_menu_clip_action` 통과 |
+
+남는 것(범위 밖, 후속): 피아노롤 대기도 문서를 바꾸지 않는 메뉴 동작 뒤 남는다(S3-T3c부터, 리뷰 2가 같은 길로 보고). 클립 처리기가 아닌 배치 뷰 메뉴 동작(줌 등) 뒤에도 대기가 남지만, 문서를 바꾸지 않고 다음 키가 범위가 되는 것은 vim의 대기와 같다.
+
+리뷰 시험 `review_s4_t2d_r2` 12, `review_s4_t2d` 15, `arrangement_vim` 17, `arrangement_clip_keys` 14, `vim_operators` 23 passed.
