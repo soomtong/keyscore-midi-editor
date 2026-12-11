@@ -21,10 +21,14 @@ impl ClipId {
 ///
 /// 불변식(공개 API로 깨뜨릴 수 없다):
 /// - 길이 ≥ 1틱이고 `start + length`가 u64 안이다.
-/// - 모든 노트의 시작은 `0 ≤ start < length`다. 끝이 길이를 넘는 노트(숨김 꼬리)는
-///   분할로만 생긴다(`docs/decisions/2026-10-12-clip-split-and-velocity.md` Q1). 꼬리의 개수는
-///   분할로만 늘지만, 기존 꼬리의 모양(시작·길이)은 편집(`ReplaceNote(s)`)으로 바뀔 수 있다.
-/// - 노트는 [`Note`]의 전체 순서(시작, 음높이, 그다음 나머지 필드)로 정렬되어 있다.
+/// - 보이는 노트(`notes`)의 시작은 `0 ≤ start < length`다. 끝이 길이를 넘는 노트(숨김 꼬리)는
+///   분할과 창 바꾸기(비파괴 트림)로만 생긴다(`docs/decisions/2026-10-12-clip-split-and-velocity.md` Q1,
+///   `2026-12-11-s4-t2-clip-operations.md` 2절). 기존 꼬리의 모양(시작·길이)은 편집(`ReplaceNote(s)`)으로
+///   바뀔 수 있다.
+/// - 창 밖의 노트는 지우지 않고 숨긴다(REQ 5.10 비파괴 트림): 끝 뒤(`after`, 클립 기준 시작 ≥ 길이)와
+///   시작 앞(`before`, `start()`는 클립 시작에서 거꾸로 잰 거리 ≥ 1). 위치가 클립 기준이라 클립을
+///   옮기면 함께 간다. 끝 뒤 노트의 절대 끝도 u64 안이다(`extent`).
+/// - 세 목록 모두 [`Note`]의 전체 순서(시작, 음높이, 그다음 나머지 필드)로 정렬되어 있다.
 ///
 /// 시작·길이를 바꾸는 공개 메서드는 없다. 트랙 안의 겹침 검사를 우회하지 못하게
 /// [`crate::Track`]의 메서드로만 바뀐다.
@@ -35,6 +39,10 @@ pub struct Clip {
     name: Option<String>,
     color: Option<TrackColor>,
     notes: Vec<Note>,
+    /// 끝 뒤에 숨긴 노트(클립 기준 시작 ≥ 길이).
+    after: Vec<Note>,
+    /// 시작 앞에 숨긴 노트. `start()`는 클립 시작에서 거꾸로 잰 거리(≥ 1)다.
+    before: Vec<Note>,
     /// `.ksq` 클립 객체의 모르는 키. 다시 쓸 때 보존한다(REQ IO-1).
     extra: serde_json::Map<String, serde_json::Value>,
 }
@@ -55,6 +63,8 @@ impl Clip {
             name: None,
             color: None,
             notes: Vec::new(),
+            after: Vec::new(),
+            before: Vec::new(),
             extra: serde_json::Map::new(),
         })
     }
@@ -78,6 +88,32 @@ impl Clip {
     #[must_use]
     pub fn notes(&self) -> &[Note] {
         &self.notes
+    }
+
+    /// 끝 뒤에 숨긴 노트(클립 기준 시작 ≥ 길이). 끝을 다시 늘리면 돌아온다.
+    #[must_use]
+    pub fn hidden_after(&self) -> &[Note] {
+        &self.after
+    }
+
+    /// 시작 앞에 숨긴 노트. 각 노트의 `start()`는 클립 시작에서 거꾸로 잰 거리(≥ 1)다. 시작을 다시
+    /// 앞당기면 돌아온다.
+    #[must_use]
+    pub fn hidden_before(&self) -> &[Note] {
+        &self.before
+    }
+
+    /// 같은 내용(숨긴 노트, 이름·색·모르는 키 포함)을 `start`에 둔 독립 사본(복제·붙여넣기, REQ 5.10
+    /// 「v1의 복제는 독립 사본」). 트랙에 넣으면 새 id를 받는다.
+    ///
+    /// # Errors
+    ///
+    /// 창이나 끝 뒤 숨긴 노트의 절대 끝이 u64를 넘으면 [`ModelError::TickOverflow`].
+    pub fn relocated(&self, start: Tick) -> Result<Clip, ModelError> {
+        start.checked_add(self.extent())?;
+        let mut copy = self.clone();
+        copy.start = start;
+        Ok(copy)
     }
 
     #[must_use]
@@ -234,14 +270,12 @@ impl Clip {
             let at = notes.partition_point(|n| n <= to);
             notes.insert(at, to.clone());
         }
-        if let Some(n) = notes.iter().find(|n| n.start().get() >= length) {
-            return Err(ModelError::NoteOutsideClip {
-                start: n.start().get(),
-                end: n.end(),
-                clip_length: length,
-            });
-        }
+        // 창이 바뀐다: 늘리면 끝 뒤에 숨긴 노트가 돌아오고, undo가 줄이면 다시 숨는다(결정 2절 3).
+        let (notes, after, before) =
+            repartition(self.start, &notes, &self.after, &self.before, 0, length)?;
         self.notes = notes;
+        self.after = after;
+        self.before = before;
         self.length = length;
         Ok(())
     }
@@ -260,7 +294,11 @@ impl Clip {
     /// 클립 기준으로 내용이 차지하는 끝: 길이와 가장 늦은 노트 끝(숨김 꼬리 포함) 중 큰 값.
     /// 클립 시작에 더해도 u64를 넘지 않는다는 것이 이 타입의 불변식이다.
     pub(crate) fn extent(&self) -> u64 {
-        self.notes.iter().map(Note::end).fold(self.length, u64::max)
+        self.notes
+            .iter()
+            .chain(&self.after)
+            .map(Note::end)
+            .fold(self.length, u64::max)
     }
 
     /// 꼬리까지 포함해 오버플로를 검사한다. 길이만 보면 숨김 꼬리의 절대 끝이 u64를
@@ -273,22 +311,98 @@ impl Clip {
         self.extra = extra;
     }
 
-    /// 길이를 바꾼다(늘리기는 `ExtendClip`, 줄이기는 그 undo). 줄일 때도 노트 시작은 클립 안에
-    /// 남아야 한다. 겹침 검사는 트랙이 한다.
+    /// 길이를 바꾼다(늘리기는 `ExtendClip`, 줄이기는 그 undo). 시작은 그대로 둔 창 바꾸기다.
+    /// 겹침 검사는 트랙이 한다.
     pub(crate) fn set_length(&mut self, length: u64) -> Result<(), ModelError> {
+        self.set_bounds(self.start, length)
+    }
+
+    /// 창을 `[start, start + length)`로 바꾼다(비파괴 트림, 결정 `2026-12-11-s4-t2-clip-operations.md`
+    /// 2절 3). 모든 노트(보이는 것과 숨긴 것)를 옛 시작 기준의 부호 있는 위치로 보고 새 창으로 다시
+    /// 가른다. 그래서 노트의 트랙 위 절대 위치는 바뀌지 않고, 원래 창으로 돌리면 원본과 같다. 겹침 검사는
+    /// 트랙이 한다. 검사를 모두 끝낸 뒤 바꾼다(실패 시 상태 불변).
+    pub(crate) fn set_bounds(&mut self, start: Tick, length: u64) -> Result<(), ModelError> {
         if length == 0 {
             return Err(ModelError::ZeroClipLength);
         }
-        self.start.checked_add(length)?;
-        if let Some(n) = self.notes.iter().find(|n| n.start().get() >= length) {
-            return Err(ModelError::NoteOutsideClip {
-                start: n.start().get(),
-                end: n.end(),
-                clip_length: length,
-            });
-        }
+        start.checked_add(length)?;
+        let shift = i128::from(start.get()) - i128::from(self.start.get());
+        let (notes, after, before) =
+            repartition(start, &self.notes, &self.after, &self.before, shift, length)?;
+        self.notes = notes;
+        self.after = after;
+        self.before = before;
+        self.start = start;
         self.length = length;
         Ok(())
+    }
+
+    /// 파일에서 읽은 숨긴 노트를 넣는다(`.ksq` 전용). 끝 뒤 노트는 시작 ≥ 길이이고 절대 끝이 u64 안,
+    /// 앞 노트는 거리 ≥ 1이어야 한다. 실패하면 (목록, 번호, 오류)를 돌려주고 클립은 그대로다.
+    pub(crate) fn restore_hidden(
+        &mut self,
+        mut before: Vec<Note>,
+        mut after: Vec<Note>,
+    ) -> Result<(), (Hidden, usize, ModelError)> {
+        for (i, n) in after.iter().enumerate() {
+            if n.start().get() < self.length {
+                return Err((
+                    Hidden::After,
+                    i,
+                    ModelError::NoteOutsideClip {
+                        start: n.start().get(),
+                        end: n.end(),
+                        clip_length: self.length,
+                    },
+                ));
+            }
+            self.start
+                .checked_add(n.end())
+                .map_err(|e| (Hidden::After, i, e))?;
+        }
+        if let Some(i) = before.iter().position(|n| n.start().get() == 0) {
+            return Err((Hidden::Before, i, ModelError::NoteBeforeClipStart));
+        }
+        after.sort();
+        before.sort();
+        self.after = after;
+        self.before = before;
+        Ok(())
+    }
+
+    /// `self`(왼쪽)와 바로 다음 클립 `right`를 합친 클립(결정 3절 3). 시작·이름·색·모르는 키는 왼쪽 것,
+    /// 끝은 오른쪽 끝이다. 숨긴 노트는 바깥쪽(왼쪽의 앞, 오른쪽의 끝 뒤)만 남기고 안쪽은 버린다. 안쪽을
+    /// 되살리면 다른 클립의 노트와 겹쳐 「보이던 두 클립 = 합친 클립」이 깨진다.
+    pub(crate) fn joined(&self, right: &Clip) -> Result<Clip, ModelError> {
+        let gap = right
+            .start
+            .get()
+            .checked_sub(self.end())
+            .ok_or(ModelError::ClipsNotAdjacent)?;
+        let offset = self.length + gap;
+        let shift = |n: &Note| n.with_start(n.start().checked_add(offset)?);
+        let mut notes = self.notes.clone();
+        for n in &right.notes {
+            notes.push(shift(n)?);
+        }
+        notes.sort();
+        let after = right
+            .after
+            .iter()
+            .map(shift)
+            .collect::<Result<Vec<_>, _>>()?;
+        let joined = Clip {
+            start: self.start,
+            length: offset + right.length,
+            name: self.name.clone(),
+            color: self.color,
+            notes,
+            after,
+            before: self.before.clone(),
+            extra: self.extra.clone(),
+        };
+        joined.start.checked_add(joined.extent())?;
+        Ok(joined)
     }
 
     pub(crate) fn set_start(&mut self, start: Tick) -> Result<(), ModelError> {
@@ -315,19 +429,78 @@ impl Clip {
             .iter()
             .map(|n| n.with_start(Tick::new(n.start().get() - offset)))
             .collect::<Result<Vec<_>, _>>()?;
+        // 끝 뒤에 숨긴 노트는 오른쪽으로, 시작 앞에 숨긴 노트는 왼쪽에 남는다(결정 3절 2).
+        let right_after = self
+            .after
+            .iter()
+            .map(|n| n.with_start(Tick::new(n.start().get() - offset)))
+            .collect::<Result<Vec<_>, _>>()?;
         let right = Clip {
             start: self.start.checked_add(offset)?,
             length: self.length - offset,
             name: self.name.clone(),
             color: self.color,
             notes: right_notes,
+            after: right_after,
+            before: Vec::new(),
             // 이름·색처럼 모르는 키도 두 클립에 그대로 둔다.
             extra: self.extra.clone(),
         };
         self.notes.truncate(cut);
+        self.after.clear();
         self.length = offset;
         Ok(right)
     }
+}
+
+/// 읽기 오류가 난 숨긴 노트 목록(`.ksq` 경로용).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Hidden {
+    Before,
+    After,
+}
+
+type Partitioned = (Vec<Note>, Vec<Note>, Vec<Note>);
+
+/// 노트를 새 창으로 다시 가른다. `shift`는 새 시작 − 옛 시작, 보이는 노트·끝 뒤 노트는 옛 시작 기준
+/// 위치, 앞 노트는 옛 시작에서 거꾸로 잰 거리다. 새 위치 `p = 옛 위치 − shift`가 0 미만이면 앞(거리
+/// `−p`), `[0, length)`면 보이는 노트(끝이 넘으면 숨김 꼬리), `length` 이상이면 끝 뒤. 새 시작에 더한
+/// 절대 끝이 u64를 넘는 노트가 있으면 [`ModelError::TickOverflow`]. 돌려주는 목록은 정렬되어 있다.
+fn repartition(
+    start: Tick,
+    notes: &[Note],
+    after: &[Note],
+    before: &[Note],
+    shift: i128,
+    length: u64,
+) -> Result<Partitioned, ModelError> {
+    let mut out: Partitioned = (Vec::new(), Vec::new(), Vec::new());
+    let place = |out: &mut Partitioned, n: &Note, at: i128| -> Result<(), ModelError> {
+        if at < 0 {
+            let distance = u64::try_from(-at).map_err(|_| ModelError::TickOverflow)?;
+            out.2.push(n.with_start(Tick::new(distance))?);
+        } else {
+            let at = u64::try_from(at).map_err(|_| ModelError::TickOverflow)?;
+            let moved = n.with_start(Tick::new(at))?;
+            start.checked_add(moved.end())?;
+            if at < length {
+                out.0.push(moved);
+            } else {
+                out.1.push(moved);
+            }
+        }
+        Ok(())
+    };
+    for n in notes.iter().chain(after) {
+        place(&mut out, n, i128::from(n.start().get()) - shift)?;
+    }
+    for n in before {
+        place(&mut out, n, -i128::from(n.start().get()) - shift)?;
+    }
+    out.0.sort();
+    out.1.sort();
+    out.2.sort();
+    Ok(out)
 }
 
 #[cfg(test)]

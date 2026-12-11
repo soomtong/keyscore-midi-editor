@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 615f7db983b4ddac75a8a9243167534d3beacc8ce11598866a9e356b080f8983 # shrinks to clips = [Clip { start: Tick(0), length: 2000, name: None, color: None, notes: [Note { start: Tick(0), length: 1, pitch: Pitch(0), offset: PitchOffset(0), velocity: Velocity(51200), lyric: None, extra: None }], after: [], before: [], extra: {} }], ops = [MoveClip { track: 0, pick: 0, start: 1 }]

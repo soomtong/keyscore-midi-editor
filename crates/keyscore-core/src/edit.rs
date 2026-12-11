@@ -67,11 +67,34 @@ pub enum Edit {
         at: Tick,
     },
     /// 클립 길이를 `length`로 늘린다(REQ 5.10 「입력이 끝을 넘으면 클립이 늘어남」). 줄이기는 받지
-    /// 않는다. 비파괴 트림은 S4-T2이고, undo가 쓰는 줄이기는 crate 내부에만 있다.
+    /// 않는다(줄이기는 [`Edit::SetClipBounds`]). 끝 뒤에 숨겨 둔 노트가 새 길이 안이면 돌아온다.
     ExtendClip {
         track: TrackId,
         id: ClipId,
         length: u64,
+    },
+    /// 클립의 창을 `[start, start + length)`로 바꾼다(비파괴 트림, REQ 5.10). 끝·시작 모두 늘리거나
+    /// 줄일 수 있다. 창 밖 노트는 숨기고 창 안으로 들어온 숨긴 노트는 되살린다([`Track::set_clip_bounds`]).
+    SetClipBounds {
+        track: TrackId,
+        id: ClipId,
+        start: Tick,
+        length: u64,
+    },
+    /// `right`가 같은 트랙에서 `left` 바로 다음 클립일 때 하나로 합친다(REQ 5.10 `Cmd+J`,
+    /// [`Track::join_clips`]). 결과는 `left`의 id다.
+    JoinClips {
+        track: TrackId,
+        left: ClipId,
+        right: ClipId,
+    },
+    /// 클립을 id 그대로 트랙 `to`의 `start`로 옮긴다(REQ 5.10 `Alt+j/k`). `from == to`면 같은 트랙 안
+    /// 옮기기다. 목적지에서 겹치면 실패한다.
+    MoveClipToTrack {
+        from: TrackId,
+        id: ClipId,
+        to: TrackId,
+        start: Tick,
     },
     SetClipName {
         track: TrackId,
@@ -183,6 +206,33 @@ pub(crate) enum Op {
         id: ClipId,
         length: u64,
     },
+    /// 역은 옛 창의 `SetClipBounds`다.
+    SetClipBounds {
+        track: TrackId,
+        id: ClipId,
+        start: Tick,
+        length: u64,
+    },
+    JoinClips {
+        track: TrackId,
+        left: ClipId,
+        right: ClipId,
+    },
+    /// `JoinClips`의 역. 합친 클립을 두 원본으로 원래 id와 함께 되돌린다.
+    UnjoinClips {
+        track: TrackId,
+        left: ClipId,
+        left_clip: Box<Clip>,
+        right: ClipId,
+        right_clip: Box<Clip>,
+    },
+    /// 역은 반대 방향의 같은 연산이다.
+    MoveClipToTrack {
+        from: TrackId,
+        id: ClipId,
+        to: TrackId,
+        start: Tick,
+    },
     UnsplitClip {
         track: TrackId,
         left: ClipId,
@@ -285,6 +335,29 @@ impl From<Edit> for Op {
             Edit::MoveClip { track, id, to } => Op::MoveClip { track, id, to },
             Edit::SplitClip { track, id, at } => Op::SplitClip { track, id, at },
             Edit::ExtendClip { track, id, length } => Op::ExtendClip { track, id, length },
+            Edit::SetClipBounds {
+                track,
+                id,
+                start,
+                length,
+            } => Op::SetClipBounds {
+                track,
+                id,
+                start,
+                length,
+            },
+            Edit::JoinClips { track, left, right } => Op::JoinClips { track, left, right },
+            Edit::MoveClipToTrack {
+                from,
+                id,
+                to,
+                start,
+            } => Op::MoveClipToTrack {
+                from,
+                id,
+                to,
+                start,
+            },
             Edit::SetClipName { track, id, name } => Op::SetClipName { track, id, name },
             Edit::SetClipColor { track, id, color } => Op::SetClipColor { track, id, color },
             Edit::InsertNote { track, clip, note } => Op::InsertNote { track, clip, note },
@@ -425,6 +498,77 @@ impl Op {
                     id,
                     length: current,
                 })
+            }
+            Op::SetClipBounds {
+                track,
+                id,
+                start,
+                length,
+            } => {
+                let t = track_mut(project, track)?;
+                let old = t.clip(id).ok_or(ModelError::UnknownClip)?;
+                let (old_start, old_length) = (old.start(), old.length());
+                t.set_clip_bounds(id, start, length)?;
+                Ok(Op::SetClipBounds {
+                    track,
+                    id,
+                    start: old_start,
+                    length: old_length,
+                })
+            }
+            Op::JoinClips { track, left, right } => {
+                let t = track_mut(project, track)?;
+                let left_clip = t.clip(left).ok_or(ModelError::UnknownClip)?.clone();
+                let right_clip = t.clip(right).ok_or(ModelError::UnknownClip)?.clone();
+                t.join_clips(left, right)?;
+                Ok(Op::UnjoinClips {
+                    track,
+                    left,
+                    left_clip: Box::new(left_clip),
+                    right,
+                    right_clip: Box::new(right_clip),
+                })
+            }
+            Op::UnjoinClips {
+                track,
+                left,
+                left_clip,
+                right,
+                right_clip,
+            } => {
+                track_mut(project, track)?.unjoin_clips(left, *left_clip, right, *right_clip)?;
+                Ok(Op::JoinClips { track, left, right })
+            }
+            Op::MoveClipToTrack {
+                from,
+                id,
+                to,
+                start,
+            } => {
+                let source = project.track(from).ok_or(ModelError::UnknownTrack)?;
+                let clip = source.clip(id).ok_or(ModelError::UnknownClip)?;
+                let old_start = clip.start();
+                let inverse = Op::MoveClipToTrack {
+                    from: to,
+                    id,
+                    to: from,
+                    start: old_start,
+                };
+                if from == to {
+                    track_mut(project, from)?.move_clip(id, start)?;
+                    return Ok(inverse);
+                }
+                let moved = clip.relocated(start)?;
+                // 원본을 지우기 전에 목적지를 모두 검사한다(실패 시 상태 불변).
+                project
+                    .track(to)
+                    .ok_or(ModelError::UnknownTrack)?
+                    .can_place(id, &moved)?;
+                track_mut(project, from)?
+                    .remove_clip(id)
+                    .ok_or(ModelError::UnknownClip)?;
+                track_mut(project, to)?.insert_clip_with_id(id, moved)?;
+                Ok(inverse)
             }
             Op::UnsplitClip {
                 track,
@@ -617,6 +761,11 @@ impl Op {
             Op::InsertClip { clip, .. }
             | Op::InsertClipWithId { clip, .. }
             | Op::UnsplitClip { original: clip, .. } => clip_bytes(clip),
+            Op::UnjoinClips {
+                left_clip,
+                right_clip,
+                ..
+            } => clip_bytes(left_clip) + clip_bytes(right_clip),
             Op::SetTrackProp {
                 prop: TrackProp::Name(s),
                 ..
@@ -737,6 +886,8 @@ fn clip_bytes(clip: &Clip) -> usize {
         + clip
             .notes()
             .iter()
+            .chain(clip.hidden_after())
+            .chain(clip.hidden_before())
             .map(|n| std::mem::size_of::<Note>() + note_heap_bytes(n))
             .sum::<usize>()
 }
@@ -1218,6 +1369,8 @@ mod tests {
             .unwrap()
             .set_clip_bounds(b, Tick::new(1920), 400)
             .unwrap();
+        let trimmed = p.track(t).unwrap().clip(b).unwrap().clone();
+        assert_eq!(trimmed.hidden_after().len(), 100);
         let bounds = Op::SetClipBounds {
             track: t,
             id: b,
@@ -1230,31 +1383,29 @@ mod tests {
             left: a,
             right: b,
         };
-        let mut q = p.clone();
-        let inverse = join.clone().apply(&mut q).unwrap();
+        let mut joined = p.clone();
+        let inverse = join.clone().apply(&mut joined).unwrap();
         assert!(
             inverse.approx_bytes() >= 200 * std::mem::size_of::<Note>(),
             "{}",
             inverse.approx_bytes()
         );
         round_trip(&mut p, join);
-        let mut other = new_track("Bass", 2);
-        let o = other.id();
+        let other = new_track("Bass", 2);
+        let bass = other.id();
         p.push_track(other).unwrap();
         round_trip(
             &mut p,
             Op::MoveClipToTrack {
                 from: t,
                 id: a,
-                to: o,
+                to: bass,
                 start: Tick::new(960),
             },
         );
         // 숨긴 노트도 사본 크기에 든다
-        let mut trimmed = p.track(t).unwrap().clip(b).unwrap().clone();
         let full = clip_bytes(&trimmed);
-        trimmed = trimmed.relocated(Tick::ZERO).unwrap();
-        assert_eq!(clip_bytes(&trimmed), full);
+        assert_eq!(clip_bytes(&trimmed.relocated(Tick::ZERO).unwrap()), full);
         assert!(full >= 200 * std::mem::size_of::<Note>(), "{full}");
     }
 }

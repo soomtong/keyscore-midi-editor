@@ -86,7 +86,7 @@ fn clip_trim_end_hides_notes_and_extend_reveals_them() {
     let c = t.clip(id).unwrap();
     assert_eq!(starts(c.notes()), vec![0, 960, 1920]);
     assert_eq!(starts(c.hidden_after()), vec![BAR + 960]);
-    assert!(c.hidden_before().is_empty());
+    assert_eq!(c.hidden_before(), [] as [Note; 0]);
     assert_eq!(absolute_all(c), absolute_all(&original));
 
     // 노트 중간을 지나게 더 줄이면 그 노트는 숨김 꼬리(보이는 노트, 끝 > 길이)
@@ -166,11 +166,17 @@ fn track_set_clip_bounds_rejects_overlap_zero_and_overflow_unchanged() {
         t.set_clip_bounds(next, Tick::new(u64::MAX - 10), 11),
         Err(ModelError::TickOverflow)
     );
-    // 숨긴 노트 끝이 넘침: 끝을 줄여 숨긴 뒤 u64 끝 근처로 창을 옮김
+    // 창을 바꿔도 노트의 절대 위치는 그대로라 숨긴 노트는 넘치지 않는다(멀리 옮긴 창에서는 모두 앞에 숨음)
     t.set_clip_bounds(id, Tick::new(BAR), 960).unwrap();
     let trimmed = t.clone();
+    t.set_clip_bounds(id, Tick::new(u64::MAX - 2000), 960)
+        .unwrap();
+    assert_eq!(t.clip(id).unwrap().hidden_before().len(), 4);
+    t.set_clip_bounds(id, Tick::new(BAR), 960).unwrap();
+    assert_eq!(t, trimmed);
+    // 끝 뒤 숨긴 노트의 절대 끝이 넘치게 클립을 옮기면 거부(창 끝은 들어가도)
     assert_eq!(
-        t.set_clip_bounds(id, Tick::new(u64::MAX - 2000), 960),
+        t.move_clip(id, Tick::new(u64::MAX - 2000)),
         Err(ModelError::TickOverflow)
     );
     assert_eq!(t, trimmed);
@@ -211,7 +217,7 @@ fn extend_clip_edit_reveals_trimmed_notes_and_undo_hides_them() {
     )
     .unwrap();
     let c = doc_clip(&d, tid, id);
-    assert!(c.hidden_after().is_empty());
+    assert_eq!(c.hidden_after(), [] as [Note; 0]);
     assert_eq!(starts(c.notes()), vec![0, 960, 1920, BAR + 960]);
 
     d.undo().unwrap();
@@ -239,7 +245,11 @@ fn replace_notes_lengthening_reveals_hidden_and_undo_rehides() {
     )
     .unwrap();
     let c = doc_clip(&d, tid, id);
-    assert!(c.hidden_after().is_empty(), "늘리면 숨긴 노트가 돌아온다");
+    assert_eq!(
+        c.hidden_after(),
+        [] as [Note; 0],
+        "늘리면 숨긴 노트가 돌아온다"
+    );
     assert_eq!(starts(c.notes()), vec![960, 1920, BAR + 960, BAR + 2880]);
 
     d.undo().unwrap();
@@ -258,8 +268,8 @@ fn split_gives_hidden_after_to_right_and_hidden_before_to_left() {
     let right = t.split_clip(id, Tick::new(BAR + 1920)).unwrap();
     let (l, r) = (t.clip(id).unwrap(), t.clip(right).unwrap());
     assert_eq!(starts(l.hidden_before()), vec![960]);
-    assert!(l.hidden_after().is_empty());
-    assert!(r.hidden_before().is_empty());
+    assert_eq!(l.hidden_after(), [] as [Note; 0]);
+    assert_eq!(r.hidden_before(), [] as [Note; 0]);
     assert_eq!(starts(r.hidden_after()), vec![BAR - 960]);
     let mut both = absolute_all(l);
     both.extend(absolute_all(r));
@@ -304,62 +314,74 @@ fn join_adjacent_and_gapped_clips_keeps_outer_hidden_only() {
     assert_eq!((c.start(), c.length()), (Tick::ZERO, 3 * BAR + 960 + 480));
     assert_eq!(starts(c.notes()), vec![0]);
     // 오른쪽의 시작 앞(안쪽)은 버리고, 끝 뒤(바깥쪽)는 합친 클립의 끝 뒤로 남는다
-    assert!(c.hidden_before().is_empty());
+    assert_eq!(c.hidden_before(), [] as [Note; 0]);
     assert_eq!(starts(c.hidden_after()), vec![3 * BAR + 1920]);
 }
 
 #[test]
 fn join_rejects_non_neighbours_and_other_tracks() {
-    let mut t = track();
-    let a = t.insert_clip(clip(0, BAR, &[])).unwrap();
-    let b = t.insert_clip(clip(BAR, BAR, &[])).unwrap();
-    let c = t.insert_clip(clip(2 * BAR, BAR, &[])).unwrap();
-    let before = t.clone();
+    let mut lane = track();
+    let first = lane.insert_clip(clip(0, BAR, &[])).unwrap();
+    let second = lane.insert_clip(clip(BAR, BAR, &[])).unwrap();
+    let third = lane.insert_clip(clip(2 * BAR, BAR, &[])).unwrap();
+    let before = lane.clone();
     // 사이에 클립이 있음
-    assert_eq!(t.join_clips(a, c), Err(ModelError::ClipsNotAdjacent));
+    assert_eq!(
+        lane.join_clips(first, third),
+        Err(ModelError::ClipsNotAdjacent)
+    );
     // 순서가 거꾸로
-    assert_eq!(t.join_clips(b, a), Err(ModelError::ClipsNotAdjacent));
+    assert_eq!(
+        lane.join_clips(second, first),
+        Err(ModelError::ClipsNotAdjacent)
+    );
     // 같은 클립
-    assert_eq!(t.join_clips(a, a), Err(ModelError::ClipsNotAdjacent));
+    assert_eq!(
+        lane.join_clips(first, first),
+        Err(ModelError::ClipsNotAdjacent)
+    );
     // 없는 클립(다른 트랙의 클립 포함)
     let mut other = track();
-    let x = other.insert_clip(clip(0, BAR, &[])).unwrap();
-    assert_eq!(t.join_clips(c, x), Err(ModelError::UnknownClip));
-    assert_eq!(t, before);
-    assert_eq!(t.next_clip(a), Some(b));
-    assert_eq!(t.next_clip(c), None);
+    let foreign = other.insert_clip(clip(0, BAR, &[])).unwrap();
+    assert_eq!(
+        lane.join_clips(third, foreign),
+        Err(ModelError::UnknownClip)
+    );
+    assert_eq!(lane, before);
+    assert_eq!(lane.next_clip(first), Some(second));
+    assert_eq!(lane.next_clip(third), None);
 }
 
 #[test]
 fn join_undo_restores_both_clips_with_ids_and_redo_rejoins() {
-    let mut t = track();
-    let a = t.insert_clip(clip(0, BAR, &[note(0, 480, 60)])).unwrap();
-    let b = t
+    let mut lane = track();
+    let first = lane.insert_clip(clip(0, BAR, &[note(0, 480, 60)])).unwrap();
+    let second = lane
         .insert_clip(clip(2 * BAR, BAR, &[note(0, 480, 62)]))
         .unwrap();
-    let (mut d, tid) = doc_with(t);
-    let initial = d.project().clone();
+    let (mut doc, tid) = doc_with(lane);
+    let initial = doc.project().clone();
 
-    d.apply(
+    doc.apply(
         vec![Edit::JoinClips {
             track: tid,
-            left: a,
-            right: b,
+            left: first,
+            right: second,
         }],
         None,
     )
     .unwrap();
-    let joined = d.project().clone();
-    assert!(joined.track(tid).unwrap().clip(b).is_none());
+    let joined = doc.project().clone();
+    assert!(joined.track(tid).unwrap().clip(second).is_none());
 
-    d.undo().unwrap();
-    assert_eq!(d.project(), &initial);
-    d.redo().unwrap();
-    assert_eq!(d.project(), &joined);
+    doc.undo().unwrap();
+    assert_eq!(doc.project(), &initial);
+    doc.redo().unwrap();
+    assert_eq!(doc.project(), &joined);
 
     // 이웃이 아니면 편집이 실패하고 문서는 그대로
-    let c = {
-        d.apply(
+    let third = {
+        doc.apply(
             vec![Edit::InsertClip {
                 track: tid,
                 clip: Box::new(clip(5 * BAR, BAR, &[])),
@@ -367,27 +389,27 @@ fn join_undo_restores_both_clips_with_ids_and_redo_rejoins() {
             None,
         )
         .unwrap();
-        d.project()
+        doc.project()
             .track(tid)
             .unwrap()
             .clips()
             .map(|(id, _)| id)
-            .find(|id| *id != a)
+            .find(|id| *id != first)
             .unwrap()
     };
-    let now = d.project().clone();
+    let now = doc.project().clone();
     assert!(
-        d.apply(
+        doc.apply(
             vec![Edit::JoinClips {
                 track: tid,
-                left: c,
-                right: a,
+                left: third,
+                right: first,
             }],
             None,
         )
         .is_err()
     );
-    assert_eq!(d.project(), &now);
+    assert_eq!(doc.project(), &now);
 }
 
 #[test]
@@ -494,7 +516,7 @@ fn ksq_hidden_notes_round_trip() {
     assert!(text.contains("\"hidden_before\""), "{text}");
     assert!(text.contains("\"hidden_after\""), "{text}");
     let (back, warnings) = ksq::from_str(&text).unwrap();
-    assert!(warnings.is_empty());
+    assert_eq!(warnings.len(), 0, "{warnings:?}");
     assert_eq!(ksq::to_string(&back), text);
     let original = p.tracks()[0].clips().next().unwrap().1;
     let read = back.tracks()[0].clips().next().unwrap().1;

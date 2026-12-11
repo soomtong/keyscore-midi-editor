@@ -499,6 +499,97 @@ impl Track {
         Ok(())
     }
 
+    /// `id` 바로 다음(시작 순) 클립.
+    #[must_use]
+    pub fn next_clip(&self, id: ClipId) -> Option<ClipId> {
+        let index = self.index_of(id)?;
+        self.clips.get(index + 1).map(|(id, _)| *id)
+    }
+
+    /// 클립의 창을 `[start, start + length)`로 바꾼다(비파괴 트림, REQ 5.10). 창 밖으로 나간 노트는
+    /// 지우지 않고 숨기고, 창 안으로 들어온 숨긴 노트는 되살린다. 노트의 트랙 위 절대 위치는 그대로다.
+    ///
+    /// # Errors
+    ///
+    /// 없는 클립이면 [`ModelError::UnknownClip`], 길이 0이면 [`ModelError::ZeroClipLength`], 다른
+    /// 클립과 겹치면 [`ModelError::ClipOverlap`], 창이나 숨긴 노트의 절대 끝이 u64를 넘으면
+    /// [`ModelError::TickOverflow`]. 실패하면 트랙은 바뀌지 않는다.
+    pub fn set_clip_bounds(
+        &mut self,
+        id: ClipId,
+        start: Tick,
+        length: u64,
+    ) -> Result<(), ModelError> {
+        let index = self.index_of(id).ok_or(ModelError::UnknownClip)?;
+        let mut clip = self.clips[index].1.clone();
+        clip.set_bounds(start, length)?;
+        if self.overlaps(clip.start().get(), clip.end(), Some(id)) {
+            return Err(ModelError::ClipOverlap {
+                start: clip.start().get(),
+                end: clip.end(),
+            });
+        }
+        self.clips.remove(index);
+        self.place(id, clip);
+        Ok(())
+    }
+
+    /// `right`가 `left` 바로 다음 클립이면 둘을 하나로 합친다(REQ 5.10 `Cmd+J`). 결과는 `left`의 id·
+    /// 시작·이름·색이고 끝은 `right`의 끝이다. 사이의 빈 자리는 합친 클립 안의 빈 구간이 된다. 숨긴
+    /// 노트는 바깥쪽만 남는다(결정 `2026-12-11-s4-t2-clip-operations.md` 3절 3).
+    ///
+    /// # Errors
+    ///
+    /// 없는 클립이면 [`ModelError::UnknownClip`], 이웃이 아니면(같은 클립, 거꾸로, 사이에 클립)
+    /// [`ModelError::ClipsNotAdjacent`], 넘침이면 [`ModelError::TickOverflow`]. 실패하면 트랙은 그대로다.
+    pub fn join_clips(&mut self, left: ClipId, right: ClipId) -> Result<(), ModelError> {
+        let li = self.index_of(left).ok_or(ModelError::UnknownClip)?;
+        let ri = self.index_of(right).ok_or(ModelError::UnknownClip)?;
+        if ri != li + 1 {
+            return Err(ModelError::ClipsNotAdjacent);
+        }
+        let joined = self.clips[li].1.joined(&self.clips[ri].1)?;
+        self.clips[li].1 = joined;
+        self.clips.remove(ri);
+        Ok(())
+    }
+
+    /// 합치기의 역(undo 전용). 합친 클립 `left`를 두 원본 클립으로 되돌린다. 지금의 `left`가 두 원본의
+    /// 구간을 정확히 덮을 때만 한다(그렇지 않으면 사이의 다른 내용을 덮을 수 있다). 실패 시 상태 불변.
+    pub(crate) fn unjoin_clips(
+        &mut self,
+        left: ClipId,
+        left_clip: Clip,
+        right: ClipId,
+        right_clip: Clip,
+    ) -> Result<(), ModelError> {
+        let li = self.index_of(left).ok_or(ModelError::UnknownClip)?;
+        if left == right || self.index_of(right).is_some() {
+            return Err(ModelError::DuplicateClipId);
+        }
+        let current = &self.clips[li].1;
+        let fits = current.start() == left_clip.start()
+            && current.end() == right_clip.end()
+            && left_clip.end() <= right_clip.start().get();
+        if !fits {
+            return Err(ModelError::ClipsNotAdjacent);
+        }
+        self.check_free(&left_clip, &[left])?;
+        self.check_free(&right_clip, &[left])?;
+        self.clips.remove(li);
+        self.place(left, left_clip);
+        self.place(right, right_clip);
+        Ok(())
+    }
+
+    /// `clip`을 `id`로 넣을 수 있는가(다른 트랙에서 옮겨 올 때 원본을 지우기 전에 검사한다).
+    pub(crate) fn can_place(&self, id: ClipId, clip: &Clip) -> Result<(), ModelError> {
+        if self.index_of(id).is_some() {
+            return Err(ModelError::DuplicateClipId);
+        }
+        self.check_free(clip, &[])
+    }
+
     /// 클립 길이를 바꾼다. 늘어난 구간이 다른 클립과 겹치면 거부한다. 실패하면 트랙은 그대로다.
     pub(crate) fn resize_clip(&mut self, id: ClipId, length: u64) -> Result<(), ModelError> {
         let index = self.index_of(id).ok_or(ModelError::UnknownClip)?;
@@ -507,7 +598,11 @@ impl Track {
         if self.overlaps(start, end, Some(id)) {
             return Err(ModelError::ClipOverlap { start, end });
         }
-        self.clips[index].1.set_length(length)
+        // 숨긴 노트를 다시 가르는 중에 실패할 수 있어(넘침) 사본에서 바꾼 뒤 넣는다(실패 시 상태 불변).
+        let mut clip = self.clips[index].1.clone();
+        clip.set_length(length)?;
+        self.clips[index].1 = clip;
+        Ok(())
     }
 
     /// 노트 `from`을 `to`로 바꾼다. `to`의 시작은 클립 안이어야 한다. 끝은 클립 안이어야 하되,

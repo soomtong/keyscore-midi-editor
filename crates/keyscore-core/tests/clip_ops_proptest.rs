@@ -74,7 +74,15 @@ enum Op {
 }
 
 impl Op {
-    /// 노트를 잃거나 만들지 않는 연산인가(속성 21).
+    /// 창만 바꾸고 클립을 옮기지 않는 연산인가(속성 21: 노트의 절대 위치 보존).
+    fn window_only(&self) -> bool {
+        matches!(
+            self,
+            Op::Bounds { .. } | Op::Split { .. } | Op::Extend { .. }
+        )
+    }
+
+    /// 노트를 잃거나 만들지 않는 연산인가(속성 21: 위치를 뺀 노트 내용 보존).
     fn conserves(&self) -> bool {
         matches!(
             self,
@@ -142,6 +150,7 @@ fn pick(p: &Project, track: TrackId, pick: usize) -> Option<(ClipId, Clip)> {
     t.clips().nth(pick % n).map(|(id, c)| (id, c.clone()))
 }
 
+#[allow(clippy::too_many_lines, reason = "연산 변형마다 한 갈래인 변환 표")]
 /// 편집으로 바꾼다. 고를 클립이 없거나 값이 범위 밖이면 `None`(건너뜀). 실패할 편집은 그대로 낸다.
 fn to_edit(p: &Project, op: &Op) -> Option<Edit> {
     Some(match *op {
@@ -313,6 +322,16 @@ fn absolute_content(p: &Project) -> Vec<(i128, u32, u8)> {
     out
 }
 
+/// 위치를 뺀 노트 내용(길이, 음높이)의 다중집합. 클립을 옮기면 위치는 바뀌지만 노트는 잃지 않는다.
+fn note_identities(p: &Project) -> Vec<(u32, u8)> {
+    let mut out: Vec<_> = absolute_content(p)
+        .into_iter()
+        .map(|(_, length, pitch)| (length, pitch))
+        .collect();
+    out.sort_unstable();
+    out
+}
+
 /// 수열을 문서에 적용한다. 성공한 편집 수를 돌려준다. 실패한 편집은 문서를 바꾸지 않아야 한다.
 fn run(d: &mut Document, ops: &[Op]) -> Result<usize, TestCaseError> {
     let mut applied = 0;
@@ -321,14 +340,15 @@ fn run(d: &mut Document, ops: &[Op]) -> Result<usize, TestCaseError> {
             continue;
         };
         let before = d.project().clone();
-        match d.apply(vec![edit], None) {
-            Ok(()) => applied += 1,
-            Err(_) => prop_assert_eq!(
+        if d.apply(vec![edit], None).is_ok() {
+            applied += 1;
+        } else {
+            prop_assert_eq!(
                 d.project(),
                 &before,
                 "실패한 편집이 문서를 바꿨다: {:?}",
                 op
-            ),
+            );
         }
         prop_assert!(
             check(d.project()).is_ok(),
@@ -394,10 +414,16 @@ proptest! {
             let _ = p.track_mut(i % 2).unwrap().insert_clip(c);
         }
         let content = absolute_content(&p);
+        let identities = note_identities(&p);
         let mut d = Document::new(p, LIMIT).unwrap();
-        let ops: Vec<Op> = ops.into_iter().filter(Op::conserves).collect();
-        run(&mut d, &ops)?;
+        // 창 연산만: 절대 위치까지 같다
+        let window: Vec<Op> = ops.iter().filter(|o| o.window_only()).cloned().collect();
+        run(&mut d, &window)?;
         prop_assert_eq!(absolute_content(d.project()), content);
+        // 옮기기를 섞어도 노트를 잃거나 만들지 않는다
+        let conserving: Vec<Op> = ops.into_iter().filter(Op::conserves).collect();
+        run(&mut d, &conserving)?;
+        prop_assert_eq!(note_identities(d.project()), identities);
     }
 
     #[test]
