@@ -484,6 +484,7 @@ impl ProjectWindow {
     /// 문서가 바뀐 뒤 현재 트랙이 사라졌으면(undo 등) 그 자리의 이웃(없으면 앞 트랙)으로, 트랙이 없으면
     /// 없음으로 둔다.
     fn keep_current_track(&mut self, cx: &mut Context<Self>) {
+        let before = (self.current_track, self.current_index);
         let tracks = self.document.read(cx).project().tracks();
         if let Some(index) = self
             .current_track
@@ -494,6 +495,12 @@ impl ProjectWindow {
             let index = self.current_index.min(tracks.len().saturating_sub(1));
             self.current_track = tracks.get(index).map(keyscore_core::Track::id);
             self.current_index = index;
+        }
+        // 트랙 순서 바꾸기(`track::MoveUp/MoveDown`)는 id를 그대로 두고 행만 옮겨 `set_current_track`의 따라가기를
+        // 지나지 않는다. 행이 바뀌면 배치 뷰 커서 행이 보이게 여기서 맞춘다(S4-T1 리뷰 2 지적 1).
+        if before != (self.current_track, self.current_index) && self.in_arrangement() {
+            let cell = self.arrangement_cell(cx);
+            self.arrangement.ensure_visible(cell);
         }
     }
 
