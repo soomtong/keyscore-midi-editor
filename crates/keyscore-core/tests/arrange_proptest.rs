@@ -25,8 +25,11 @@ fn note(start: u64, length: u32, pitch: u8) -> Note {
     .unwrap()
 }
 
+/// (트랙, 시작, 길이, 노트들의 (시작, 길이, 음높이)).
+type ClipSpec = (usize, u64, u64, Vec<(u64, u32, u8)>);
+
 /// (트랙, 시작, 길이, 노트들). 시작은 반 마디 단위가 많아야 마디선 경계 사례가 나온다.
-fn clip_spec() -> impl Strategy<Value = (usize, u64, u64, Vec<(u64, u32, u8)>)> {
+fn clip_spec() -> impl Strategy<Value = ClipSpec> {
     (
         0..3usize,
         prop_oneof![3 => (0..24u64).prop_map(|h| h * BAR / 2), 1 => 0..12 * BAR],
@@ -35,7 +38,7 @@ fn clip_spec() -> impl Strategy<Value = (usize, u64, u64, Vec<(u64, u32, u8)>)> 
     )
 }
 
-fn build(specs: &[(usize, u64, u64, Vec<(u64, u32, u8)>)], three_four: bool) -> Project {
+fn build(specs: &[ClipSpec], three_four: bool) -> Project {
     let mut p = Project::new();
     for ch in [1u8, 1, 2] {
         p.push_track(Track::new(
