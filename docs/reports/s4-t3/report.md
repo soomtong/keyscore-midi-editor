@@ -66,3 +66,10 @@ track_management 14/14, track_list 5/5, tracks_logic 7/7.
 - `document.rs`의 `edited_pitches`: 노트를 바꾸는 편집이 다른 변형(예: 클립 넣기 `InsertClip`로 노트를 통째로 넣는 붙여넣기·복제)으로도 들어온다. 이들은 세지 않는다. 붙여넣기가 `InsertClip`이면 「편집한 음」에 들지 않는다. 결정 3절 1의 글과 맞는지 본다.
 - `tab_to_track`은 트랙이 바뀐 때만 음높이를 옮긴다. Step 모드의 `Tab`은 `step::Confirm`이라 이 길을 지나지 않는다.
 - 선택 유지(시험 11)는 기존 동작이다. 노트 선택은 이전 트랙의 것이 남고, 피아노롤은 현재 트랙만 그린다.
+
+## 리뷰 1 대응
+
+- 지적 1(`InsertClip`으로 들어온 노트를 세지 않음): `edited_pitches`가 노트를 담은 새 클립의 시간순 마지막 노트를 기억한다. 재현 시험 `review_s4_t3_r1::brk_step_first_note_on_empty_track_is_remembered`, `brk_paste_outside_clip_is_remembered` 통과. 커밋 「app: Remember the last pitch of notes inserted with a new clip」.
+- 지적 2(시험 10·11이 기억을 단언하지 않음): 위 `brk_` 두 시험이 같은 흐름의 기억을 단언하므로 그것으로 해소.
+- 제안 3·4: 결정 3절 1에 하위 항목 둘을 더했다(새 클립은 넣기, 클립 옮기기·밀기·트림·분할·합치기는 세지 않음, 옮기기만 하는 여러 노트 바꾸기도 기억에 남음). `InsertClip`을 쓰는 길은 배치 뷰 `plan_place`(붙여넣기·복제·반복), 빈 자리 Step·붙여넣기(`transform`), 가져오기뿐이고 밀기·트랙 옮기기는 `MoveClip`·`MoveClipToTrack`이라 세지 않음을 확인했다.
+- 확인: `track_management` 14/14, `review_s4_t3_r1` 9/9, fmt·clippy 통과.
