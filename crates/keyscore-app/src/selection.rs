@@ -46,6 +46,15 @@ pub(crate) fn is_coalescing_action(action: &dyn Action) -> bool {
         || a.is::<note::OctaveDown>()
         || a.is::<note::Lengthen>()
         || a.is::<note::Shorten>()
+        // 배치 뷰의 클립 밀기·트랙 옮기기·트림(S4-T2c, 결정 5절 6)
+        || a.is::<crate::actions::clip::MoveEarlier>()
+        || a.is::<crate::actions::clip::MoveLater>()
+        || a.is::<crate::actions::clip::MoveUp>()
+        || a.is::<crate::actions::clip::MoveDown>()
+        || a.is::<crate::actions::clip::Lengthen>()
+        || a.is::<crate::actions::clip::Shorten>()
+        || a.is::<crate::actions::clip::TrimStartEarlier>()
+        || a.is::<crate::actions::clip::TrimStartLater>()
 }
 
 impl ProjectWindow {
@@ -98,6 +107,9 @@ impl ProjectWindow {
             self.recompute_visual(cx);
         } else if !keep_anchor {
             self.pianoroll.set_anchor(None);
+            // 배치 뷰 `Shift+이동`의 기준 칸도 지운다(결정 5절 1, S4-T2c 리뷰 1 지적 1). 선택 넓히기는 이동 전에
+            // 기준 칸을 읽고 이동 뒤 다시 둔다.
+            self.arrangement.set_extend(None);
         }
         self.sync_selection_mode(cx);
         self.pianoroll.ensure_cursor_visible();
@@ -388,6 +400,7 @@ impl ProjectWindow {
         self.pianoroll.set_anchor(None);
         self.arrangement
             .set_selection(crate::arrangement::ClipSelection::default());
+        self.arrangement.set_extend(None);
         self.set_selection(Selection::default(), cx);
     }
 

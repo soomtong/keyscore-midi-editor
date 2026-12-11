@@ -59,7 +59,7 @@ impl ProjectWindow {
         }
         if self.mode_state().view() != View::PianoRoll {
             self.say(
-                "배치 뷰의 클립 편집(삭제·복사·붙여넣기·복제·분할·길이 등)은 아직 없다. v로 피아노롤에서 한다",
+                "배치 뷰에서는 이 편집을 쓸 수 없다(클립은 x·Cmd+X/C/V/D·r·/·Cmd+J·Alt 조합으로, 노트는 v로 피아노롤에서 편집한다)",
                 cx,
             );
             return false;
@@ -228,6 +228,9 @@ impl ProjectWindow {
 
     /// `x` `Delete` `Backspace`: 대상을 지우고 선택·기준 칸을 비운다.
     fn edit_delete(&mut self, _: &edit::Delete, window: &mut Window, cx: &mut Context<Self>) {
+        if self.clip_key(crate::arrangement_edit::ClipKey::Delete, window, cx) {
+            return;
+        }
         if !self.edit_allowed(None, window, cx) {
             return;
         }
@@ -346,6 +349,9 @@ impl ProjectWindow {
 
     /// `Cmd+C`, vim `y y`: 대상을 복사한다. 선택은 그대로다.
     fn edit_copy(&mut self, _: &edit::Copy, window: &mut Window, cx: &mut Context<Self>) {
+        if self.clip_key(crate::arrangement_edit::ClipKey::Copy, window, cx) {
+            return;
+        }
         if !self.edit_allowed(Some("input::Copy"), window, cx) {
             return;
         }
@@ -356,6 +362,9 @@ impl ProjectWindow {
 
     /// `Cmd+X`, `Shift+x`: 복사한 뒤 지운다(undo 한 단위).
     fn edit_cut(&mut self, _: &edit::Cut, window: &mut Window, cx: &mut Context<Self>) {
+        if self.clip_key(crate::arrangement_edit::ClipKey::Cut, window, cx) {
+            return;
+        }
         if !self.edit_allowed(Some("input::Cut"), window, cx) {
             return;
         }
@@ -407,6 +416,9 @@ impl ProjectWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if self.clip_key(crate::arrangement_edit::ClipKey::Paste, window, cx) {
+            return;
+        }
         if !self.edit_allowed(Some("input::Paste"), window, cx) {
             return;
         }
@@ -477,7 +489,14 @@ impl ProjectWindow {
         let Some(t) = self.edit_targets(label, true, cx) else {
             return;
         };
-        let planned = plan_duplicate(self.document.read(cx).project(), t.track, t.clip, &t.notes);
+        let step = self.pianoroll.step_ticks();
+        let planned = plan_duplicate(
+            self.document.read(cx).project(),
+            t.track,
+            t.clip,
+            &t.notes,
+            step,
+        );
         match planned {
             Ok(placed) => {
                 if self.apply_placed(label, t.track, placed, Some(key), cx) {
@@ -490,11 +509,17 @@ impl ProjectWindow {
 
     /// `Cmd+D`: 대상을 폭만큼 바로 뒤에 복제한다.
     fn edit_duplicate(&mut self, _: &edit::Duplicate, window: &mut Window, cx: &mut Context<Self>) {
+        if self.clip_key(crate::arrangement_edit::ClipKey::Duplicate, window, cx) {
+            return;
+        }
         self.duplicate("복제", COALESCE_DUPLICATE, &edit::Duplicate, window, cx);
     }
 
     /// `r`, vim `y y p`: 반복 복제. 사본이 선택이 되어 다시 누르면 하나 더 붙는다.
     fn edit_repeat(&mut self, _: &edit::Repeat, window: &mut Window, cx: &mut Context<Self>) {
+        if self.clip_key(crate::arrangement_edit::ClipKey::Repeat, window, cx) {
+            return;
+        }
         self.duplicate("반복", COALESCE_REPEAT, &edit::Repeat, window, cx);
     }
 

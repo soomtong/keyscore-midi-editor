@@ -95,14 +95,19 @@ pub fn plan_paste(
     })
 }
 
-/// 복제·반복 간격: `notes`의 폭(가장 늦은 끝 − 가장 이른 시작). REQ 7.5 「선택의 길이만큼 뒤에」, 5.8 「바로 뒤에」를
-/// 글자대로 따른다(S3-T3a 리뷰 1 지적 1). 격자에 맞춰 올리는 규칙은 결정 요청
-/// `docs/decisions/2026-10-26-duplicate-offset-grid.md`에 있다.
+/// 복제·반복 간격(결정 `docs/decisions/2026-10-26-duplicate-offset-grid.md` B): `notes`의 폭(가장 늦은 끝 −
+/// 가장 이른 시작)이 한 스텝(`step`, Step 길이) 이상이면 스텝 배수로 올리고, 짧으면 폭 그대로. 칸에 맞춘 악절을
+/// 칸보다 조금 짧게 끝내도 격자를 지키고, 짧은 선택은 REQ 5.8 「바로 뒤에」를 지킨다.
 #[must_use]
-pub fn duplicate_offset(notes: &[Note]) -> u64 {
+pub fn duplicate_offset(notes: &[Note], step: u64) -> u64 {
     let first = notes.iter().map(|n| n.start().get()).min().unwrap_or(0);
     let last = notes.iter().map(Note::end).max().unwrap_or(first);
-    (last - first).max(1)
+    let span = (last - first).max(1);
+    if step > 0 && span >= step {
+        span.div_ceil(step).saturating_mul(step)
+    } else {
+        span
+    }
 }
 
 /// `notes`(그 클립의 노트)를 같은 클립 안에 [`duplicate_offset`]만큼 뒤로 복사하는 편집.
@@ -115,8 +120,9 @@ pub fn plan_duplicate(
     track: TrackId,
     clip: ClipId,
     notes: &[Note],
+    step: u64,
 ) -> Result<Placed, ModelError> {
-    let offset = duplicate_offset(notes);
+    let offset = duplicate_offset(notes, step);
     let copies = notes
         .iter()
         .map(|n| n.with_start(n.start().checked_add(offset)?))

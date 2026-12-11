@@ -356,6 +356,10 @@ impl ProjectWindow {
                 self.arrangement
                     .set_selection(crate::arrangement::ClipSelection::default());
             }
+            // 선택이 비면 `Shift+이동`의 기준 칸도 끊는다(S4-T2c 리뷰 1 지적 2).
+            if !next.has_selection() {
+                self.arrangement.set_extend(None);
+            }
             // 입력란에서 전역 키(`ctrl-tab`)로 모드가 바뀌면 문서로 포커스를 옮긴다. 그대로 두면 상태줄은
             // 새 모드인데 키는 입력란 글자가 된다(리뷰 2 제안 1).
             if self.field_focused(window, cx) {
@@ -424,6 +428,8 @@ impl ProjectWindow {
         cx: &mut Context<Self>,
     ) {
         self.arrangement.set_selection(selection);
+        // 밖에서 정한 선택은 `Shift+이동`의 기준 칸을 끊는다(`Cmd+A`, 붙여넣기 뒤 등).
+        self.arrangement.set_extend(None);
         self.sync_selection_mode(cx);
         cx.notify();
     }
@@ -471,6 +477,9 @@ impl ProjectWindow {
             self.current_track = track;
             // 오퍼레이터 대기는 그 트랙의 커서에 걸린 것이다(S3-T3c)
             self.clear_operator(cx);
+            // 커서 이동을 거치지 않는 트랙 바꾸기(`Tab`, `Ctrl+j/k`, 트랙 목록 클릭)도 `Shift+이동` 기준 칸을 끊는다
+            // (S4-T2c 리뷰 2 지적 1). 선택 넓히기는 이동 전에 기준 칸을 읽고 이동 뒤 다시 둔다.
+            self.arrangement.set_extend(None);
             // 배치 뷰의 커서 행이 바뀌었다. 트랙 목록 클릭·`Ctrl+j/k`처럼 커서 이동을 거치지 않는 길도 뷰포트가
             // 따라가게 여기서 맞춘다(S4-T1).
             if self.in_arrangement() {

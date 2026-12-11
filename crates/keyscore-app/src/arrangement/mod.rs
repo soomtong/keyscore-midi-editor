@@ -124,6 +124,37 @@ impl ClipSelection {
         self.clips.entry(track).or_default().insert(clip);
     }
 
+    /// 트랙 `rows`(번호 범위) × 틱 `[lo, hi)`와 겹치는 클립 전부. `lo == hi`면 그 틱을 품은 클립
+    /// (러버밴드와 같은 선택, 결정 `2026-12-11-s4-t2-clip-operations.md` 5절 1).
+    #[must_use]
+    pub fn rubber_band(
+        project: &Project,
+        rows: std::ops::RangeInclusive<usize>,
+        lo: Tick,
+        hi: Tick,
+    ) -> Self {
+        let (lo, hi) = (lo.get(), hi.get());
+        let mut out = Self::default();
+        for t in project
+            .tracks()
+            .iter()
+            .skip(*rows.start())
+            .take(rows.end() + 1 - rows.start())
+        {
+            for (id, c) in t.clips() {
+                let hit = if lo == hi {
+                    c.start().get() <= lo && lo < c.end()
+                } else {
+                    c.start().get() < hi && c.end() > lo
+                };
+                if hit {
+                    out.insert(t.id(), id);
+                }
+            }
+        }
+        out
+    }
+
     /// 모든 트랙의 클립 전부(`Cmd+A`).
     pub fn set_all(&mut self, project: &Project) {
         self.clips.clear();
@@ -214,7 +245,13 @@ pub(crate) struct Inner {
     pub(crate) painted: usize,
     /// 크기를 알기 전에 온 뷰포트 요청. 처음 크기를 알 때 적용한다.
     pending: Option<(Follow, Cell)>,
+    /// `Shift+이동` 선택의 (기준 칸, 마지막 확장이 남긴 커서 칸). 커서가 그 칸에서 벗어났으면 다음 확장은 새
+    /// 기준에서 시작한다(결정 `2026-12-11-s4-t2-clip-operations.md` 5절 1).
+    extend: Option<(Spot, Spot)>,
 }
+
+/// 배치 뷰의 칸: (트랙, 틱).
+pub type Spot = (TrackId, Tick);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Follow {
@@ -359,6 +396,7 @@ impl ArrangementState {
                 scene: scene::Scene::default(),
                 painted: 0,
                 pending: None,
+                extend: None,
             })),
         }
     }
@@ -371,6 +409,15 @@ impl ArrangementState {
     #[must_use]
     pub fn selection(&self) -> ClipSelection {
         self.inner.borrow().selection.clone()
+    }
+
+    /// `Shift+이동`의 (기준 칸, 마지막 커서 칸).
+    pub(crate) fn extend(&self) -> Option<(Spot, Spot)> {
+        self.inner.borrow().extend
+    }
+
+    pub(crate) fn set_extend(&self, extend: Option<(Spot, Spot)>) {
+        self.inner.borrow_mut().extend = extend;
     }
 
     /// 선택을 바꾼다. 창의 `ProjectWindow::set_clip_selection`이 모드 FSM까지 맞추므로 crate 밖에는 열지 않는다

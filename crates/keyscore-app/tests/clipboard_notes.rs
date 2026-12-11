@@ -169,33 +169,40 @@ fn plan_paste_into_clip_gap_and_extension() {
 }
 
 #[test]
-fn plan_duplicate_offset_is_exact_span() {
-    // 간격은 폭 그대로(REQ 7.5 「선택의 길이만큼」, 리뷰 1 지적 1). 스타카토 900틱 셋: 2820
+fn plan_duplicate_offset_rounds_up_to_steps() {
+    // 결정 `2026-10-26-duplicate-offset-grid.md` B(S4-T2c에서 반영): 폭이 한 스텝 이상이면 스텝 배수로 올리고,
+    // 짧으면 폭 그대로. 4분 칸의 스타카토 900틱 셋은 2880(옛 규칙은 폭 그대로 2820)
     let staccato = [note(0, 900, 60), note(960, 900, 62), note(1920, 900, 64)];
-    assert_eq!(duplicate_offset(&staccato), 2820);
-    // 16분음표 하나 → 바로 뒤(240)
-    assert_eq!(duplicate_offset(&[note(100, 240, 60)]), 240);
-    // 화음은 폭이 가장 긴 노트
+    assert_eq!(duplicate_offset(&staccato, 960), 2880);
+    assert_eq!(duplicate_offset(&staccato, 240), 2880);
+    // 16분음표 하나 → 바로 뒤(240). 4분 스텝보다 짧으면 폭 그대로
+    assert_eq!(duplicate_offset(&[note(100, 240, 60)], 240), 240);
+    assert_eq!(duplicate_offset(&[note(100, 240, 60)], 960), 240);
+    // 화음은 폭이 가장 긴 노트(1000)를 올린다
     assert_eq!(
-        duplicate_offset(&[note(0, 960, 60), note(0, 1000, 64)]),
-        1000
+        duplicate_offset(&[note(0, 960, 60), note(0, 1000, 64)], 960),
+        1920
+    );
+    assert_eq!(
+        duplicate_offset(&[note(0, 960, 60), note(0, 1000, 64)], 240),
+        1200
     );
 
     let (d, t, ids) = doc(&[(0, BAR, staccato.to_vec()), (2 * BAR, BAR, Vec::new())]);
-    let placed = plan_duplicate(d.project(), t, ids[0], &staccato).unwrap();
+    let placed = plan_duplicate(d.project(), t, ids[0], &staccato, 960).unwrap();
     assert_eq!(
         key(&placed.notes),
-        vec![(2820, 900, 60), (3780, 900, 62), (4740, 900, 64)]
+        vec![(2880, 900, 60), (3840, 900, 62), (4800, 900, 64)]
     );
     assert!(matches!(placed.edits[0], Edit::ExtendClip { length, .. } if length == 2 * BAR));
-    // 다음 클립이 사본 끝(5640) 뒤에서 시작하면 그 앞까지만 늘린다(리뷰 2 지적 1)
+    // 다음 클립이 사본 끝(5700) 뒤에서 시작하면 그 앞까지만 늘린다(S3-T3a 리뷰 2 지적 1)
     let (d, t, ids) = doc(&[(0, BAR, staccato.to_vec()), (5760, BAR, Vec::new())]);
-    let placed = plan_duplicate(d.project(), t, ids[0], &staccato).unwrap();
+    let placed = plan_duplicate(d.project(), t, ids[0], &staccato, 960).unwrap();
     assert!(matches!(placed.edits[0], Edit::ExtendClip { length, .. } if length == 5760));
     // 사본이 다음 클립에 닿으면 거부(다음 클립이 5000에서 시작)
     let (d, t, ids) = doc(&[(0, BAR, staccato.to_vec()), (5000, BAR, Vec::new())]);
     assert!(matches!(
-        plan_duplicate(d.project(), t, ids[0], &staccato),
+        plan_duplicate(d.project(), t, ids[0], &staccato, 960),
         Err(ModelError::ClipOverlap { .. })
     ));
 }

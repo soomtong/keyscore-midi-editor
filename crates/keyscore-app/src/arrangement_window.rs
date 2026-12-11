@@ -31,6 +31,18 @@ impl ProjectWindow {
             .on_action(cx.listener(Self::cursor_next_clip_boundary))
             .on_action(cx.listener(Self::cursor_track_up))
             .on_action(cx.listener(Self::cursor_track_down))
+            .on_action(cx.listener(Self::clip_move_earlier))
+            .on_action(cx.listener(Self::clip_move_later))
+            .on_action(cx.listener(Self::clip_move_up))
+            .on_action(cx.listener(Self::clip_move_down))
+            .on_action(cx.listener(Self::clip_lengthen))
+            .on_action(cx.listener(Self::clip_shorten))
+            .on_action(cx.listener(Self::clip_trim_start_earlier))
+            .on_action(cx.listener(Self::clip_trim_start_later))
+            .on_action(cx.listener(Self::select_extend_prev_clip))
+            .on_action(cx.listener(Self::select_extend_next_clip))
+            .on_action(cx.listener(Self::select_extend_track_up))
+            .on_action(cx.listener(Self::select_extend_track_down))
     }
 
     /// Normal 배치 뷰인가(줌·가운데 처리기가 뷰를 가른다).
@@ -55,12 +67,12 @@ impl ProjectWindow {
 
     /// 배치 뷰에서 커서(틱·트랙)가 바뀐 뒤: 선택 상태를 맞추고 뷰포트가 커서 칸을 따라간다
     /// (`cursor_moved_quietly`가 배치 뷰 따라가기까지 한다). 미리듣기는 피아노롤 노트의 것이라 하지 않는다.
-    fn arrangement_cursor_moved(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn arrangement_cursor_moved(&mut self, cx: &mut Context<Self>) {
         self.cursor_moved_quietly(false, cx);
     }
 
     /// 현재 트랙의 클립 경계로 커서 틱을 옮긴다. 경계가 없으면 그대로.
-    fn jump_to_boundary(&mut self, backward: bool, cx: &mut Context<Self>) {
+    pub(crate) fn jump_to_boundary(&mut self, backward: bool, cx: &mut Context<Self>) {
         let cursor = self.pianoroll.cursor();
         let target = {
             let project = self.document.read(cx).project();
@@ -99,7 +111,7 @@ impl ProjectWindow {
     }
 
     /// 이웃 트랙으로. 틱은 그대로다(REQ 5.11 「시간 위치는 유지」).
-    fn move_track(&mut self, delta: isize, cx: &mut Context<Self>) {
+    pub(crate) fn move_track(&mut self, delta: isize, cx: &mut Context<Self>) {
         let Some(index) = self.current_index(cx) else {
             return;
         };
