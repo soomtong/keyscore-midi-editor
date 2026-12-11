@@ -59,7 +59,7 @@ impl ProjectWindow {
         }
         if self.mode_state().view() != View::PianoRoll {
             self.say(
-                "배치 뷰의 클립 편집(삭제·복사·붙여넣기·복제·분할·길이 등)은 아직 없다. v로 피아노롤에서 한다",
+                "배치 뷰에서는 이 편집을 쓸 수 없다(클립은 x·Cmd+X/C/V/D·r·/·Cmd+J·Alt 조합으로, 노트는 v로 피아노롤에서 편집한다)",
                 cx,
             );
             return false;

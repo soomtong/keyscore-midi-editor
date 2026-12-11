@@ -356,6 +356,10 @@ impl ProjectWindow {
                 self.arrangement
                     .set_selection(crate::arrangement::ClipSelection::default());
             }
+            // 선택이 비면 `Shift+이동`의 기준 칸도 끊는다(S4-T2c 리뷰 1 지적 2).
+            if !next.has_selection() {
+                self.arrangement.set_extend(None);
+            }
             // 입력란에서 전역 키(`ctrl-tab`)로 모드가 바뀌면 문서로 포커스를 옮긴다. 그대로 두면 상태줄은
             // 새 모드인데 키는 입력란 글자가 된다(리뷰 2 제안 1).
             if self.field_focused(window, cx) {

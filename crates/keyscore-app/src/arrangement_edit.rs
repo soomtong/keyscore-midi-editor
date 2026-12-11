@@ -562,30 +562,34 @@ impl ProjectWindow {
 
 /// 출력이 달라지는 쌍마다 「채널 n → m」 또는 「포트 a → b」(5절 7). 없으면 `None`.
 fn change_warning(project: &Project, changes: &[TrackChange]) -> Option<String> {
-    let parts: Vec<String> = changes
-        .iter()
-        .filter_map(|ch| {
-            let from = project.track(ch.from)?;
-            let to = project.track(ch.to)?;
-            let mut out = Vec::new();
-            if from.channel() != to.channel() {
-                out.push(format!(
-                    "채널 {} → {}",
-                    from.channel().get(),
-                    to.channel().get()
-                ));
-            }
-            if from.port() != to.port() {
-                out.push(format!(
-                    "포트 {} → {}",
-                    port_name(from.port()),
-                    port_name(to.port())
-                ));
-            }
-            (!out.is_empty()).then(|| out.join(", "))
-        })
-        .collect();
-    (!parts.is_empty()).then(|| parts.join("; "))
+    let parts = changes.iter().filter_map(|ch| {
+        let from = project.track(ch.from)?;
+        let to = project.track(ch.to)?;
+        let mut out = Vec::new();
+        if from.channel() != to.channel() {
+            out.push(format!(
+                "채널 {} → {}",
+                from.channel().get(),
+                to.channel().get()
+            ));
+        }
+        if from.port() != to.port() {
+            out.push(format!(
+                "포트 {} → {}",
+                port_name(from.port()),
+                port_name(to.port())
+            ));
+        }
+        (!out.is_empty()).then(|| out.join(", "))
+    });
+    // 트랙 쌍이 달라도 문구가 같으면 한 번만(S4-T2c 리뷰 1 제안 5).
+    let mut unique: Vec<String> = Vec::new();
+    for part in parts {
+        if !unique.contains(&part) {
+            unique.push(part);
+        }
+    }
+    (!unique.is_empty()).then(|| unique.join("; "))
 }
 
 fn port_name(port: &OutputPort) -> &str {

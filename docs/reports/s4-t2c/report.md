@@ -71,3 +71,15 @@ cargo test -p keyscore-app --no-fail-fast(fb96539, note_edit 고치기 전): 191
 - 트랙 옮기기 뒤 선택 다시 만들기와 현재 트랙 따라가기(커서 클립이 대상일 때만).
 - `apply_placement`가 놓인 클립을 (트랙, 시작)으로 찾는 것.
 - 피아노롤 `duplicate_offset`의 `step == 0` 분기.
+
+## 리뷰 1 대응(판정 「수정 후 재리뷰」)
+
+| # | 구분 | 내용 | 대응 |
+| --- | --- | --- | --- |
+| 1 | 지적 | 나갔다 같은 칸에 돌아오면 옛 기준 칸이 살아남 | 수식키 없는 모든 커서 이동(`cursor_moved_quietly(false)`)이 배치 뷰 기준 칸도 지운다. `brk_plain_move_away_and_back_keeps_old_extend_anchor`, `brk_plain_track_move_and_back_keeps_old_extend_anchor` 통과 |
+| 2 | 지적 | 뷰 전환으로 선택은 비어도 기준 칸이 남음 | 모드 전환에서 선택이 비면 기준 칸도 끊는다. `brk_view_round_trip_clears_selection_but_keeps_extend_anchor` 통과 |
+| 3 | 지적 | 배치 뷰의 남은 편집에 「아직 없다」 문구 | 「배치 뷰에서는 이 편집을 쓸 수 없다(클립은 x·Cmd+X/C/V/D·r·/·Cmd+J·Alt 조합으로, 노트는 v로 피아노롤에서 편집한다)」로. `brk_unrouted_edit_in_arrangement_says_clip_editing_is_missing` 통과 |
+| 4 | 제안 | `Cmd+D` 뒤 `r`의 묶음이 뷰마다 다름 | 의도. 결정 5절 6에 이유를 적음 |
+| 5 | 제안 | 같은 채널 쌍 경고가 되풀이됨 | 같은 문구는 한 번만. 리뷰 시험 `rev_move_warning_repeats_same_channel_pair`의 기대값을 새 동작으로 고침(주석에 적음) |
+| 6 | 제안 | Step·Play 모드에서도 클립 키가 동작 | 유지. 피아노롤의 노트 편집도 모드를 보지 않고(`edit_allowed`는 뷰만 본다) 재생 중 편집은 DAW 관례다. Step 중 편집 키는 Step 입력의 키맵이 먼저 받는다 |
+| - | 범위 밖 | vim 프리셋의 `shift-h/l/k`가 배치 뷰에서 `note::*` | S4-T2d |
