@@ -266,3 +266,24 @@ pub fn internal(cx: &App) -> Option<ClipNotes> {
     cx.try_global::<ClipboardState>()
         .and_then(|s| s.internal.clone())
 }
+
+/// 배치 뷰의 클립 클립보드(S4-T2c, 결정 `2026-12-11-s4-t2-clip-operations.md` 4절 9·5절 4). 노트 클립보드와
+/// 따로 둔다. 앱 안 전역이며 시스템 클립보드에는 쓰지 않는다(창 간·앱 간 클립보드는 S4-T5).
+#[derive(Default)]
+struct ClipBoardState {
+    clips: Vec<(usize, Clip)>,
+}
+
+impl Global for ClipBoardState {}
+
+/// 클립 복사: (가장 위 트랙에서 센 트랙 간격, 숨긴 노트까지 담은 사본). 사본의 시작은 복사할 때의 절대 자리다.
+pub fn store_clips(cx: &mut App, clips: Vec<(usize, Clip)>) {
+    cx.default_global::<ClipBoardState>().clips = clips;
+}
+
+/// 클립 클립보드의 내용. 비었으면 빈 목록.
+#[must_use]
+pub fn clip_contents(cx: &App) -> Vec<(usize, Clip)> {
+    cx.try_global::<ClipBoardState>()
+        .map_or_default(|s| s.clips.clone())
+}

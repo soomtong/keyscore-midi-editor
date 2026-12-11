@@ -424,6 +424,8 @@ impl ProjectWindow {
         cx: &mut Context<Self>,
     ) {
         self.arrangement.set_selection(selection);
+        // 밖에서 정한 선택은 `Shift+이동`의 기준 칸을 끊는다(`Cmd+A`, 붙여넣기 뒤 등).
+        self.arrangement.set_extend(None);
         self.sync_selection_mode(cx);
         cx.notify();
     }

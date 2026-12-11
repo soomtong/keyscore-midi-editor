@@ -147,6 +147,9 @@ impl ProjectWindow {
 
     /// `/`, vim `s`: 커서 틱에서 대상 노트를 나눈다.
     fn note_split(&mut self, _: &edit::Split, window: &mut Window, cx: &mut Context<Self>) {
+        if self.clip_key(crate::arrangement_edit::ClipKey::Split, window, cx) {
+            return;
+        }
         let Some((t, from_selection)) = self.note_targets("분할", window, cx) else {
             return;
         };
@@ -169,6 +172,9 @@ impl ProjectWindow {
 
     /// `Cmd+J`, vim `J`: 같은 음높이끼리 합친다.
     fn note_join(&mut self, _: &edit::Join, window: &mut Window, cx: &mut Context<Self>) {
+        if self.clip_key(crate::arrangement_edit::ClipKey::Join, window, cx) {
+            return;
+        }
         let Some((t, from_selection)) = self.note_targets("합치기", window, cx) else {
             return;
         };

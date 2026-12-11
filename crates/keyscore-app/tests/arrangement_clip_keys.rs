@@ -17,7 +17,11 @@ fn start(cx: &mut TestAppContext, name: &str) {
     let dir = std::env::temp_dir().join(format!("ks-clipkeys-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    cx.update(|cx| init(cx, dir.join("settings.json")));
+    cx.update(|cx| {
+        init(cx, dir.join("settings.json"));
+        // 사람의 클립보드를 덮지 않는다
+        keyscore_app::clipboard::use_named_pasteboard(cx, &format!("ks-clipkeys-{name}"));
+    });
 }
 
 fn note(start: u64, len: u32, pitch: u8) -> Note {
