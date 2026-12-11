@@ -204,6 +204,11 @@ impl ProjectWindow {
             self.arrangement.set_selection(clips);
             cx.notify();
         }
+        // 배치 뷰 비주얼은 문서가 바뀌면(undo로 클립이 되살아남, 트랙 순서 바꾸기) 기준 칸 ↔ 커서 칸으로 다시
+        // 계산한다. 없어진 클립만 빼면 커서를 옮겼다 돌아올 때 선택이 달라진다(S4-T2d 리뷰 1 지적 1·2).
+        if self.arrangement.visual().is_some() {
+            self.recompute_arrangement_visual(cx);
+        }
         self.sync_selection_mode(cx);
     }
 
