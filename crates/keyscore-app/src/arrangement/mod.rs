@@ -256,7 +256,7 @@ impl Inner {
     /// 마지막 그리기 때의 트랙 수를 넘으면 그 행까지는 있는 것으로 보고 자른다. 다음 그리기가 참값으로 되돌린다.
     fn admit_row(&mut self, cell: Cell) {
         if let Some(row) = cell.row {
-            self.rows = self.rows.max(row + 1);
+            self.rows = self.rows.max(row.saturating_add(1));
         }
     }
 
