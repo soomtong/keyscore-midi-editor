@@ -88,4 +88,4 @@ cargo test --workspace --no-fail-fast(2a294ca): 3030 passed, 11 failed
 | 4 제안: Step 중 메뉴 `.`이 클립 오퍼레이터를 돌림 | 받아들였다. 배치 뷰 분기는 Normal 모드에서만, Step이면 배치 뷰 편집 거부 문구. 피아노롤 Step의 같은 동작은 S3-T3c부터 있던 것이라 범위 밖(후속) | `.` Normal 한정 커밋 |
 | 5 제안: 마지막 클립에서 `d w` | 동작은 그대로 두고 결정 6절 2에 「갈 곳이 없으면 대상 없음」과 이유를 적었다 | 이 커밋 |
 
-리뷰 시험 전체(`review_s4_t2d`) 17 passed. `arrangement_vim` 17, `vim_operators` 23, `review_s3_t3c_r2/r3/r4` 19/17/20 passed.
+리뷰 시험 전체(`review_s4_t2d`) 15 passed. `arrangement_vim` 17, `vim_operators` 23, `review_s3_t3c_r2/r3/r4` 19/17/20 passed.
