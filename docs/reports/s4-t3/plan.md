@@ -51,6 +51,7 @@ impl ProjectDocument {
 | 11 | `copy_tab_paste_lands_at_same_tick_on_next_track` | UI | 선택 유지, 같은 틱에 붙음 |
 | 12 | `mute_solo_move_delete_keys` | UI | `m` `o` 토글, 메뉴 위로·아래로, 삭제가 한 undo |
 | 13 | `vim_o_and_shift_o_insert_below_and_above` | UI | vim `o` `O` 자리와 채널 규칙 |
+| 14 | `tab_scrolls_piano_roll_to_moved_pitch` | UI | 옮긴 음높이 행이 화면 밖이면 뷰포트가 따라감(구현 중 더함) |
 
 기존 시험 `track_list.rs::new_track_takes_lowest_free_channel`·`tracks_logic.rs::lowest_free_channel_fills_gaps_per_port`는 10번을 주던 기대를 결정 1절에 맞춰 고친다(지우지 않는다).
 
