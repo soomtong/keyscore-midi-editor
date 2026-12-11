@@ -50,6 +50,8 @@ impl ProjectWindow {
             return false;
         }
         self.settle_arrangement_visual(cx);
+        // `clip_targets`와 같은 이유(리뷰 2 지적 2). 대기 중 `y y`(복사)는 원래 대기를 끝내는 키라 결과가 같다.
+        self.clear_operator(cx);
         match key {
             ClipKey::Delete => self.clip_delete("지우기", cx),
             ClipKey::Cut => {
@@ -77,6 +79,9 @@ impl ProjectWindow {
         label: &str,
         cx: &mut Context<Self>,
     ) -> Option<Vec<ClipRef>> {
+        // 클립 처리기가 돌면(메뉴·팔레트로 와서 문서를 바꾸지 않거나 거부돼도) 오퍼레이터 대기는 끝난다. 남겨 두면
+        // 다음 이동 키가 범위가 되어 클립을 지운다(S4-T2d 리뷰 2 지적 2). 키로는 가로채기가 이미 대기를 끝낸다.
+        self.clear_operator(cx);
         let selection = self.arrangement.selection();
         if !selection.is_empty() {
             self.settle_arrangement_visual(cx);
