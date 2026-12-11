@@ -8,6 +8,7 @@
 //! 돌려주며 상태를 바꾸지 않는다.
 #![deny(unsafe_code)]
 
+pub mod arrange;
 mod clip;
 mod document;
 mod edit;
