@@ -75,3 +75,17 @@ cargo test --workspace --no-fail-fast(2a294ca): 3030 passed, 11 failed
 - 결정 6절의 「트랙 = 줄」 비주얼이 피아노롤의 읽기 순서((틱, 음높이))와 다르다. 이유는 6절 첫 문단에 있다.
 - `vim.rs`의 키 가로채기는 이제 배치 뷰에서도 모든 키를 본다(대기가 없으면 그대로 통과). 붙든 경로 비교와 `static` 변경을 봐 달라.
 - 비주얼 중의 클립 키·문서 변경(undo)·트랙 순서 바꾸기에서 선택과 기준 칸이 어떻게 되는지가 가장 깨지기 쉬운 곳이다.
+
+## 리뷰 1 대응
+
+판정 「수정 후 재리뷰」(`review-1.md`, 시험 `tests/review_s4_t2d.rs`).
+
+| 지적 | 대응 | 커밋 |
+| --- | --- | --- |
+| 1 수정: 트랙 순서 바꾸기 뒤 비주얼 선택이 낡음 | `selection_document_changed`가 비주얼이면 다시 계산한다. `brk_visual_selection_stale_after_track_reorder` 통과 | 비주얼 다시 계산 커밋 |
+| 2 수정: undo 뒤 비주얼 선택이 낡음 | 1과 같은 변경. `brk_visual_selection_stale_after_undo` 통과 | 같은 커밋 |
+| 3 수정: 대기 중 메뉴 편집 뒤 대기가 남음 | 배치 뷰에서 문서가 바뀌면 대기를 끝낸다. 피아노롤은 메뉴 모션이 대기에 작용하는 S3-T3c 동작(`menu_motion_still_applies_after_fix`)을 지키려고 그대로 둔다. `brk_pending_operator_survives_menu_clip_action` 통과 | 대기 끝내기 커밋 |
+| 4 제안: Step 중 메뉴 `.`이 클립 오퍼레이터를 돌림 | 받아들였다. 배치 뷰 분기는 Normal 모드에서만, Step이면 배치 뷰 편집 거부 문구. 피아노롤 Step의 같은 동작은 S3-T3c부터 있던 것이라 범위 밖(후속) | `.` Normal 한정 커밋 |
+| 5 제안: 마지막 클립에서 `d w` | 동작은 그대로 두고 결정 6절 2에 「갈 곳이 없으면 대상 없음」과 이유를 적었다 | 이 커밋 |
+
+리뷰 시험 전체(`review_s4_t2d`) 17 passed. `arrangement_vim` 17, `vim_operators` 23, `review_s3_t3c_r2/r3/r4` 19/17/20 passed.
