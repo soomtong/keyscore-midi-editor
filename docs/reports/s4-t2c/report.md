@@ -101,3 +101,9 @@ cargo test -p keyscore-app --no-fail-fast(fb96539, note_edit 고치기 전): 191
 | - | 관찰 | vim 프리셋 `shift-h/l/k` | S4-T2d |
 
 재리뷰가 3회에 닿아 결정 요청 `docs/decisions/2026-12-11-s4-t2c-review-limit.md`를 썼다.
+
+## 좁은 확인 리뷰(결정 `2026-12-11-s4-t2c-review-limit.md` A)
+
+판정 「병합 가능」(`review-4.md`, 시험 `review_s4_t2c_r4.rs` 9개 모두 `rev_`). 범위 밖 관찰: 결정 5절 1은 문서 변경(undo/redo, 트랙 순서 바꾸기)이 기준 칸을 끊는지 정하지 않는다. 지금은 기준 트랙이 남아 있으면 이어지고 사각형은 지금 행 순서로 계산한다. 사람 확인 항목으로 HANDOFF에 적는다.
+
+1회차 수정 뒤 앱 시험 전체(662c666): 1929 passed, 1 failed(`review_s2_t5a_r3` 메트로놈 타이밍, 리뷰어 빌드와 겹친 부하. 따로 10 통과).
