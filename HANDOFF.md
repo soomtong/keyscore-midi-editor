@@ -124,7 +124,7 @@
 
 ## 남은 작업
 
-- [x] S4-T2a 클립 모델 연산 병합(3626512, 리뷰 1회 「병합 가능」, `docs/reports/s4-t2a/`): 숨긴 노트(`hidden_after`·`hidden_before`), `Edit::SetClipBounds`·`JoinClips`·`MoveClipToTrack`, `Clip::relocated`, `.ksq` 키. 결정 B(복제 간격, 사람 승인 2026-12-11)와 에이전트 해석 `2026-12-11-s4-t2-clip-operations.md`(사람 확인 대기: 시작 트림도 비파괴, 합치기는 안쪽 숨긴 노트를 버림, 붙여넣기 밀기는 뒤 클립 전부를 간격 유지하며 밂, 배치 뷰의 한 스텝 = 한 마디)
+- [x] S4-T2a 클립 모델 연산 병합(3626512, 리뷰 1회 「병합 가능」, `docs/reports/s4-t2a/`): 숨긴 노트(`hidden_after`·`hidden_before`), `Edit::SetClipBounds`·`JoinClips`·`MoveClipToTrack`, `Clip::relocated`, `.ksq` 키. 결정 B(복제 간격, 사람 승인 2026-12-11)와 결정 `2026-12-11-s4-t2-clip-operations.md`(사람 승인 2026-12-11: 시작 트림도 비파괴, 합치기는 안쪽 숨긴 노트를 버림, 붙여넣기 밀기는 뒤 클립 전부를 간격 유지하며 밂, 배치 뷰의 한 스텝 = 한 마디)
 - [ ] 후속(S4-T2a 리뷰 1 범위 밖): keyscore-text `project.rs` `CLIP_KEYS`에 `hidden_*`가 없어 텍스트 내보내기가 숨긴 노트를 「모르는 키」 손실로 보고함(이름을 「숨긴 노트」로). keyscore-midi `smf/report.rs`가 트림으로 숨긴 노트를 손실로 세지 않음. T2a 리뷰 제안 4(proptest에 ReplaceNotes 등)는 T2b 속성 시험과 함께
 - [x] S4-T1 마무리(2026-12-11, 사람 Mac, Rust 1.100.1): 리뷰 1 대응 시험 통과, `cargo deny` 통과, release 프레임 시험 중앙값 3.57 ms, 벤치 기준값 7개 다시 잡음(8eed6a7). 재리뷰 2회차 「수정 후 재리뷰」(지적 2: 트랙 순서 바꾸기 뒤 따라가기, 밀기 확장 고스트) → 브랜치 `s4/t1-review-2-fixes`에서 고침 → 3회차 「병합 가능」, 병합 32b85e6. 제안 2(접근성 글)는 S8-T4 이월
 - [ ] 후속(2026-12-11 발견, S4-T1 밖): 사람 Mac(macOS 27.0.1)에서 `cargo test --workspace` 전체 실행 때 MIDI 시험 12–20개가 `MIDIClientCreate` `-304`로 실패한다(실행마다 다른 바이너리: `os_ports`, `review_s3_t3d_r3`, `virtual_port_shared`, `review_s1_t2_r2`, `review_s2_t6d_r3` 등). 따로 돌리면 모두 통과한다. 부하 아래 시간 시험 1개(`review_s1_t6_r4` 20 s 상한, `review_s3_t8_r3` 루프 끝 0/24)도 가끔 실패. 원인(동시 클라이언트 수, macOS 27 MIDI 서버)을 찾고 MIDI 시험 바이너리를 직렬로 돌리거나 재시도하는 Task를 연다. `deny.toml`의 `RUSTSEC-2026-0543` ignore는 이제 맞는 crate가 없다는 경고만 낸다(정리 대상)
