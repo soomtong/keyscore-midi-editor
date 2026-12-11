@@ -512,8 +512,9 @@ impl Track {
     /// # Errors
     ///
     /// 없는 클립이면 [`ModelError::UnknownClip`], 길이 0이면 [`ModelError::ZeroClipLength`], 다른
-    /// 클립과 겹치면 [`ModelError::ClipOverlap`], 창이나 숨긴 노트의 절대 끝이 u64를 넘으면
-    /// [`ModelError::TickOverflow`]. 실패하면 트랙은 바뀌지 않는다.
+    /// 클립과 겹치면 [`ModelError::ClipOverlap`], 창 끝이 u64를 넘거나 시작 앞에 숨길 노트의 「거리 +
+    /// 노트 길이」가 u64를 넘으면(창을 u64 끝 근처로 옮겨 0 근처의 긴 노트를 숨길 때) [`ModelError::TickOverflow`].
+    /// 실패하면 트랙은 바뀌지 않는다.
     pub fn set_clip_bounds(
         &mut self,
         id: ClipId,
