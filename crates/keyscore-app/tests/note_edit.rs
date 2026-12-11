@@ -538,8 +538,10 @@ fn undo_redo_restore_selection_to_changed_notes(cx: &mut TestAppContext) {
 
 // ---------- 18. 배치 뷰·입력란 ----------
 
+/// 배치 뷰의 편집 키는 노트가 아니라 클립에 든다(S4-T2c에서 풀림. 그전에는 「아직 없다」를 알리고 문서를 바꾸지
+/// 않았다). 노트 클립보드는 건드리지 않는다. 클립 키 자체의 시험은 `arrangement_clip_keys.rs`.
 #[gpui_kit::test]
-fn arrangement_view_edit_keys_do_not_change_document(cx: &mut TestAppContext) {
+fn arrangement_view_edit_keys_edit_clips_not_notes(cx: &mut TestAppContext) {
     start(cx, "arrangement");
     let (handle, view) = open(cx, fixture());
     assert_eq!(
@@ -547,12 +549,18 @@ fn arrangement_view_edit_keys_do_not_change_document(cx: &mut TestAppContext) {
         View::Arrangement
     );
     let before = clips(cx, &view);
-    for key in ["x", "cmd-c", "cmd-v", "r", "cmd-d", "cmd-x"] {
-        press(cx, handle, key);
-        assert_eq!(clips(cx, &view), before, "{key}");
-        assert!(last_message(cx, &view).contains("배치 뷰"), "{key}");
-    }
-    assert_eq!(undo_len(cx, &view), 0);
+    press(cx, handle, "cmd-c");
+    assert_eq!(clips(cx, &view), before);
+    assert_eq!(internal(cx), None, "노트 클립보드는 그대로");
+    press(cx, handle, "x");
+    assert_eq!(
+        clips(cx, &view),
+        before[1..].to_vec(),
+        "커서 클립이 통째로 지워진다"
+    );
+    assert_eq!(undo_len(cx, &view), 1);
+    press(cx, handle, "cmd-z");
+    assert_eq!(clips(cx, &view), before);
 }
 
 #[gpui_kit::test]
