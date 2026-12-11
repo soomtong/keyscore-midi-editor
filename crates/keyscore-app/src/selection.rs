@@ -105,6 +105,9 @@ impl ProjectWindow {
     pub(crate) fn cursor_moved_quietly(&mut self, keep_anchor: bool, cx: &mut Context<Self>) {
         if self.pianoroll.visual().is_some() {
             self.recompute_visual(cx);
+        } else if self.arrangement.visual().is_some() {
+            // 배치 뷰 비주얼(S4-T2d)
+            self.recompute_arrangement_visual(cx);
         } else if !keep_anchor {
             self.pianoroll.set_anchor(None);
             // 배치 뷰 `Shift+이동`의 기준 칸도 지운다(결정 5절 1, S4-T2c 리뷰 1 지적 1). 선택 넓히기는 이동 전에
@@ -155,7 +158,10 @@ impl ProjectWindow {
             View::PianoRoll => {
                 !self.pianoroll.selection().is_empty() || self.pianoroll.anchor().is_some()
             }
-            View::Arrangement => !self.arrangement.selection().is_empty(),
+            // 빈 자리에서 시작한 비주얼도 선택 중이다(`Esc`가 끝낸다, S4-T2d)
+            View::Arrangement => {
+                !self.arrangement.selection().is_empty() || self.arrangement.visual().is_some()
+            }
         };
         // 오퍼레이터 대기와 선택은 함께 있지 않다(S3-T3c 불변식). 메뉴·팔레트의 선택이나 undo가 되살린 노트로 선택이
         // 생기면 대기를 끝낸다. 대기 중 키 입력은 가로채기가 거르지만 키가 아닌 경로는 여기서만 잡힌다(리뷰 1 지적 1).
@@ -197,6 +203,18 @@ impl ProjectWindow {
         if !clips.is_empty() && clips.retain_existing(self.document.read(cx).project()) {
             self.arrangement.set_selection(clips);
             cx.notify();
+        }
+        // 배치 뷰 비주얼은 문서가 바뀌면(undo로 클립이 되살아남, 트랙 순서 바꾸기) 기준 칸 ↔ 커서 칸으로 다시
+        // 계산한다. 없어진 클립만 빼면 커서를 옮겼다 돌아올 때 선택이 달라진다(S4-T2d 리뷰 1 지적 1·2).
+        // 텍스트 객체로 고른 선택은 다시 계산하지 않는다(없어진 클립은 위에서 뺐다, 리뷰 2 지적 1).
+        if self.arrangement.visual().is_some() && !self.arrangement.visual_pinned() {
+            self.recompute_arrangement_visual(cx);
+        }
+        // 배치 뷰의 오퍼레이터 대기는 문서가 바뀌면 끝난다. 대기 중 문서를 바꾸는 길은 키가 아닌 메뉴·팔레트뿐이고
+        // (키는 가로채기가 거른다), 그 뒤 남은 대기가 다음 이동 키를 범위로 삼아 클립을 지운다(S4-T2d 리뷰 1 지적 3).
+        // 피아노롤은 메뉴 모션이 대기에 작용하는 S3-T3c 동작을 지키려고 건드리지 않는다.
+        if self.in_arrangement() {
+            self.clear_operator(cx);
         }
         self.sync_selection_mode(cx);
     }
@@ -401,6 +419,7 @@ impl ProjectWindow {
         self.arrangement
             .set_selection(crate::arrangement::ClipSelection::default());
         self.arrangement.set_extend(None);
+        self.arrangement.set_visual(None);
         self.set_selection(Selection::default(), cx);
     }
 

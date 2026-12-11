@@ -49,6 +49,9 @@ impl ProjectWindow {
         if !self.in_arrangement() || Self::text_input_focused(window) {
             return false;
         }
+        self.settle_arrangement_visual(cx);
+        // `clip_targets`와 같은 이유(리뷰 2 지적 2). 대기 중 `y y`(복사)는 원래 대기를 끝내는 키라 결과가 같다.
+        self.clear_operator(cx);
         match key {
             ClipKey::Delete => self.clip_delete("지우기", cx),
             ClipKey::Cut => {
@@ -71,12 +74,21 @@ impl ProjectWindow {
     // ---------- 대상과 적용 ----------
 
     /// 대상: 선택이 있으면 선택 전부, 없으면 커서 클립. 둘 다 없으면 알리고 `None`(5절 3).
-    fn clip_targets(&mut self, label: &str, cx: &mut Context<Self>) -> Option<Vec<ClipRef>> {
+    pub(crate) fn clip_targets(
+        &mut self,
+        label: &str,
+        cx: &mut Context<Self>,
+    ) -> Option<Vec<ClipRef>> {
+        // 클립 처리기가 돌면(메뉴·팔레트로 와서 문서를 바꾸지 않거나 거부돼도) 오퍼레이터 대기는 끝난다. 남겨 두면
+        // 다음 이동 키가 범위가 되어 클립을 지운다(S4-T2d 리뷰 2 지적 2). 키로는 가로채기가 이미 대기를 끝낸다.
+        self.clear_operator(cx);
         let selection = self.arrangement.selection();
         if !selection.is_empty() {
+            self.settle_arrangement_visual(cx);
             return Some(selection.iter().collect());
         }
         if let Some(r) = self.clip_under_cursor(cx) {
+            self.settle_arrangement_visual(cx);
             return Some(vec![r]);
         }
         self.say(format!("{label}: 커서에 클립이 없다"), cx);
@@ -84,7 +96,7 @@ impl ProjectWindow {
     }
 
     /// 계획을 적용한다. 계획이 실패하면 알리고 거짓.
-    fn apply_plan(
+    pub(crate) fn apply_plan(
         &mut self,
         label: &str,
         plan: Result<Vec<Edit>, ArrangeError>,
@@ -100,7 +112,7 @@ impl ProjectWindow {
         }
     }
 
-    fn project_snapshot<'a>(&self, cx: &'a Context<Self>) -> &'a Project {
+    pub(crate) fn project_snapshot<'a>(&self, cx: &'a Context<Self>) -> &'a Project {
         self.document.read(cx).project()
     }
 
@@ -111,7 +123,7 @@ impl ProjectWindow {
     }
 
     /// 커서를 `tick`으로 옮기고 배치 뷰 커서 뒤처리를 한다.
-    fn put_cursor(&mut self, tick: u64, cx: &mut Context<Self>) {
+    pub(crate) fn put_cursor(&mut self, tick: u64, cx: &mut Context<Self>) {
         let cursor = self.pianoroll.cursor();
         self.pianoroll.set_cursor(Cursor {
             tick: Tick::new(tick),
@@ -322,7 +334,7 @@ impl ProjectWindow {
     // ---------- 선택 넓히기 ----------
 
     /// 현재 커서 칸.
-    fn spot(&self) -> Option<Spot> {
+    pub(crate) fn spot(&self) -> Option<Spot> {
         Some((self.current_track()?, self.pianoroll.cursor().tick))
     }
 
@@ -332,6 +344,8 @@ impl ProjectWindow {
         step: impl FnOnce(&mut Self, &mut Context<Self>),
         cx: &mut Context<Self>,
     ) {
+        // vim 비주얼 중이면 비주얼만 끝내고 이 규칙으로 넘어간다(결정 6절 6, 피아노롤 `extend`와 같다)
+        self.arrangement.set_visual(None);
         let Some(here) = self.spot() else {
             return;
         };
@@ -419,6 +433,12 @@ impl ProjectWindow {
         let Some(targets) = self.clip_targets("복사", cx) else {
             return false;
         };
+        self.copy_clip_refs(&targets, cx);
+        true
+    }
+
+    /// `targets`의 사본을 클립 클립보드에 둔다(트랙 간격은 가장 위 트랙 기준, 5절 4).
+    pub(crate) fn copy_clip_refs(&mut self, targets: &[ClipRef], cx: &mut Context<Self>) {
         let mut copies: Vec<(usize, keyscore_core::Clip)> = {
             let project = self.project_snapshot(cx);
             targets
@@ -436,7 +456,6 @@ impl ProjectWindow {
         let count = copies.len();
         clipboard::store_clips(cx, copies);
         self.say(format!("클립 {count}개를 복사했다"), cx);
-        true
     }
 
     /// 붙여넣기: 가장 이른 시작을 커서 틱에, 가장 위 트랙을 현재 트랙에(5절 4). 겹치면 뒤로 민다(4절 4).

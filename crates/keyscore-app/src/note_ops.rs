@@ -57,6 +57,11 @@ pub(crate) enum LastEdit {
         op: crate::pianoroll::vim::Operator,
         target: crate::vim::OperatorTarget,
     },
+    /// 배치 뷰의 vim `d`·`c`(S4-T2d). 배치 뷰에서만 되풀이한다.
+    ClipOperator {
+        op: crate::pianoroll::vim::Operator,
+        target: crate::vim::OperatorTarget,
+    },
 }
 
 impl LastEdit {
@@ -418,6 +423,27 @@ impl ProjectWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // 배치 뷰는 클립 오퍼레이터만 되풀이한다(결정 `2026-12-11-s4-t2-clip-operations.md` 6절 4)
+        // Normal 모드에서만: 오퍼레이터는 Normal의 것이라 Step 중(메뉴 `.`)에는 조합 확정 없이 돌면 안 된다
+        // (S4-T2d 리뷰 1 제안 4). Step 중이면 아래 `edit_allowed`가 배치 뷰 편집으로 거부한다.
+        if self.in_arrangement()
+            && self.mode_state().mode() == crate::mode::Mode::Normal
+            && !Self::text_input_focused(window)
+        {
+            self.seal_history(cx);
+            match &self.note_ops.last {
+                Some(LastEdit::ClipOperator { op, target }) => {
+                    let (op, target) = (*op, *target);
+                    self.apply_clip_operator(op, target, window, cx);
+                }
+                None => self.say("반복할 편집이 없다", cx),
+                Some(_) => self.say(
+                    "마지막 편집은 피아노롤의 것이다(배치 뷰의 .은 클립 오퍼레이터 d c만 되풀이한다)",
+                    cx,
+                ),
+            }
+            return;
+        }
         if !self.edit_allowed(None, window, cx) {
             return;
         }
@@ -445,6 +471,10 @@ impl ProjectWindow {
                 let (op, target) = (*op, *target);
                 self.apply_operator(op, target, window, cx);
             }
+            Some(LastEdit::ClipOperator { .. }) => self.say(
+                "마지막 편집은 배치 뷰의 클립 오퍼레이터다(피아노롤에서는 되풀이하지 않는다)",
+                cx,
+            ),
         }
     }
 

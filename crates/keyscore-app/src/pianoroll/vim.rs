@@ -38,6 +38,9 @@ pub enum Motion {
     PrevClip,
     ClipStart,
     ClipEnd,
+    /// 배치 뷰의 이전/다음 클립 경계(S4-T2d). 피아노롤 키에는 없다.
+    PrevClipBoundary,
+    NextClipBoundary,
     Up,
     Down,
     OctaveUp,
@@ -92,7 +95,9 @@ impl Motion {
             | Motion::NextBeat
             | Motion::PrevBeat
             | Motion::NextClip
-            | Motion::PrevClip => Reach::Exclusive,
+            | Motion::PrevClip
+            | Motion::PrevClipBoundary
+            | Motion::NextClipBoundary => Reach::Exclusive,
             Motion::NoteEnd
             | Motion::LastNoteEndInBar
             | Motion::NextSamePitch
@@ -273,6 +278,12 @@ pub fn motion_target(
         Motion::PrevClip => sel::prev_clip_start(track, from.tick).map(at_tick),
         Motion::ClipStart => clip_at(track, from.tick).map(|c| at_tick(c.start())),
         Motion::ClipEnd => clip_at(track, from.tick).map(|c| at_tick(sel::clip_last_step(c, step))),
+        Motion::PrevClipBoundary => {
+            crate::arrangement::clip_boundary_before(track, from.tick).map(at_tick)
+        }
+        Motion::NextClipBoundary => {
+            crate::arrangement::clip_boundary_after(track, from.tick).map(at_tick)
+        }
     }
 }
 
