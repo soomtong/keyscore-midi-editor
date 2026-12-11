@@ -253,6 +253,9 @@ pub(crate) struct Inner {
     /// vim 비주얼(S4-T2d): 종류와 기준 칸. 선택은 커서가 움직일 때마다 기준 칸 ↔ 커서 칸으로 다시 계산한다
     /// (결정 6절 6).
     visual: Option<(VisualKind, Spot)>,
+    /// 비주얼 중 텍스트 객체(`a c`·`i b`)가 고른 선택. 커서가 움직이기 전까지 문서 변경이 이 선택을 기준 칸 ↔
+    /// 커서 칸 범위로 덮지 않는다(S4-T2d 리뷰 2 지적 1).
+    visual_pinned: bool,
 }
 
 /// 배치 뷰의 칸: (트랙, 틱).
@@ -403,6 +406,7 @@ impl ArrangementState {
                 pending: None,
                 extend: None,
                 visual: None,
+                visual_pinned: false,
             })),
         }
     }
@@ -433,7 +437,18 @@ impl ArrangementState {
     }
 
     pub(crate) fn set_visual(&self, visual: Option<(VisualKind, Spot)>) {
-        self.inner.borrow_mut().visual = visual;
+        let mut inner = self.inner.borrow_mut();
+        inner.visual = visual;
+        inner.visual_pinned = false;
+    }
+
+    /// 비주얼 선택이 텍스트 객체로 고정됐는가.
+    pub(crate) fn visual_pinned(&self) -> bool {
+        self.inner.borrow().visual_pinned
+    }
+
+    pub(crate) fn set_visual_pinned(&self, pinned: bool) {
+        self.inner.borrow_mut().visual_pinned = pinned;
     }
 
     /// 선택을 바꾼다. 창의 `ProjectWindow::set_clip_selection`이 모드 FSM까지 맞추므로 crate 밖에는 열지 않는다

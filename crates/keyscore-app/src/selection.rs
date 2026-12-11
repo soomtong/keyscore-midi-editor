@@ -206,7 +206,8 @@ impl ProjectWindow {
         }
         // 배치 뷰 비주얼은 문서가 바뀌면(undo로 클립이 되살아남, 트랙 순서 바꾸기) 기준 칸 ↔ 커서 칸으로 다시
         // 계산한다. 없어진 클립만 빼면 커서를 옮겼다 돌아올 때 선택이 달라진다(S4-T2d 리뷰 1 지적 1·2).
-        if self.arrangement.visual().is_some() {
+        // 텍스트 객체로 고른 선택은 다시 계산하지 않는다(없어진 클립은 위에서 뺐다, 리뷰 2 지적 1).
+        if self.arrangement.visual().is_some() && !self.arrangement.visual_pinned() {
             self.recompute_arrangement_visual(cx);
         }
         // 배치 뷰의 오퍼레이터 대기는 문서가 바뀌면 끝난다. 대기 중 문서를 바꾸는 길은 키가 아닌 메뉴·팔레트뿐이고

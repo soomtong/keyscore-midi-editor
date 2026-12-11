@@ -195,6 +195,8 @@ impl ProjectWindow {
         let Some((kind, anchor)) = self.arrangement.visual() else {
             return;
         };
+        // 커서 칸으로 다시 계산하면 텍스트 객체의 고정은 풀린다
+        self.arrangement.set_visual_pinned(false);
         let picked = self.spot().and_then(|here| {
             let project = self.project_snapshot(cx);
             let a = project.track_index(anchor.0)?;
@@ -226,6 +228,7 @@ impl ProjectWindow {
             selection.insert(t, c);
         }
         self.arrangement.set_selection(selection);
+        self.arrangement.set_visual_pinned(true);
         self.sync_selection_mode(cx);
         cx.notify();
     }
