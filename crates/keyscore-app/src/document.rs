@@ -5,7 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
-use keyscore_core::{CoalesceKey, Document, Edit, ModelError, Project};
+use std::collections::HashMap;
+
+use keyscore_core::{CoalesceKey, Document, Edit, ModelError, Pitch, Project, TrackId};
 
 /// undo 히스토리 메모리 상한(창마다). 넘으면 가장 오래된 단위부터 버리고 처음 한 번 알린다(EDT-1, 결정
 /// `docs/decisions/2026-10-19-undo-history-memory-limit.md` A).
@@ -38,6 +40,9 @@ pub struct ProjectDocument {
     recovered: bool,
     /// 경로가 없을 때 다른 이름으로 저장이 제안할 이름(확장자 없음). 가져온 SMF의 파일 이름이다.
     suggested: Option<String>,
+    /// 트랙마다 이 문서가 열린 뒤 마지막으로 편집한 노트의 음높이(5.11 `Tab`, 결정
+    /// `2026-12-11-s4-t3-track-management.md` 3절). 저장하지 않고 undo로 되돌리지 않는다.
+    last_pitch: HashMap<TrackId, Pitch>,
 }
 
 impl ProjectDocument {
@@ -63,7 +68,15 @@ impl ProjectDocument {
             revision: 0,
             recovered: false,
             suggested: None,
+            last_pitch: HashMap::new(),
         })
+    }
+
+    /// 이 문서가 열린 뒤 그 트랙에 마지막으로 편집한 노트의 음높이. 없으면 `None`.
+    #[must_use]
+    pub fn last_edited_pitch(&self, track: TrackId) -> Option<Pitch> {
+        let _ = (track, &self.last_pitch);
+        todo!()
     }
 
     /// 상한 때문에 지금까지 버린 undo 단위 수.
