@@ -335,8 +335,13 @@ impl ProjectWindow {
         let Some(here) = self.spot() else {
             return;
         };
+        // 기준 칸의 트랙이 사라졌으면(undo로 트랙이 없어짐 등) 낡은 기준이다(S4-T2c 리뷰 3 지적 1).
         let anchor = match self.arrangement.extend() {
-            Some((anchor, at)) if at == here => anchor,
+            Some((anchor, at))
+                if at == here && self.project_snapshot(cx).track(anchor.0).is_some() =>
+            {
+                anchor
+            }
             _ => here,
         };
         step(self, cx);

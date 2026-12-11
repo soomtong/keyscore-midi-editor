@@ -91,3 +91,13 @@ cargo test -p keyscore-app --no-fail-fast(fb96539, note_edit 고치기 전): 191
 | 1 | 지적 | 커서 이동을 거치지 않는 트랙 바꾸기(`Tab`, `Ctrl+j/k`, 트랙 목록 클릭)가 기준 칸을 남김 | `set_current_track`에서 트랙이 바뀌면 기준 칸을 끊는다. `brk_tab_round_trip_keeps_old_extend_anchor`, `brk_last_first_track_round_trip_keeps_old_extend_anchor` 통과 |
 | 2 | 제안 | 결정 5절 7 문구가 「다른 쌍마다」 | 「다른 문구마다 한 번씩」으로 고침 |
 | - | 관찰 | 리뷰 1 시험의 원래 기대값이 이력에 없음 | 맞다. 리뷰 1 시험을 커밋하기 전에 기대값을 고쳤다. 원래 기대값(「채널 1 → 2; 채널 1 → 2」)은 `review-1.md`와 이 보고서 리뷰 1 대응 표에 남아 있다. 다음부터는 리뷰 시험을 받은 그대로 먼저 커밋한다 |
+
+## 리뷰 3 대응(판정 「수정 후 재리뷰」, 재리뷰 상한 도달)
+
+| # | 구분 | 내용 | 대응 |
+| --- | --- | --- | --- |
+| 1 | 지적 | undo가 기준 칸의 트랙을 없애도 기준 칸이 남아 다음 넓히기가 선택을 갱신하지 않음 | `extend_selection`이 기준 칸의 트랙이 없으면 낡은 기준으로 보고 지금 칸에서 다시 시작한다. `brk_undo_removing_anchor_track_freezes_next_extend`, `brk_undo_removing_anchor_track_drops_first_extend_step` 통과 |
+| - | 관찰 | 커서가 실제로 움직이지 않는 이동(마지막 트랙의 `Ctrl+j`·`Tab`, 경계 없는 `l`)의 기준 칸 처리가 키마다 다름 | 결정 위반 아님(리뷰어 판단과 같음). 기록만 |
+| - | 관찰 | vim 프리셋 `shift-h/l/k` | S4-T2d |
+
+재리뷰가 3회에 닿아 결정 요청 `docs/decisions/2026-12-11-s4-t2c-review-limit.md`를 썼다.
