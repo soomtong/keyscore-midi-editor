@@ -102,3 +102,10 @@ cargo test --workspace --no-fail-fast(2a294ca): 3030 passed, 11 failed
 남는 것(범위 밖, 후속): 피아노롤 대기도 문서를 바꾸지 않는 메뉴 동작 뒤 남는다(S3-T3c부터, 리뷰 2가 같은 길로 보고). 클립 처리기가 아닌 배치 뷰 메뉴 동작(줌 등) 뒤에도 대기가 남지만, 문서를 바꾸지 않고 다음 키가 범위가 되는 것은 vim의 대기와 같다.
 
 리뷰 시험 `review_s4_t2d_r2` 12, `review_s4_t2d` 15, `arrangement_vim` 17, `arrangement_clip_keys` 14, `vim_operators` 23 passed.
+
+## 리뷰 3 대응
+
+판정 「병합 가능」(`review-3.md`, 시험 `tests/review_s4_t2d_r3.rs` 14 passed).
+
+- 제안 1(고정된 비주얼에서 기준 트랙이 undo로 사라지면 VISUAL이 남고, 다음 커서 이동이 선택을 말없이 비움): 거절한다. 데이터 손실이 없고, 다음 이동에서 바로 맞춰진다. 리뷰 상한(3회)에 닿아 고친 동작을 다시 확인할 리뷰가 없으므로 지금 동작을 고정한 `rev_pinned_visual_with_vanished_anchor_track`을 그대로 둔다. 후속으로 남긴다(고치면 그 시험의 기대값도 함께 바꾼다).
+- 제안 2: 리뷰 2 대응의 「남는 것」과 같다(범위 밖, 후속).
