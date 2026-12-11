@@ -209,6 +209,12 @@ impl ProjectWindow {
         if self.arrangement.visual().is_some() {
             self.recompute_arrangement_visual(cx);
         }
+        // 배치 뷰의 오퍼레이터 대기는 문서가 바뀌면 끝난다. 대기 중 문서를 바꾸는 길은 키가 아닌 메뉴·팔레트뿐이고
+        // (키는 가로채기가 거른다), 그 뒤 남은 대기가 다음 이동 키를 범위로 삼아 클립을 지운다(S4-T2d 리뷰 1 지적 3).
+        // 피아노롤은 메뉴 모션이 대기에 작용하는 S3-T3c 동작을 지키려고 건드리지 않는다.
+        if self.in_arrangement() {
+            self.clear_operator(cx);
+        }
         self.sync_selection_mode(cx);
     }
 
