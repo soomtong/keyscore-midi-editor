@@ -176,8 +176,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_default(ToString::to_string)
     })
 }
 
@@ -282,7 +281,7 @@ fn gap_paste_between_mid_bar_clips_selects_and_repeats(cx: &mut TestAppContext) 
     assert_eq!(selection_of(cx, &view), vec![(QUARTER, 480, 60)]);
     assert_eq!(selection_clip(cx, &view), Some(ids(cx, &view, 1).1));
     press(cx, handle, "cmd-z");
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     press(cx, handle, "cmd-shift-z");
     assert_eq!(selection_of(cx, &view), vec![(QUARTER, 480, 60)]);
     press(cx, handle, "r");

@@ -94,8 +94,8 @@ fn wait(mut child: Child, what: &str) -> Ran {
     };
     Ran {
         code: status.code(),
-        stdout: out.map(|h| h.join().unwrap()).unwrap_or_default(),
-        stderr: err.map(|h| h.join().unwrap()).unwrap_or_default(),
+        stdout: out.map_or_default(|h| h.join().unwrap()),
+        stderr: err.map_or_default(|h| h.join().unwrap()),
     }
 }
 
@@ -168,7 +168,7 @@ fn ksq2txt_output_fifo_without_write_permission_fails_and_keeps_fifo() {
     let kind = fs::symlink_metadata(&fifo).unwrap().file_type();
     assert!(kind.is_fifo(), "FIFO가 다른 종류로 바뀌었다: {kind:?}");
     assert_eq!(r.code, Some(1), "{}", r.stderr);
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -208,7 +208,7 @@ fn ksq2txt_output_unix_socket_fails_and_keeps_socket() {
     drop(listener);
     assert!(kind.is_socket(), "소켓이 다른 종류로 바뀌었다: {kind:?}");
     assert_eq!(r.code, Some(1), "{}", r.stderr);
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -266,7 +266,7 @@ fn ksq2txt_output_fifo_with_reader_written_directly_and_stays_fifo() {
     assert_eq!(r.code, Some(1), "{}", r.stderr);
     assert!(r.stderr.contains("리다이렉트"), "{}", r.stderr);
     assert!(fs::symlink_metadata(&fifo).unwrap().file_type().is_fifo());
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -314,7 +314,7 @@ fn binaries_output_regular_file_and_link_replaced_without_old_tail() {
     for (before, after) in inodes.iter().zip(&after) {
         assert_ne!(before, after);
     }
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -349,8 +349,8 @@ fn ksq2txt_output_read_only_file_and_read_only_dir_behave_as_documented() {
     );
     assert_eq!(b.code, Some(1), "{}", b.stderr);
     assert_eq!(fs::read_to_string(&inner).unwrap(), "keep");
-    assert!(temp_leftovers(&dir).is_empty());
-    assert!(temp_leftovers(&sub).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
+    assert_eq!(temp_leftovers(&sub), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -376,7 +376,7 @@ fn ksq2txt_output_dev_paths_and_links_write_redirected_stdout() {
         let redirected = dir.join(format!("r{i}.txt"));
         let r = ksq2txt_o_to(out, Stdio::from(fs::File::create(&redirected).unwrap()));
         assert_eq!(r.code, Some(1), "{}: {}", out.display(), r.stderr);
-        assert!(!expected.is_empty());
+        assert_ne!(expected, "");
         assert_eq!(
             fs::read_to_string(&redirected).unwrap(),
             "",
@@ -430,7 +430,7 @@ fn ksq2txt_output_trailing_slash_or_dot_fails_not_a_directory() {
     assert_eq!(fs::read(&redirected).unwrap(), b"");
     assert_eq!(fs::read_to_string(&regular).unwrap(), "keep");
     assert!(fs::symlink_metadata(&fifo).unwrap().file_type().is_fifo());
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -450,7 +450,7 @@ fn ksq2txt_output_dev_dotdot_regular_file_replaced_atomically() {
     assert_eq!(r.code, Some(0), "{}", r.stderr);
     assert_eq!(fs::read_to_string(&out).unwrap(), melody_text());
     assert_ne!(fs::metadata(&out).unwrap().ino(), inode);
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 

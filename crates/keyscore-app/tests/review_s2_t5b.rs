@@ -130,7 +130,7 @@ fn deleting_all_tracks_leaves_no_current_and_undo_restores(cx: &mut TestAppConte
     for _ in 0..3 {
         run(cx, handle, track::Delete);
     }
-    assert!(ids(cx, &view).is_empty());
+    assert_eq!(ids(cx, &view), [] as [keyscore_core::TrackId; 0]);
     assert_eq!(current(cx, &view), None);
     run(cx, handle, track::Delete);
     run(cx, handle, track::ToggleMute);

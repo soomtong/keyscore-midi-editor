@@ -291,10 +291,10 @@ fn is_note_on(m: &[u8]) -> bool {
 fn midi_output_settings_round_trip() {
     let path = temp_dir("round-trip").join("settings.json");
     let (s, warnings) = Settings::load(&path);
-    assert!(warnings.is_empty());
+    assert_eq!(warnings, [] as [std::string::String; 0]);
     assert_eq!(s.midi_output, MidiOutputSettings::default());
     assert_eq!(s.midi_output.main_name, None);
-    assert!(s.midi_output.virtual_ports.is_empty());
+    assert_eq!(s.midi_output.virtual_ports, [] as [std::string::String; 0]);
     std::fs::write(
         &path,
         r#"{"midi_output": {"main_name": "Studio", "virtual_ports": ["Drums", "Bass"], "later": 1}}"#,
@@ -481,7 +481,10 @@ fn remove_virtual_port_leaves_tracks_missing(cx: &mut TestAppContext) {
     choose_port(cx, sh, &extra);
     click(cx, sh, "settings-port-remove");
     assert_eq!(names(cx), std::slice::from_ref(&main));
-    assert!(midi_output(cx).virtual_ports.is_empty());
+    assert_eq!(
+        midi_output(cx).virtual_ports,
+        [] as [std::string::String; 0]
+    );
     wait_source(&extra, false);
     assert_eq!(track_port(cx, &view), OutputPort::Named(extra.clone()));
     pump(

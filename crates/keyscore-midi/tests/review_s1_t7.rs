@@ -172,7 +172,7 @@ fn render_overlapping_same_pitch_notes_stay_balanced() {
 #[test]
 fn render_empty_and_program_only_projects_end_at_zero() {
     let r = render(&Project::new(), |_, _| Some(0));
-    assert!(r.events().is_empty());
+    assert_eq!(r.events(), []);
     assert_eq!(r.end(), Tick::ZERO);
     let mut t = Track::new("P", ch(1), TrackColor::new(0).unwrap());
     t.set_program(Some(Program::new(5).unwrap()));

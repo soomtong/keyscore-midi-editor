@@ -183,7 +183,7 @@ fn vim_layer_does_not_change_any_escape_binding(cx: &mut TestAppContext) {
                 })
                 .map(|b| {
                     (
-                        b.predicate().map(|p| p.to_string()).unwrap_or_default(),
+                        b.predicate().map_or_default(|p| p.to_string()),
                         b.action().name().to_string(),
                     )
                 })

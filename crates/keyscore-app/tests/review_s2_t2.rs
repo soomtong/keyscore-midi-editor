@@ -323,7 +323,7 @@ fn very_deep_nesting_is_rejected_without_overflow() {
         ),
     ] {
         let (b, e) = parse(&text, Layer::User);
-        assert!(b.is_empty());
+        assert_eq!(b, [] as [keyscore_app::keymap::source::Binding; 0]);
         assert_eq!(e.len(), 1, "{e:?}");
     }
 }
@@ -337,7 +337,7 @@ fn huge_flat_file_parses() {
     }
     text.push_str("}}]");
     let (b, e) = parse(&text, Layer::User);
-    assert!(e.is_empty());
+    assert_eq!(e, [] as [keyscore_app::keymap::source::KeymapError; 0]);
     assert_eq!(b.len(), 50_000);
     assert_eq!(b[49_999].pos.line, 50_000);
 }
@@ -451,7 +451,7 @@ fn conflicts_detected_across_context_spellings() {
 ]"#,
         Layer::User,
     );
-    assert!(e.is_empty());
+    assert_eq!(e, [] as [keyscore_app::keymap::source::KeymapError; 0]);
     let found = conflicts(&b);
     assert!(
         found.iter().any(|c| c.kind == ConflictKind::SameKeys),

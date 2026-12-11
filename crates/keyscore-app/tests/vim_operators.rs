@@ -189,8 +189,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_default(ToString::to_string)
     })
 }
 
@@ -596,7 +595,7 @@ fn operator_with_selection_acts_now(cx: &mut TestAppContext) {
     press(cx, handle, "d");
     assert_eq!(clip_a(cx, &view), without(&[A4]));
     assert_eq!(pending(cx, &view), None);
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     set_cursor(cx, &view, 960, 62);
     select(cx, &view, &[D4, E4]);
     press(cx, handle, "c");
@@ -687,7 +686,7 @@ fn visual_toggle_switch_and_escape(cx: &mut TestAppContext) {
     press(cx, handle, "v");
     press(cx, handle, "v");
     assert_eq!(visual(cx, &view), None);
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     assert!(!cx.read(|cx| view.read(cx).mode_state().has_selection()));
     // 종류만 바꾸고 기준 칸은 그대로
     set_cursor(cx, &view, 960, 30);
@@ -696,10 +695,10 @@ fn visual_toggle_switch_and_escape(cx: &mut TestAppContext) {
     assert_eq!(selection_of(cx, &view), vec![D4, E4, G4]);
     press(cx, handle, "escape");
     assert_eq!(visual(cx, &view), None);
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     // 비주얼이 끝난 뒤 이동은 선택을 만들지 않는다
     press(cx, handle, "l");
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
 }
 
 #[gpui_kit::test]
@@ -731,7 +730,7 @@ fn visual_operators_act_and_end(cx: &mut TestAppContext) {
     wait(cx, handle);
     assert_eq!(internal(cx), Some(relative(&[D4, E4])));
     assert_eq!(visual(cx, &view), None);
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     assert_eq!(clip_a(cx, &view), ALL.to_vec());
     set_cursor(cx, &view, 960, 62);
     press(cx, handle, "v w d");

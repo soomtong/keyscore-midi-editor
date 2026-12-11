@@ -228,7 +228,10 @@ fn scene_at_tick_max_does_not_panic() {
         Some(Tick::new(u64::MAX)),
         viewport(first, 0.1, 1000.0, 55.0, 100.0),
     );
-    assert!(scene.notes.is_empty());
+    assert_eq!(
+        scene.notes,
+        [] as [keyscore_app::pianoroll::scene::NoteRect; 0]
+    );
     assert!(scene.lines.iter().all(|l| l.x >= 0.0 && l.x < 1000.0));
     let ticks: Vec<u64> = scene.lines.iter().map(|l| l.tick.get()).collect();
     assert!(ticks.windows(2).all(|w| w[0] < w[1]), "{ticks:?}");
@@ -304,11 +307,17 @@ fn scene_without_track_or_clips_has_grid_but_no_notes() {
     let vp = viewport(0.0, 0.1, 1000.0, 60.0, 100.0);
     let scene = build_with(None, &meter, c4_at(0), None, vp);
     assert!(!scene.rows.is_empty() && !scene.lines.is_empty());
-    assert!(scene.notes.is_empty());
+    assert_eq!(
+        scene.notes,
+        [] as [keyscore_app::pianoroll::scene::NoteRect; 0]
+    );
     assert!(scene.cursor.is_some());
     let empty = track(vec![]);
     let scene = build_with(Some(&empty), &meter, c4_at(0), None, vp);
-    assert!(scene.notes.is_empty());
+    assert_eq!(
+        scene.notes,
+        [] as [keyscore_app::pianoroll::scene::NoteRect; 0]
+    );
     assert!(scene.cursor.is_some());
 }
 

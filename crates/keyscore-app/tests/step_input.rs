@@ -184,8 +184,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_default(ToString::to_string)
     })
 }
 
@@ -341,7 +340,7 @@ fn req_5_6_rows_piano_match_table(cx: &mut TestAppContext) {
 fn octave_wait_commits_after_timeout_with_fake_clock(cx: &mut TestAppContext) {
     let (handle, view) = setup(cx, "wait", KeyLayout::Solfege, project(&[]));
     press(cx, handle, "c");
-    assert!(notes(cx, &view).is_empty());
+    assert_eq!(notes(cx, &view), [] as [(u64, u32, u8); 0]);
     assert!(
         path(cx, &view).contains(&"Pending"),
         "{:?}",
@@ -362,7 +361,7 @@ fn octave_wait_setting_changes_timeout(cx: &mut TestAppContext) {
     cx.update(|cx| AppSettings::update(cx, |s| s.input.octave_wait_ms = 1000));
     press(cx, handle, "c");
     wait(cx, handle, Duration::from_millis(999));
-    assert!(notes(cx, &view).is_empty());
+    assert_eq!(notes(cx, &view), [] as [(u64, u32, u8); 0]);
     wait(cx, handle, Duration::from_millis(1));
     assert_eq!(notes(cx, &view), vec![(0, 960, 60)]);
 }
@@ -444,7 +443,7 @@ fn space_rests_and_does_not_create_clip(cx: &mut TestAppContext) {
     let (handle, view) = setup(cx, "rest", KeyLayout::Solfege, project(&[]));
     press(cx, handle, "space");
     assert_eq!(cursor(cx, &view), 960);
-    assert!(clips(cx, &view).is_empty());
+    assert_eq!(clips(cx, &view), [] as [(u64, u64); 0]);
     press(cx, handle, "4 space");
     assert_eq!(cursor(cx, &view), 1440);
     assert_eq!(undo_len(cx, &view), 0);
@@ -489,7 +488,7 @@ fn backspace_while_composing_discards_composition(cx: &mut TestAppContext) {
     let (handle, view) = setup(cx, "back-compose", KeyLayout::Solfege, project(&[]));
     press(cx, handle, "c backspace");
     wait(cx, handle, WAIT);
-    assert!(notes(cx, &view).is_empty());
+    assert_eq!(notes(cx, &view), [] as [(u64, u32, u8); 0]);
     assert_eq!(cursor(cx, &view), 0);
     assert_eq!(status(cx, &view).composing, None);
 }
@@ -590,7 +589,7 @@ fn octave_keys_change_sticky_octave_and_stop_at_bounds(cx: &mut TestAppContext) 
     assert_eq!(status(cx, &view).octave, 9);
     // oct9 j = B9(131): 거부, 노트 없음, 커서 그대로
     press(cx, handle, "j enter");
-    assert!(notes(cx, &view).is_empty());
+    assert_eq!(notes(cx, &view), [] as [(u64, u32, u8); 0]);
     assert_eq!(cursor(cx, &view), 0);
     assert!(last_message(cx, &view).contains("0–127"));
     press(cx, handle, "g enter");
@@ -679,7 +678,7 @@ fn each_commit_is_one_undo_unit(cx: &mut TestAppContext) {
     wait(cx, handle, WAIT);
     assert_eq!(notes(cx, &view), vec![(0, 960, 60), (960, 960, 62)]);
     press(cx, handle, "cmd-z cmd-z");
-    assert!(notes(cx, &view).is_empty());
+    assert_eq!(notes(cx, &view), [] as [(u64, u32, u8); 0]);
     assert!(
         clips(cx, &view).is_empty(),
         "첫 음을 되돌리면 만든 클립도 사라진다"

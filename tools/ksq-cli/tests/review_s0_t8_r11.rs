@@ -149,7 +149,7 @@ fn binaries_fifo_input_with_fifo_alias_or_special_output_exit_1_without_opening_
     };
     assert!(is_fifo(&fifo) && is_fifo(&hard) && is_fifo(&soft));
     assert_eq!(names(&dir), ["hard.pipe", "in.pipe", "soft.pipe", "sub"]);
-    assert!(names(&sub).is_empty());
+    assert_eq!(names(&sub), [] as [std::string::String; 0]);
     let _ = fs::remove_dir_all(&dir);
     let _ = fs::remove_dir_all(&log);
     assert!(bad.is_empty(), "거부가 어긋났다:\n{}", bad.join("\n"));

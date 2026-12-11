@@ -124,7 +124,10 @@ fn backspace_from_no_match_highlights_first_runnable_row(cx: &mut TestAppContext
     press(cx, handle, "cmd-shift-p");
     type_chars(cx, handle, "트랙 인스펙터");
     type_text(cx, handle, "q");
-    assert!(runnable_labels(cx, "트랙 인스펙터q").is_empty());
+    assert_eq!(
+        runnable_labels(cx, "트랙 인스펙터q"),
+        [] as [std::string::String; 0]
+    );
     press(cx, handle, "backspace");
     press(cx, handle, "enter");
     assert!(!palette_open(cx, &view));
@@ -136,7 +139,10 @@ fn backspace_from_no_match_highlights_first_runnable_row(cx: &mut TestAppContext
 fn disabled_only_query_then_clear_highlights_first_runnable_row(cx: &mut TestAppContext) {
     start(cx, "r3-disabled-only");
     let (handle, view) = open(cx);
-    assert!(runnable_labels(cx, "cursor::setmark").is_empty());
+    assert_eq!(
+        runnable_labels(cx, "cursor::setmark"),
+        [] as [std::string::String; 0]
+    );
     let expected = runnable_labels(cx, "")[0].clone();
     press(cx, handle, "cmd-shift-p");
     type_text(cx, handle, "cursor::setmark");

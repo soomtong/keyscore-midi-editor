@@ -454,7 +454,7 @@ fn ksq2txt_output_relative_symlink_to_dev_stdout_redirected_to_file_writes_text(
 
     assert_eq!(status.code(), Some(1), "{err}");
     assert!(err.contains("리다이렉트"), "{err}");
-    assert!(!expected.is_empty());
+    assert_ne!(expected, "");
     assert_eq!(fs::read_to_string(&redirected).unwrap(), "");
     assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
     fs::remove_dir_all(&dir).unwrap();

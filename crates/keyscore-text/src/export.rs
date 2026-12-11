@@ -774,7 +774,7 @@ impl VoiceWriter {
             let (pre, name) = self.event_head(&e.pitches);
             parts.extend(pre);
             let n = lengths::exact(e.length * 3 / 2).map_or_else(String::new, Notation::text);
-            let lyric = e.lyric.map(quote).unwrap_or_default();
+            let lyric = e.lyric.map_or_default(quote);
             parts.push(format!("{name}{n}{lyric}"));
         }
         self.tokens.push(format!("n({})", parts.join(" ")));
@@ -797,7 +797,7 @@ impl VoiceWriter {
 
     fn event(&mut self, ev: &Event<'_>) {
         let so = self.fill_gap(ev.start);
-        let lyric = ev.lyric.map(quote).unwrap_or_default();
+        let lyric = ev.lyric.map_or_default(quote);
         let len = ev.length;
         let tie = (so == 0 && !ev.folded && lengths::exact(len).is_none())
             .then(|| lengths::tie_pieces(len, MAX_TIE_PIECES))

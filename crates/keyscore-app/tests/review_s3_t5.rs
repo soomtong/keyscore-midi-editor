@@ -172,8 +172,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_default(ToString::to_string)
     })
 }
 
@@ -361,7 +360,7 @@ fn absent_keys_cannot_be_written(cx: &mut TestAppContext) {
     assert!(caps[12].pitch.is_none() && caps[12].key.is_none());
     press(cx, handle, "k");
     wait(cx, handle);
-    assert!(pitches(cx, &view).is_empty());
+    assert_eq!(pitches(cx, &view), [] as [u8; 0]);
     press(cx, handle, "g");
     wait(cx, handle);
     assert_eq!(pitches(cx, &view), vec![127]);

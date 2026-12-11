@@ -184,8 +184,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_default(ToString::to_string)
     })
 }
 
@@ -304,7 +303,7 @@ fn r3_triplet_chord_backspace_follows_trail(cx: &mut TestAppContext) {
     assert_eq!(cursor(cx, &view), 1600);
     press(cx, handle, "backspace backspace");
     assert_eq!(cursor(cx, &view), 0);
-    assert!(notes(cx, &view).is_empty());
+    assert_eq!(notes(cx, &view), [] as [(u64, u32, u8); 0]);
 }
 
 /// 트랙을 바꾸면 자취를 버린다(결정 1절): 다른 트랙의 `Shift+Tab`은 현재 길이.

@@ -129,7 +129,7 @@ fn comment_edges_at_eof_triple_slash_and_empty() {
         );
     }
     // 주석만 있는 문서는 트랙이 없다.
-    assert!(ok("// 비었다", Mode::Strict).tracks().is_empty());
+    assert_eq!(ok("// 비었다", Mode::Strict).tracks(), []);
 }
 
 /// 홑 `/`는 모르는 토큰이다. 파일 끝, 화음·셋잇단 안, `/ /`(공백 낀 두 개)도.

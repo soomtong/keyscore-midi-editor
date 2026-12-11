@@ -24,9 +24,7 @@ pub struct Effective {
 
 /// 비교용 컨텍스트(공백 없앰, 전역은 빈 문자열).
 fn context_key(context: Option<&str>) -> String {
-    context
-        .map(|c| c.chars().filter(|ch| !ch.is_whitespace()).collect())
-        .unwrap_or_default()
+    context.map_or_default(|c| c.chars().filter(|ch| !ch.is_whitespace()).collect())
 }
 
 /// 같은 자리(컨텍스트·키)인가.

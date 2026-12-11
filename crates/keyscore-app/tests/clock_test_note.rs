@@ -303,7 +303,10 @@ fn clock_setting(cx: &mut TestAppContext) -> Vec<OutputPort> {
 #[test]
 fn clock_settings_round_trip() {
     let path = temp_dir("round-trip").join("settings.json");
-    assert!(Settings::load(&path).0.midi_output.clock.is_empty());
+    assert_eq!(
+        Settings::load(&path).0.midi_output.clock,
+        [] as [keyscore_core::OutputPort; 0]
+    );
     std::fs::write(
         &path,
         r#"{"midi_output": {"clock": ["virtual", {"named": "IAC Bus 1"}, {"named": "IAC Bus 1"}, 7, {"named": ""}]}}"#,
@@ -322,7 +325,7 @@ fn clock_settings_round_trip() {
     assert_eq!(Settings::load(&path).0, s);
     std::fs::write(&path, r#"{"midi_output": {"clock": "on"}}"#).unwrap();
     let (s, warnings) = Settings::load(&path);
-    assert!(s.midi_output.clock.is_empty());
+    assert_eq!(s.midi_output.clock, [] as [keyscore_core::OutputPort; 0]);
     assert_eq!(warnings.len(), 1, "{warnings:?}");
 }
 
@@ -413,7 +416,7 @@ fn clock_toggle_while_playing_and_survives_edits(cx: &mut TestAppContext) {
     );
     // 끄면 멈춘다
     click_id(cx, sh, clock_id(&dest_name));
-    assert!(clock_setting(cx).is_empty());
+    assert_eq!(clock_setting(cx), [] as [keyscore_core::OutputPort; 0]);
     let _ = dest.collect(Duration::from_millis(100));
     assert_eq!(
         count(&dest.collect(Duration::from_millis(400)), 0xF8),

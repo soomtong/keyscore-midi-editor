@@ -283,7 +283,7 @@ fn binaries_usage_errors_exit_with_two() {
     ] {
         let o = Command::new(bin).args(&args).output().unwrap();
         assert_eq!(o.status.code(), Some(2), "{bin} {args:?}: {}", stderr(&o));
-        assert!(!o.stderr.is_empty());
+        assert_ne!(o.stderr, [] as [u8; 0]);
     }
 }
 
@@ -308,7 +308,7 @@ fn ksq2txt_far_clip_exits_one_and_writes_nothing() {
     );
     assert!(!output.exists());
     assert_eq!(to_stdout.status.code(), Some(1));
-    assert!(to_stdout.stdout.is_empty());
+    assert_eq!(to_stdout.stdout, [] as [u8; 0]);
     let _ = fs::remove_dir_all(&dir);
 }
 
@@ -445,7 +445,7 @@ fn binaries_refuse_fifo_and_dev_null_outputs_and_keep_them() {
 
     for o in [&a, &b, &c] {
         assert_eq!(o.status.code(), Some(1), "{}", stderr(o));
-        assert!(o.stdout.is_empty());
+        assert_eq!(o.stdout, [] as [u8; 0]);
         assert!(stderr(o).contains("리다이렉트"), "{}", stderr(o));
     }
     assert!(fs::symlink_metadata(&fifo).unwrap().file_type().is_fifo());

@@ -315,7 +315,7 @@ fn leave_as_is_changes_nothing(cx: &mut TestAppContext) {
     let before = own_ports(cx);
     answer(cx, LEAVE);
     assert_eq!(own_ports(cx), before);
-    assert!(saved_virtual_ports(cx).is_empty());
+    assert_eq!(saved_virtual_ports(cx), [] as [std::string::String; 0]);
     assert_eq!(ports_of(cx, &view), vec![named(&missing)]);
     assert!(!dirty(cx, &view));
     assert!(!cx.has_pending_prompt());
@@ -506,8 +506,8 @@ fn returning_device_removes_mapped_port(cx: &mut TestAppContext) {
         |cx| !own_ports(cx).contains(&device),
         "장치가 돌아와도 대체 가상 포트가 남았다",
     );
-    assert!(saved_virtual_ports(cx).is_empty());
-    assert!(mapped_ports(cx).is_empty());
+    assert_eq!(saved_virtual_ports(cx), [] as [std::string::String; 0]);
+    assert_eq!(mapped_ports(cx), [] as [std::string::String; 0]);
     // 트랙은 이름 그대로 장치를 가리킨다
     assert_eq!(ports_of(cx, &view), vec![named(&device)]);
     let said = messages(cx, &view).join("\n");

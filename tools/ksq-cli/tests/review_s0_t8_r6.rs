@@ -82,8 +82,8 @@ fn wait(mut child: Child, what: &str) -> Ran {
     };
     Ran {
         code: status.code(),
-        stdout: out.map(|h| h.join().unwrap()).unwrap_or_default(),
-        stderr: err.map(|h| h.join().unwrap()).unwrap_or_default(),
+        stdout: out.map_or_default(|h| h.join().unwrap()),
+        stderr: err.map_or_default(|h| h.join().unwrap()),
     }
 }
 
@@ -254,7 +254,7 @@ fn ksq2txt_output_link_chain_with_slash_in_middle_fails_not_a_directory() {
         );
     }
     assert_eq!(fs::read(&kept).unwrap(), b"keep");
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -291,7 +291,7 @@ fn ksq2txt_output_slash_and_directory_paths_exit_1_without_leftovers() {
     }
     assert!(!dir.join("new").exists());
     assert_eq!(fs::read_dir(&sub).unwrap().count(), 0);
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -323,7 +323,7 @@ fn binaries_output_regular_file_still_replaced_atomically() {
     assert_ne!(fs::metadata(&txt_out).unwrap().ino(), txt_inode);
     assert_ne!(fs::metadata(&ksq_out).unwrap().ino(), ksq_inode);
     assert!(ksq::read_file(&ksq_out).is_ok());
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -349,7 +349,7 @@ fn ksq2txt_output_dev_paths_still_written_directly() {
 
     assert_eq!(null.code, Some(1), "{}", null.stderr);
     assert_eq!(stdout.code, Some(1), "{}", stdout.stderr);
-    assert!(!melody_text().is_empty());
+    assert_ne!(melody_text(), "");
     assert_eq!(fs::read_to_string(&redirected).unwrap(), "");
     fs::remove_dir_all(&dir).unwrap();
 }
@@ -427,7 +427,7 @@ fn ksq2txt_messages_around_u64_are_consistent() {
     );
 
     assert_eq!(b.code, Some(1), "{}", b.stderr);
-    assert!(b.stdout.is_empty());
+    assert_eq!(b.stdout, [] as [u8; 0]);
     assert_eq!(hinted(&b.stderr), Some(BELOW), "{}", b.stderr);
     assert!(
         b.stderr
@@ -436,7 +436,7 @@ fn ksq2txt_messages_around_u64_are_consistent() {
         b.stderr
     );
     assert_eq!(a.code, Some(1), "{}", a.stderr);
-    assert!(a.stdout.is_empty());
+    assert_eq!(a.stdout, [] as [u8; 0]);
     assert_eq!(hinted(&a.stderr), None, "{}", a.stderr);
     assert!(a.stderr.contains("어떤 상한으로도"), "{}", a.stderr);
     assert!(!a.stderr.contains("바이트가 상한"), "{}", a.stderr);

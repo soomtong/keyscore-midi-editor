@@ -410,7 +410,7 @@ fn brk4_view_toggle_with_anchor_only_clears_anchor_and_keeps_arrangement_without
     enter_piano_roll(cx, handle, &view);
     set_cursor(cx, &view, 10 * QUARTER, 40);
     press(cx, handle, "shift-l shift-l");
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     assert_eq!(anchor_of(cx, &view), Some((10 * QUARTER, 40)));
     assert!(has_selection(cx, &view), "제안 5: 기준 칸만 있어도 선택 중");
     press(cx, handle, "v");

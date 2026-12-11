@@ -143,7 +143,10 @@ fn find_hits_pitch_matches_exact_and_class() {
             hit(ids[0], 2 * BAR + 960, 73),
         ]
     );
-    assert!(find_hits(&project, &Query::Pitch(p(62))).is_empty());
+    assert_eq!(
+        find_hits(&project, &Query::Pitch(p(62))),
+        [] as [keyscore_app::search::Hit; 0]
+    );
 }
 
 #[test]
@@ -464,7 +467,10 @@ fn info_lines_show_pitch_start_length_channel() {
 
     // 없는 트랙·클립
     let (other, other_clips) = track("X", 1, vec![(0, BAR, vec![])]);
-    assert!(info_lines(&project, other.id(), other_clips[0], &lyric).is_empty());
+    assert_eq!(
+        info_lines(&project, other.id(), other_clips[0], &lyric),
+        [] as [keyscore_app::note_info::InfoLine; 0]
+    );
 }
 
 proptest! {

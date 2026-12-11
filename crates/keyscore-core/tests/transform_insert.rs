@@ -74,7 +74,10 @@ fn insert_notes_extends_clip_by_bars_and_rejects_overlap() {
         Err(ModelError::ClipOverlap { .. })
     ));
     // 빈 목록은 빈 묶음
-    assert!(insert_notes(d.project(), t, c, &[]).unwrap().is_empty());
+    assert_eq!(
+        insert_notes(d.project(), t, c, &[]).unwrap(),
+        [] as [keyscore_core::Edit; 0]
+    );
 }
 
 #[test]

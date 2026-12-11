@@ -200,7 +200,7 @@ impl ProjectWindow {
             return base.to_owned();
         }
         if let Some(p) = self.vim.pending {
-            let count = p.count.map(|c| c.to_string()).unwrap_or_default();
+            let count = p.count.map_or_default(|c| c.to_string());
             return format!("{base} {count}{}", p.op.key());
         }
         match self.pianoroll.visual() {
@@ -311,8 +311,7 @@ impl ProjectWindow {
         }
         let pending_input: Vec<Keystroke> = window
             .pending_input_keystrokes()
-            .map(<[Keystroke]>::to_vec)
-            .unwrap_or_default();
+            .map_or_default(<[Keystroke]>::to_vec);
         let escape = keystroke.key == "escape" && !keystroke.modifiers.modified();
         // 붙든 경로의 대기 입력이 남았는데 대기·비주얼이 키 밖에서 끝났다(경로가 달라졌다): 그 경로에서 대기
         // 입력을 비우고(접두는 `null`이라 아무 일도 없다) 이 키를 새로 보낸다. Esc는 비우기만 한다(A13).

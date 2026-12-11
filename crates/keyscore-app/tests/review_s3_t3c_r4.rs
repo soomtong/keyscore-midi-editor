@@ -161,8 +161,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_default(ToString::to_string)
     })
 }
 
@@ -339,7 +338,7 @@ fn yank_prefix_resend_after_stale_visual_prefix(cx: &mut TestAppContext) {
     );
     assert_plain_stack(cx, handle, "select::All 뒤");
     press(cx, handle, "escape");
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     press(cx, handle, "y i n");
     assert_eq!(pending(cx, &view), None);
     assert_eq!(internal(cx), Some(vec![(0, 960, 62)]));

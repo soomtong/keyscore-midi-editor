@@ -245,7 +245,7 @@ fn repeated_swaps_keep_beat_grid_within_1ms() {
             r.min(beat - r)
         })
         .collect();
-    assert!(!later.is_empty());
+    assert_ne!(later, [] as [u128; 0]);
     let worst = later.iter().copied().max().unwrap();
     assert!(worst <= 1_000_000, "박 격자에서 {worst} ns 벗어남");
 }

@@ -101,14 +101,13 @@ impl ProjectWindow {
         match field {
             Field::Tempo => format_tempo(project.tempo_map().tempo_at(Tick::ZERO)),
             Field::Meter => format_meter(project.meter_map().signature_at(Tick::ZERO)),
-            Field::Name => track.map(|t| t.name().to_owned()).unwrap_or_default(),
+            Field::Name => track.map_or_default(|t| t.name().to_owned()),
             Field::Bank => track
                 .and_then(keyscore_core::Track::bank)
-                .map(|b| b.get().to_string())
-                .unwrap_or_default(),
-            Field::Velocity => track
-                .map(|t| t.default_velocity().to_midi1().to_string())
-                .unwrap_or_default(),
+                .map_or_default(|b| b.get().to_string()),
+            Field::Velocity => {
+                track.map_or_default(|t| t.default_velocity().to_midi1().to_string())
+            }
         }
     }
 

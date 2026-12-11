@@ -26,7 +26,7 @@ fn invalid_message_every_encoder_boundary_splits_exactly_and_display_is_generic(
     for e in errors {
         assert_eq!(e, MidiError::InvalidMessage);
         let shown = e.to_string();
-        assert!(!shown.is_empty());
+        assert_ne!(shown, "");
         assert!(
             !shown.contains("길이"),
             "표시 문자열이 길이 불일치만 말한다: {shown}"

@@ -76,14 +76,13 @@ fn starting_in(project: &Project, track: TrackId, clip: ClipId, from: u64, to: u
     project
         .track(track)
         .and_then(|t| t.clip(clip))
-        .map(|c| {
+        .map_or_default(|c| {
             c.notes()
                 .iter()
                 .filter(|n| (from..to).contains(&n.start().get()))
                 .cloned()
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 /// 노트를 쓸 자리: 있던 클립(클립 기준 시작) 또는 틈.

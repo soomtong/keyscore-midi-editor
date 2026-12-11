@@ -301,7 +301,7 @@ fn out_of_range_composition_display_and_commit_agree(cx: &mut TestAppContext) {
     run(cx, handle, step::Accidental(AccidentalKind::Sharp));
     let shown = clip_text(cx, handle);
     press(cx, handle, "enter");
-    assert!(notes_of(cx, &view, 0).is_empty());
+    assert_eq!(notes_of(cx, &view, 0), [] as [(u64, u32, u8); 0]);
     assert_eq!(shown, "클립 밖: 음높이가 0–127을 벗어나 쓸 수 없다");
 }
 

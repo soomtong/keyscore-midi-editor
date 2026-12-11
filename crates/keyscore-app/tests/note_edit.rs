@@ -176,8 +176,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_default(ToString::to_string)
     })
 }
 
@@ -219,7 +218,7 @@ fn delete_x_delete_backspace_remove_targets(cx: &mut TestAppContext) {
     assert!(has_selection(cx, &view));
     press(cx, handle, "delete");
     assert_eq!(clip_a(cx, &view), vec![G4]);
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     assert!(!has_selection(cx, &view));
     // 대상 없음: 알림, 문서 그대로
     set_cursor(cx, &view, 0, 60);
@@ -531,7 +530,7 @@ fn undo_redo_restore_selection_to_changed_notes(cx: &mut TestAppContext) {
     press(cx, handle, "cmd-v");
     assert_eq!(selection_of(cx, &view), vec![(2400, 960, 60)]);
     press(cx, handle, "cmd-z");
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     assert!(!has_selection(cx, &view));
     press(cx, handle, "cmd-shift-z");
     assert_eq!(selection_of(cx, &view), vec![(2400, 960, 60)]);

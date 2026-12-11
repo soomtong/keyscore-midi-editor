@@ -525,7 +525,10 @@ fn open_recent_missing_file_without_window_shows_error_in_new_window(cx: &mut Te
         .unwrap();
     cx.run_until_parked();
     std::fs::remove_file(&path).unwrap();
-    assert!(windows(cx).is_empty());
+    assert_eq!(
+        windows(cx),
+        [] as [gpui_kit::Entity<keyscore_app::window::ProjectWindow>; 0]
+    );
     cx.update(|cx| cx.dispatch_action(&file::OpenRecent(path.display().to_string())));
     cx.run_until_parked();
     assert_eq!(windows(cx).len(), 1, "시트를 띄울 창이 없다");

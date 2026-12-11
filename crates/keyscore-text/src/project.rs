@@ -869,7 +869,7 @@ mod tests {
             }]
         );
         let (back, warnings) = text_to_project(&text, Mode::Strict).unwrap();
-        assert!(warnings.is_empty());
+        assert_eq!(warnings, [] as [Diagnostic; 0]);
         let names: Vec<_> = back.tracks().iter().map(Track::name).collect();
         assert_eq!(names, vec!["A", "A (3)", "A (2)"]);
         let pitches: Vec<_> = back
@@ -916,7 +916,7 @@ mod tests {
         let (back, _) = text_to_project(&text, Mode::Strict).unwrap();
         let clip = back.tracks()[0].clips().next().unwrap().1.clone();
         assert_eq!(clip.length(), 3840);
-        assert!(clip.notes().is_empty());
+        assert_eq!(clip.notes(), []);
     }
 
     #[test]
@@ -1103,7 +1103,7 @@ mod tests {
         let (p, warnings) =
             text_to_project("@track A ch3 prog5 bank7\nc4\n", Mode::Strict).unwrap();
 
-        assert!(warnings.is_empty());
+        assert_eq!(warnings, [] as [Diagnostic; 0]);
         let fresh = Project::new();
         assert_eq!(p.tempo_map(), fresh.tempo_map());
         assert_eq!(p.meter_map(), fresh.meter_map());

@@ -216,7 +216,7 @@ fn pause_after_queue_full_answers_once_queue_drains() {
         .expect("재생 중이었다");
     settle();
     let ticks = sent_ticks(&rec);
-    assert!(!ticks.is_empty());
+    assert_ne!(ticks, [] as [u64; 0]);
     assert!(
         ticks.iter().all(|&t| t < at.get()),
         "자리 {at:?} 뒤의 노트를 넘겼다: {ticks:?}"

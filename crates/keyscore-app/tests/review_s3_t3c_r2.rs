@@ -161,8 +161,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_default(ToString::to_string)
     })
 }
 
@@ -320,7 +319,7 @@ fn anchor_only_selection_then_d_pending_without_operator_context(cx: &mut TestAp
         handle,
         Box::new(keyscore_app::actions::select::ExtendRight),
     );
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     assert_eq!(
         context_path(cx, &view),
         vec!["Normal", "PianoRoll", "Selection"]
@@ -497,7 +496,7 @@ fn visual_refused_then_back_into_clip_deletes(cx: &mut TestAppContext) {
     set_cursor(cx, &view, 960, 62);
     press(cx, handle, "v }");
     let before = selection_of(cx, &view);
-    assert!(!before.is_empty());
+    assert_ne!(before, [] as [(u64, u32, u8); 0]);
     press(cx, handle, "d");
     assert_eq!(clip_a(cx, &view), ALL.to_vec());
     assert_eq!(visual(cx, &view), Some(VisualKind::Note));

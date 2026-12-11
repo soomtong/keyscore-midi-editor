@@ -332,7 +332,7 @@ fn empty_project_arrangement_keys_and_mouse_do_not_panic(cx: &mut TestAppContext
     assert!(cx.read(|cx| view.read(cx).step_ghost(cx)).is_none());
     event(cx, handle, &view, ModeEvent::ToNormal);
     let s = arr(cx, &view).scene();
-    assert!(s.rows.is_empty());
+    assert_eq!(s.rows, [] as [keyscore_app::arrangement::scene::RowBand; 0]);
     assert_eq!(s.cursor, None, "트랙이 없으면 커서 칸도 없다");
     assert!(clip_selection(cx, &view).is_empty());
     assert!(!has_selection(cx, &view));

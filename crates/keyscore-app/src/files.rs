@@ -754,14 +754,11 @@ fn label_entries(recent: &[String]) -> Vec<(String, String)> {
 /// `path`의 부모 폴더 꼬리를 `others`의 것과 다를 때까지 늘린다. 끝까지 같으면 부모 경로 전체다.
 fn distinct_folder(path: &str, others: &[&String]) -> String {
     let folders = |p: &str| -> Vec<String> {
-        Path::new(p)
-            .parent()
-            .map(|d| {
-                d.components()
-                    .map(|c| c.as_os_str().to_string_lossy().into_owned())
-                    .collect()
-            })
-            .unwrap_or_default()
+        Path::new(p).parent().map_or_default(|d| {
+            d.components()
+                .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                .collect()
+        })
     };
     let tail = |parts: &[String], k: usize| parts[parts.len().saturating_sub(k)..].join("/");
     let mine = folders(path);

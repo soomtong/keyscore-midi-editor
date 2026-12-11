@@ -38,7 +38,10 @@ fn effective_bindings_layer_and_unbind() {
     );
     let eff = effective(&l);
     // 사용자가 `m`을 덮었다: ToggleMute는 키를 잃고 ToggleSolo는 `m`을 얻는다. `s`는 지워졌다.
-    assert!(keys_of(&eff, "track::ToggleMute").is_empty());
+    assert_eq!(
+        keys_of(&eff, "track::ToggleMute"),
+        [] as [(std::option::Option<&str>, &str); 0]
+    );
     assert_eq!(
         keys_of(&eff, "track::ToggleSolo"),
         vec![(Some("Normal"), "m")]
@@ -68,9 +71,15 @@ fn binding_conflicts_same_keys_and_prefix() {
     assert_eq!(c.len(), 1);
     assert_eq!(c[0].action, "track::ToggleMute");
     // 같은 Action이면 충돌이 아니다
-    assert!(binding_conflicts(&eff, Some("Normal"), "m", "track::ToggleMute").is_empty());
+    assert_eq!(
+        binding_conflicts(&eff, Some("Normal"), "m", "track::ToggleMute"),
+        [] as [keyscore_app::keymap::user::Effective; 0]
+    );
     // 다른 컨텍스트는 충돌이 아니다
-    assert!(binding_conflicts(&eff, Some("Lyric"), "m", "track::New").is_empty());
+    assert_eq!(
+        binding_conflicts(&eff, Some("Lyric"), "m", "track::New"),
+        [] as [keyscore_app::keymap::user::Effective; 0]
+    );
     // 접두: 새 `g`는 `g g`의 앞, 새 `s x`는 `s`로 시작
     let c = binding_conflicts(&eff, Some("Normal"), "g", "track::New");
     assert_eq!(c[0].action, "cursor::FirstTrack");
@@ -111,11 +120,17 @@ fn user_keymap_round_trips_and_edits() {
         keys_of(&eff, "track::ToggleMute"),
         vec![(Some("Normal"), "s")]
     );
-    assert!(keys_of(&eff, "track::ToggleSolo").is_empty());
+    assert_eq!(
+        keys_of(&eff, "track::ToggleSolo"),
+        [] as [(std::option::Option<&str>, &str); 0]
+    );
     // clear: 모든 실효 키를 지운다
     user.clear("step::Rest", &eff);
     let eff = effective(&layers(PRESET, &user.to_json()));
-    assert!(keys_of(&eff, "step::Rest").is_empty());
+    assert_eq!(
+        keys_of(&eff, "step::Rest"),
+        [] as [(std::option::Option<&str>, &str); 0]
+    );
     // restore: 그 Action에 관한 사용자 항목을 빼서 프리셋으로
     user.restore("track::ToggleMute", &preset);
     user.restore("step::Rest", &preset);
@@ -127,7 +142,10 @@ fn user_keymap_round_trips_and_edits() {
     assert_eq!(keys_of(&eff, "step::Rest"), vec![(Some("Step"), "m")]);
     // ToggleSolo의 `s`는 「새 바인딩 유지」로 꺼졌다. ToggleMute를 복원해도 되살아나지 않고(S2-T6a 리뷰 2
     // 지적 2), ToggleSolo를 복원하면 돌아온다
-    assert!(keys_of(&eff, "track::ToggleSolo").is_empty());
+    assert_eq!(
+        keys_of(&eff, "track::ToggleSolo"),
+        [] as [(std::option::Option<&str>, &str); 0]
+    );
     user.restore("track::ToggleSolo", &preset);
     let eff = effective(&layers(PRESET, &user.to_json()));
     assert_eq!(

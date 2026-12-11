@@ -515,5 +515,5 @@ fn warning_newer_format_version_reports_only_newer_versions() {
     let (_, warnings) = ksq::from_str(r#"{"format_version": 1}"#).unwrap();
     assert!(warnings.iter().all(|w| w.newer_format_version().is_none()));
     let (_, warnings) = ksq::from_str("{}").unwrap();
-    assert!(warnings.is_empty());
+    assert_eq!(warnings, [] as [keyscore_core::ksq::Warning; 0]);
 }

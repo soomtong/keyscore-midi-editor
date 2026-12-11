@@ -190,7 +190,14 @@ fn hand_written_null_and_unbind_mix_restores(cx: &mut TestAppContext) {
         ),
     );
     let (handle, view) = open_settings(cx);
-    assert!(effective_of(cx, "track::ToggleMute").is_empty());
+    assert_eq!(
+        effective_of(cx, "track::ToggleMute"),
+        [] as [(
+            std::option::Option<std::string::String>,
+            std::string::String,
+            std::string::String
+        ); 0]
+    );
     select_exact(cx, handle, &view, "track::ToggleMute");
     press(cx, handle, "r");
     assert!(
@@ -233,15 +240,11 @@ fn editor_model_matches_engine_in_own_context(cx: &mut TestAppContext) {
         let keymap = keymap.borrow();
         let mut bad = Vec::new();
         for e in effective(&layers) {
-            let stack: Vec<gpui_kit::KeyContext> = e
-                .context
-                .as_deref()
-                .map(|c| {
-                    c.split('>')
-                        .map(|p| gpui_kit::KeyContext::parse(p.trim()).unwrap())
-                        .collect()
-                })
-                .unwrap_or_default();
+            let stack: Vec<gpui_kit::KeyContext> = e.context.as_deref().map_or_default(|c| {
+                c.split('>')
+                    .map(|p| gpui_kit::KeyContext::parse(p.trim()).unwrap())
+                    .collect()
+            });
             let strokes: Vec<Keystroke> = e
                 .keys
                 .split_whitespace()
@@ -338,7 +341,14 @@ fn brk_swap_clear_standard_really_unbinds(cx: &mut TestAppContext) {
     let (handle, view) = open_settings(cx);
     select_exact(cx, handle, &view, "edit::Undo");
     press(cx, handle, "backspace");
-    assert!(effective_of(cx, "edit::Undo").is_empty());
+    assert_eq!(
+        effective_of(cx, "edit::Undo"),
+        [] as [(
+            std::option::Option<std::string::String>,
+            std::string::String,
+            std::string::String
+        ); 0]
+    );
     activate(cx, project);
     let fired = dispatched(cx, project, "cmd-z");
     let menu = menu_keys(cx, "edit::Undo");

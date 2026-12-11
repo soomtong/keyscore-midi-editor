@@ -207,8 +207,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_default(ToString::to_string)
     })
 }
 
@@ -422,7 +421,7 @@ fn gap_paste_undo_redo_selects_new_clip_notes(cx: &mut TestAppContext) {
     assert_eq!(selection_of(cx, &view), vec![(QUARTER, 960, 60)]);
     press(cx, handle, "cmd-z");
     assert_eq!(clips(cx, &view).len(), 3);
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     press(cx, handle, "cmd-shift-z");
     assert_eq!(clips(cx, &view).len(), 4);
     assert_eq!(selection_of(cx, &view), vec![(QUARTER, 960, 60)]);
@@ -598,7 +597,7 @@ fn large_selection_edit_cost(cx: &mut TestAppContext) {
     timed(cx, "cmd-z");
     timed(cx, "cmd-a");
     timed(cx, "x");
-    assert!(clips(cx, &view)[0].2.is_empty());
+    assert_eq!(clips(cx, &view)[0].2, [] as [(u64, u32, u8); 0]);
     timed(cx, "cmd-z");
     timed(cx, "escape");
     timed(cx, "cmd-a");

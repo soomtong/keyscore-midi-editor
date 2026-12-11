@@ -220,7 +220,7 @@ fn bar_lines_with_voices_and_three_four_time_have_no_warnings() {
         Mode::Strict,
     )
     .unwrap();
-    assert!(p.warnings().is_empty());
+    assert_eq!(p.warnings(), []);
 }
 
 #[test]

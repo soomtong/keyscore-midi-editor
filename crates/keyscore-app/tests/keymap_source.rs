@@ -89,7 +89,7 @@ fn parse_errors_report_line_and_column() {
         "[\n  {\"context\": \"Normal\",\n   \"bindings\": {\"h\" \"cursor::Left\"}}\n]",
         Layer::User,
     );
-    assert!(b.is_empty());
+    assert_eq!(b, [] as [keyscore_app::keymap::source::Binding; 0]);
     assert_eq!(
         (e.len(), e[0].pos.line, e[0].pos.column),
         (1, 3, 21),
@@ -122,7 +122,10 @@ fn parse_errors_report_line_and_column() {
     let deep = format!("{}{}", "[".repeat(100), "]".repeat(100));
     assert_eq!(parse(&deep, Layer::User).1.len(), 1);
     assert_eq!(parse("[ /* ", Layer::User).1.len(), 1);
-    assert!(parse("\u{feff}[]", Layer::User).1.is_empty());
+    assert_eq!(
+        parse("\u{feff}[]", Layer::User).1,
+        [] as [keyscore_app::keymap::source::KeymapError; 0]
+    );
 }
 
 #[test]
@@ -168,7 +171,7 @@ fn conflicts_and_prefix_conflicts_are_detected() {
   }}
 ]"#;
     let (b, e) = parse(text, Layer::Preset);
-    assert!(e.is_empty());
+    assert_eq!(e, [] as [keyscore_app::keymap::source::KeymapError; 0]);
     let found = conflicts(&b);
     let kinds: Vec<_> = found
         .iter()
@@ -193,5 +196,8 @@ fn conflicts_and_prefix_conflicts_are_detected() {
         Layer::Preset,
     );
     user.extend(preset);
-    assert!(conflicts(&user).is_empty());
+    assert_eq!(
+        conflicts(&user),
+        [] as [keyscore_app::keymap::conflict::Conflict; 0]
+    );
 }

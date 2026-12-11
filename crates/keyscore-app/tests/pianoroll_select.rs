@@ -910,7 +910,7 @@ fn b_shift_b_cmd_a_select_and_escape_clears(cx: &mut TestAppContext) {
     press(cx, handle, "shift-b");
     assert_eq!(selection_of(cx, &view), all);
     press(cx, handle, "escape");
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     assert!(!has_selection(cx, &view));
     assert_eq!(
         cursor_of(cx, &view),

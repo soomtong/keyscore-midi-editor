@@ -357,7 +357,10 @@ fn review_open_recent_corrupt_file_drops_entry(cx: &mut TestAppContext) {
     );
     assert!(prompt_text(cx).contains("열지 못했다"));
     answer(cx, "확인");
-    assert!(cx.update(|cx| files::recent_files(cx)).is_empty());
+    assert_eq!(
+        cx.update(|cx| files::recent_files(cx)),
+        [] as [std::path::PathBuf; 0]
+    );
     assert_eq!(cx.update(|cx| open_project_windows(cx)).len(), 1);
 }
 

@@ -83,8 +83,8 @@ fn wait(mut child: Child, what: &str) -> Ran {
     };
     Ran {
         code: status.code(),
-        stdout: out.map(|h| h.join().unwrap()).unwrap_or_default(),
-        stderr: err.map(|h| h.join().unwrap()).unwrap_or_default(),
+        stdout: out.map_or_default(|h| h.join().unwrap()),
+        stderr: err.map_or_default(|h| h.join().unwrap()),
     }
 }
 
@@ -179,7 +179,7 @@ fn ksq2txt_output_regular_file_with_trailing_slash_fails_and_keeps_file() {
 
     assert_eq!(r.code, Some(1), "{}", r.stderr);
     assert_eq!(fs::read_to_string(&out).unwrap(), "keep");
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -213,7 +213,7 @@ fn ksq2txt_output_mixed_link_chain_to_dev_stdout_writes_redirected_file() {
             Stdio::from(fs::File::create(&redirected).unwrap()),
         );
         assert_eq!(r.code, Some(1), "{link}: {}", r.stderr);
-        assert!(!expected.is_empty());
+        assert_ne!(expected, "");
         assert_eq!(fs::read_to_string(&redirected).unwrap(), "", "{link}");
     }
     fs::remove_dir_all(&dir).unwrap();
@@ -263,7 +263,7 @@ fn output_through_link_to_dev_directory_judged_by_kernel_resolution() {
     );
     assert_eq!(r.code, Some(0), "{}", r.stderr);
     assert!(ksq::read_file(&ksq_out).is_ok());
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -320,7 +320,7 @@ fn ksq2txt_output_unresolvable_paths_exit_1_without_leftovers() {
         assert_eq!(r.code, Some(1), "{}: {}", case.display(), r.stderr);
     }
     fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     assert!(fs::read_dir(&locked).unwrap().next().is_none());
     fs::remove_dir_all(&dir).unwrap();
 }
@@ -339,7 +339,7 @@ fn ksq2txt_output_non_utf8_name_writes_or_fails_cleanly() {
         Some(1) => assert!(!out.exists()),
         other => panic!("{other:?}: {}", r.stderr),
     }
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -361,7 +361,7 @@ fn ksq2txt_output_dev_fd_1_matches_plain_stdout_for_pipe_and_file() {
         &[input.as_os_str(), "-o".as_ref(), "/dev/fd/1".as_ref()],
     );
     assert_eq!(piped.code, Some(1), "{}", piped.stderr);
-    assert!(piped.stdout.is_empty());
+    assert_eq!(piped.stdout, [] as [u8; 0]);
 
     let mut results = Vec::new();
     for (name, args) in [
@@ -443,7 +443,7 @@ fn ksq2txt_hint_value_converts_to_stdout_and_file_for_ksq_and_ksqz() {
 
         let refused = run(KSQ2TXT, &[input.as_os_str()]);
         assert_eq!(refused.code, Some(1), "{}", refused.stderr);
-        assert!(refused.stdout.is_empty());
+        assert_eq!(refused.stdout, [] as [u8; 0]);
         let hint = hinted(&refused.stderr).unwrap_or_else(|| panic!("{}", refused.stderr));
         let hint_arg = hint.to_string();
 

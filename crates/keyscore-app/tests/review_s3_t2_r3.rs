@@ -413,7 +413,7 @@ fn brk3_shift_extend_back_and_after_bar_select_does_not_shrink(cx: &mut TestAppC
     // Esc로 비우고 b(기준 칸 없음) → alt-k(기준 칸 없어 옮길 것 없음) → shift-l: 커서는 shift-k 뒤 (0, 61)
     // 그대로이고(선택 조작은 커서를 옮기지 않는다) 직사각형 [0, 1920) × 61의 노트 2개와 선택 4개가 합쳐져 4개다
     press(cx, handle, "escape");
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     assert_eq!(anchor_of(cx, &view), None);
     press(cx, handle, "b");
     assert_eq!(selection_of(cx, &view).len(), 4);
@@ -469,7 +469,7 @@ fn brk3_view_toggle_clears_anchor_but_escape_with_empty_selection_keeps_it(
     // 빈 칸을 넓힌다: 선택은 비고 기준 칸만 남는다. Esc(Selection 컨텍스트 없음)는 기준 칸을 지우지 않는다
     set_cursor(cx, &view, 10 * QUARTER, 40);
     press(cx, handle, "shift-l shift-l");
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     assert_eq!(anchor_of(cx, &view), Some((10 * QUARTER, 40)));
     press(cx, handle, "escape");
     assert_eq!(
@@ -748,7 +748,7 @@ fn brk3_hand_written_f20_is_removed_by_clear_or_restore_of_that_action(cx: &mut 
         "clear가 f20 항목을 못 없앴다: {message} / {text}"
     );
     assert!(message.contains("지웠다"), "{message}");
-    assert!(f20_errors(cx).is_empty());
+    assert_eq!(f20_errors(cx), [] as [std::string::String; 0]);
     // 복원도 같다
     std::fs::write(&path, hand).unwrap();
     cx.update(keymap::apply);
@@ -759,7 +759,7 @@ fn brk3_hand_written_f20_is_removed_by_clear_or_restore_of_that_action(cx: &mut 
         !text.contains("f20"),
         "restore가 f20 항목을 못 없앴다: {text}"
     );
-    assert!(f20_errors(cx).is_empty());
+    assert_eq!(f20_errors(cx), [] as [std::string::String; 0]);
 }
 
 // ---------- 시도 11. 제안 9 확인: 거부 메시지의 안내와 계획의 한 줄 ----------

@@ -62,7 +62,7 @@ fn settings_missing_or_broken_file_falls_back_to_defaults() {
     let path = temp_settings("broken");
     let (s, warnings) = Settings::load(&path);
     assert_eq!(s, Settings::default());
-    assert!(warnings.is_empty());
+    assert_eq!(warnings, [] as [std::string::String; 0]);
     for text in [
         "not json",
         "[1, 2]",

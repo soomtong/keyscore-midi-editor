@@ -100,7 +100,10 @@ fn split_cuts_notes_crossing_cursor_only() {
     let changed = plan_split(&p, t, c[0], &targets, Tick::new(960))
         .unwrap()
         .unwrap();
-    assert!(changed.moved.is_empty());
+    assert_eq!(
+        changed.moved,
+        [] as [(keyscore_core::Note, keyscore_core::Note); 0]
+    );
     assert_eq!(
         applied(&p, changed)[0].2,
         vec![(0, 960, 60), (480, 480, 64), (960, 480, 64), (960, 960, 67)]
@@ -504,7 +507,7 @@ fn quantize_settings_read_write_and_defaults() {
     let path = dir.join("settings.json");
     // 파일이 없으면 기본값
     let (s, warnings) = Settings::load(&path);
-    assert!(warnings.is_empty());
+    assert_eq!(warnings, [] as [std::string::String; 0]);
     assert_eq!(s.quantize, QuantizeSettings::default());
     assert_eq!(
         s.quantize,

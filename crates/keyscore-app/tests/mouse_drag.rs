@@ -351,8 +351,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_default(ToString::to_string)
     })
 }
 
@@ -412,7 +411,7 @@ fn ghost_shows_result_while_document_stays(cx: &mut TestAppContext) {
     assert_eq!(ghosts(cx, &view), vec![(960, 62), (1920, 64), (2880, 66)]);
     assert!(!ghost_blocked(cx, &view));
     up(cx, handle, to, none());
-    assert!(ghosts(cx, &view).is_empty());
+    assert_eq!(ghosts(cx, &view), [] as [(u64, u8); 0]);
     assert!(!gesture_active(cx, &view));
 }
 
@@ -426,7 +425,7 @@ fn escape_during_drag_cancels_and_release_does_nothing(cx: &mut TestAppContext) 
     down(cx, handle, from, none());
     drag_to(cx, handle, to, none());
     press(cx, handle, "escape");
-    assert!(ghosts(cx, &view).is_empty());
+    assert_eq!(ghosts(cx, &view), [] as [(u64, u8); 0]);
     assert!(!gesture_active(cx, &view));
     assert_eq!(
         selection_of(cx, &view),
@@ -634,7 +633,7 @@ fn drag_of_cmd_toggled_out_note_does_nothing(cx: &mut TestAppContext) {
     down(cx, handle, p2, cmd());
     let to = moved_by(cx, &view, p2, 960, 2);
     drag_to(cx, handle, to, cmd());
-    assert!(ghosts(cx, &view).is_empty());
+    assert_eq!(ghosts(cx, &view), [] as [(u64, u8); 0]);
     up(cx, handle, to, cmd());
     assert_eq!(a_notes(cx, &view), sorted(A_NOTES.to_vec()));
     assert_eq!(undo_len(cx, &view), undo_before);
@@ -653,7 +652,7 @@ fn document_change_during_drag_cancels(cx: &mut TestAppContext) {
     drag_to(cx, handle, to, none());
     assert_eq!(ghosts(cx, &view), vec![(1920, 62)]);
     press(cx, handle, "cmd-z");
-    assert!(ghosts(cx, &view).is_empty());
+    assert_eq!(ghosts(cx, &view), [] as [(u64, u8); 0]);
     assert!(!gesture_active(cx, &view));
     let further = moved_by(cx, &view, from, 1920, 0);
     drag_to(cx, handle, further, none());
@@ -741,7 +740,7 @@ fn drag_in_step_mode_does_nothing(cx: &mut TestAppContext) {
     let from = mid(cx, handle, &view, N2);
     let to = moved_by(cx, &view, from, 960, 2);
     drag(cx, handle, from, to, none());
-    assert!(ghosts(cx, &view).is_empty());
+    assert_eq!(ghosts(cx, &view), [] as [(u64, u8); 0]);
     assert_eq!(a_notes(cx, &view), sorted(A_NOTES.to_vec()));
     assert_eq!(undo_len(cx, &view), undo_before);
 }

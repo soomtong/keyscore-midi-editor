@@ -531,5 +531,8 @@ fn pause_when_stopped_returns_none() {
         s.pause(Duration::from_millis(50)).unwrap(),
         PauseReply::NotPlaying
     );
-    assert!(collect(&lb.rx, 1, Duration::from_millis(50)).is_empty());
+    assert_eq!(
+        collect(&lb.rx, 1, Duration::from_millis(50)),
+        [] as [(u64, u64, std::vec::Vec<u8>); 0]
+    );
 }

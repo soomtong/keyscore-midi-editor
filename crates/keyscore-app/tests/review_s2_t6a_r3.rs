@@ -161,15 +161,11 @@ fn model_engine_mismatches(cx: &mut TestAppContext) -> Vec<String> {
         let keymap = keymap.borrow();
         let mut bad = Vec::new();
         for e in effective_with(&layers, swap) {
-            let stack: Vec<gpui_kit::KeyContext> = e
-                .context
-                .as_deref()
-                .map(|c| {
-                    c.split('>')
-                        .map(|p| gpui_kit::KeyContext::parse(p.trim()).unwrap())
-                        .collect()
-                })
-                .unwrap_or_default();
+            let stack: Vec<gpui_kit::KeyContext> = e.context.as_deref().map_or_default(|c| {
+                c.split('>')
+                    .map(|p| gpui_kit::KeyContext::parse(p.trim()).unwrap())
+                    .collect()
+            });
             let strokes: Vec<Keystroke> = e
                 .keys
                 .split_whitespace()
@@ -286,8 +282,22 @@ fn export_import_round_trip_with_stacked_places(cx: &mut TestAppContext) {
     press(cx, handle, "enter");
     assert!(!cx.read(|cx| view.read(cx).sheet_open()));
     assert_eq!(user_file(&dir), before);
-    assert!(effective_of(cx, "track::ToggleMute").is_empty());
-    assert!(effective_of(cx, "edit::Undo").is_empty());
+    assert_eq!(
+        effective_of(cx, "track::ToggleMute"),
+        [] as [(
+            std::option::Option<std::string::String>,
+            std::string::String,
+            std::string::String
+        ); 0]
+    );
+    assert_eq!(
+        effective_of(cx, "edit::Undo"),
+        [] as [(
+            std::option::Option<std::string::String>,
+            std::string::String,
+            std::string::String
+        ); 0]
+    );
     assert_eq!(
         effective_of(cx, "track::ToggleSolo"),
         vec![(
@@ -351,7 +361,14 @@ fn swap_toggle_keeps_preset_unbind(cx: &mut TestAppContext) {
     let (handle, view) = open_settings(cx);
     select_exact(cx, handle, &view, "mode::Play");
     press(cx, handle, "backspace");
-    assert!(effective_of(cx, "mode::Play").is_empty());
+    assert_eq!(
+        effective_of(cx, "mode::Play"),
+        [] as [(
+            std::option::Option<std::string::String>,
+            std::string::String,
+            std::string::String
+        ); 0]
+    );
     cx.update(|cx| keymap::set_swap_alt_cmd(cx, false));
     assert!(
         effective_of(cx, "mode::Play").is_empty(),
@@ -436,7 +453,14 @@ fn brk_swap_toggle_after_clearing_standard_keeps_it_cleared(cx: &mut TestAppCont
     let (handle, view) = open_settings(cx);
     select_exact(cx, handle, &view, "edit::Undo");
     press(cx, handle, "backspace");
-    assert!(effective_of(cx, "edit::Undo").is_empty());
+    assert_eq!(
+        effective_of(cx, "edit::Undo"),
+        [] as [(
+            std::option::Option<std::string::String>,
+            std::string::String,
+            std::string::String
+        ); 0]
+    );
     cx.update(|cx| keymap::set_swap_alt_cmd(cx, true));
     let list = effective_of(cx, "edit::Undo");
     activate(cx, project);

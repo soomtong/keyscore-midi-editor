@@ -212,7 +212,7 @@ fn review_r4_fresh_dead_lock_kept_then_removed_when_old(cx: &mut TestAppContext)
     std::fs::write(&fresh, "").unwrap();
     launch_with_recovery(cx);
     answer(cx, "버리기");
-    assert!(autosaves(&auto).is_empty());
+    assert_eq!(autosaves(&auto), [] as [std::path::PathBuf; 0]);
     assert!(fresh.exists(), "막 생긴 잠금 파일을 지웠다");
     // 다음 크래시 뒤의 실행: 앞의 잠금 파일은 이제 오래됐다.
     age(&fresh, Duration::from_mins(10));
@@ -222,7 +222,7 @@ fn review_r4_fresh_dead_lock_kept_then_removed_when_old(cx: &mut TestAppContext)
     launch_with_recovery(&mut next);
     answer(&mut next, "버리기");
     assert!(!fresh.exists(), "오래된 끝난 세션의 잠금 파일이 남았다");
-    assert!(autosaves(&auto).is_empty());
+    assert_eq!(autosaves(&auto), [] as [std::path::PathBuf; 0]);
 }
 
 /// 항목 2: [복구]도 그 키의 세대별 임시 파일을 지운다. 이웃 키(접두가 겹치는 이름)의 임시 파일은 건드리지 않는다.

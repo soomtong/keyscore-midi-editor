@@ -168,8 +168,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_default(ToString::to_string)
     })
 }
 
@@ -220,7 +219,7 @@ fn split_slash_and_vim_s_split_at_cursor(cx: &mut TestAppContext) {
         clip_a(cx, &view),
         vec![(0, 480, 60), (480, 480, 60), D4, E4, G4]
     );
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     assert_eq!(cursor(cx, &view), (480, 60));
     assert_eq!(undo_len(cx, &view), 1);
     press(cx, handle, "cmd-z");
@@ -325,7 +324,7 @@ fn length_codes_set_selection_length(cx: &mut TestAppContext) {
     set_cursor(cx, &view, 3840, 67);
     press(cx, handle, "1");
     assert_eq!(clip_a(cx, &view)[3], (3840, 3840, 67));
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     // 2분음표로 줄이면 커서는 노트 안에 남는다
     set_cursor(cx, &view, 3840 + 2880, 67);
     press(cx, handle, "2");

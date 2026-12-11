@@ -327,7 +327,7 @@ fn strict_mode_rejects_what_lenient_warns() {
     );
     // ~ 보정은 느슨 모드에서 경고 없이 받고, 엄격 모드에서는 오류다.
     let p = ok("@track T ch1\nc4~+1", Mode::Lenient);
-    assert!(p.warnings().is_empty());
+    assert_eq!(p.warnings(), []);
     let (l, c, _) = err("@track T ch1\nc4~+1", Mode::Strict);
     assert_eq!((l, c), (2, 3));
     // 마디가 맞으면 엄격 모드도 받는다.

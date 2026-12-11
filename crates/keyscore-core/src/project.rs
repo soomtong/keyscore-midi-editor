@@ -180,6 +180,6 @@ mod tests {
         let meters: Vec<_> = p.meter_map().changes().collect();
         assert_eq!(meters, vec![(Tick::ZERO, TimeSignature::COMMON)]);
         assert_eq!(p.key(), Key::None);
-        assert!(p.tracks().is_empty());
+        assert_eq!(p.tracks(), []);
     }
 }

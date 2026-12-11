@@ -330,7 +330,7 @@ impl ProjectWindow {
             project
                 .track(track)
                 .and_then(|t| t.clip(clip))
-                .map(|c| {
+                .map_or_default(|c| {
                     let base = c.start().get();
                     c.notes()
                         .iter()
@@ -338,7 +338,6 @@ impl ProjectWindow {
                         .cloned()
                         .collect::<Vec<_>>()
                 })
-                .unwrap_or_default()
         };
         Some(Targets { track, clip, notes })
     }
@@ -386,11 +385,10 @@ impl ProjectWindow {
             project
                 .track(track)
                 .and_then(|t| t.clip(clip))
-                .map(|c| {
+                .map_or_default(|c| {
                     let values = sel::bar_notes(c, project.meter_map(), cursor);
                     targets(c, &values)
                 })
-                .unwrap_or_default()
         };
         if notes.is_empty() {
             self.say("마디 복사: 노트가 없다", cx);

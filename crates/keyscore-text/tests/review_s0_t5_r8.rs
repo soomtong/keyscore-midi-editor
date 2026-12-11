@@ -423,7 +423,7 @@ fn best_export_time(text: &str) -> Duration {
             let t = Instant::now();
             let out = export_parsed(&p);
             let d = t.elapsed();
-            assert!(!out.is_empty());
+            assert_ne!(out, "");
             d
         })
         .min()

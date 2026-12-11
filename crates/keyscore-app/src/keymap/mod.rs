@@ -578,8 +578,7 @@ pub fn save_user(cx: &mut App, user: &user::UserKeymap) -> Result<(), String> {
     let already: Vec<Binding> = std::fs::read_to_string(&path)
         .ok()
         .and_then(|old| user::UserKeymap::parse(&old).ok())
-        .map(|old| old.bindings().to_vec())
-        .unwrap_or_default();
+        .map_or_default(|old| old.bindings().to_vec());
     let same_entry = |a: &Binding, b: &Binding| {
         a.context == b.context && a.keys == b.keys && a.action == b.action
     };

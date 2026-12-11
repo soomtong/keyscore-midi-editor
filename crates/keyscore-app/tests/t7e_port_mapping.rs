@@ -265,7 +265,7 @@ fn startup_release_fixes_metronome_and_clock(cx: &mut TestAppContext) {
     });
     install(cx, "startup-met");
     assert!(!own_ports(cx).contains(&normal));
-    assert!(mapped_ports(cx).is_empty());
+    assert_eq!(mapped_ports(cx), [] as [std::string::String; 0]);
     let (met, clock) = metronome_and_clock(cx);
     assert_eq!(met, named(&saved));
     assert_eq!(clock, vec![named(&saved)]);
@@ -364,5 +364,5 @@ fn rename_and_add_clear_stale_mapped_mark(cx: &mut TestAppContext) {
     });
     cx.update(|cx| engine::rename_virtual_port(cx, &main_now, &x))
         .unwrap();
-    assert!(mapped_ports(cx).is_empty());
+    assert_eq!(mapped_ports(cx), [] as [std::string::String; 0]);
 }

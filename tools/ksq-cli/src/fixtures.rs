@@ -48,7 +48,7 @@ pub fn fixtures() -> Vec<(&'static str, Project)> {
             let (project, warnings) = text_to_project(text, Mode::Strict)
                 .unwrap_or_else(|e| panic!("픽스처 {name}의 원본 텍스트가 읽히지 않는다: {e}"));
             // 엄격 모드는 경고를 오류로 내므로 여기는 늘 비어 있다.
-            debug_assert!(warnings.is_empty());
+            debug_assert_eq!(warnings, [] as [keyscore_text::Diagnostic; 0]);
             (name, project)
         })
         .collect()

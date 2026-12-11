@@ -172,7 +172,7 @@ fn binaries_output_dangling_link_creates_link_target_and_keeps_link() {
         assert!(fs::symlink_metadata(&mid).unwrap().is_symlink(), "{bin}");
         assert!(fs::symlink_metadata(&target).unwrap().is_file(), "{bin}");
     }
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -217,7 +217,7 @@ fn binaries_output_link_chain_to_regular_file_kernel_limit_decides() {
     for link in &chain {
         assert!(fs::symlink_metadata(link).unwrap().is_symlink());
     }
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -253,7 +253,7 @@ fn binaries_output_unchecked_errors_exit_1_and_keep_targets() {
             assert!(r.stderr.contains(errno), "{}", r.stderr);
             assert!(r.stderr.contains("확인할 수 없다"), "{}", r.stderr);
             assert!(r.stderr.contains("리다이렉트"), "{}", r.stderr);
-            assert!(r.stdout.is_empty());
+            assert_eq!(r.stdout, [] as [u8; 0]);
         }
     }
 
@@ -262,8 +262,8 @@ fn binaries_output_unchecked_errors_exit_1_and_keep_targets() {
     assert_eq!(fs::read_to_string(locked.join("f")).unwrap(), "keep");
     assert!(fs::symlink_metadata(&a).unwrap().is_symlink());
     assert!(fs::symlink_metadata(&b).unwrap().is_symlink());
-    assert!(temp_leftovers(&dir).is_empty());
-    assert!(temp_leftovers(&locked).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
+    assert_eq!(temp_leftovers(&locked), [] as [std::ffi::OsString; 0]);
     assert_eq!(
         names(&dir),
         vec!["in.txt", "locked", "loop-a", "loop-b", "regular"]
@@ -303,7 +303,7 @@ fn binaries_output_fifo_socket_and_links_refused_without_opening_or_temp_files()
             assert_eq!(r.code, Some(1), "{}: {}", output.display(), r.stderr);
             assert!(r.stderr.contains(kind), "{}", r.stderr);
             assert!(r.stderr.contains("리다이렉트"), "{}", r.stderr);
-            assert!(r.stdout.is_empty());
+            assert_eq!(r.stdout, [] as [u8; 0]);
         }
     }
 
@@ -312,7 +312,7 @@ fn binaries_output_fifo_socket_and_links_refused_without_opening_or_temp_files()
     assert!(fs::symlink_metadata(&sock).unwrap().file_type().is_socket());
     assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
     assert!(fs::symlink_metadata(&chain).unwrap().is_symlink());
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -360,7 +360,7 @@ fn binaries_output_regular_file_off_devfs_accepted_through_dev_dotdot() {
         assert_ne!(fs::metadata(written).unwrap().ino(), ino);
     }
     assert!(fs::symlink_metadata(&link).unwrap().is_symlink());
-    assert!(temp_leftovers(&real).is_empty());
+    assert_eq!(temp_leftovers(&real), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -390,7 +390,7 @@ fn binaries_output_same_file_as_input_refused_and_input_kept() {
             assert_eq!(fs::read(input).unwrap(), before, "{bin}");
         }
     }
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -418,7 +418,7 @@ fn binaries_output_immutable_regular_file_fails_without_temp_files() {
         assert!(r.stderr.contains("os error 1"), "{}", r.stderr);
     }
     assert_eq!(fs::read_to_string(&out).unwrap(), "keep");
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -449,7 +449,7 @@ fn binaries_output_uncreatable_missing_paths_fail_without_creating() {
     ] {
         for r in both_o(&txt, &output) {
             assert_eq!(r.code, Some(1), "{}: {}", output.display(), r.stderr);
-            assert!(r.stdout.is_empty());
+            assert_eq!(r.stdout, [] as [u8; 0]);
         }
     }
     assert!(fs::symlink_metadata(&dangling).unwrap().is_symlink());

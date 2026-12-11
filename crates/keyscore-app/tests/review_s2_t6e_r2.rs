@@ -471,7 +471,7 @@ fn review2_clock_turned_off_during_play_ignores_return(cx: &mut TestAppContext) 
     assert!(count(&dest.collect(Duration::from_millis(500)), 0xF8) > 0);
     let (sh, _) = open_settings(cx, h);
     click_id(cx, sh, format!("settings-clock-{x}"));
-    assert!(clock_setting(cx).is_empty());
+    assert_eq!(clock_setting(cx), [] as [keyscore_core::OutputPort; 0]);
     let _ = dest.collect(Duration::from_millis(100));
     assert_eq!(count(&dest.collect(Duration::from_millis(300)), 0xF8), 0);
     drop(dest);

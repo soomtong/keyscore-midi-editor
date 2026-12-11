@@ -184,8 +184,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_default(ToString::to_string)
     })
 }
 
@@ -237,7 +236,7 @@ fn r2_backspace_after_tie_removes_tied_note(cx: &mut TestAppContext) {
     assert_eq!(cursor(cx, &view), 1920);
     press(cx, handle, "backspace");
     assert_eq!(cursor(cx, &view), 0);
-    assert!(notes(cx, &view).is_empty());
+    assert_eq!(notes(cx, &view), [] as [(u64, u32, u8); 0]);
 }
 
 /// 낡은 자취: 4분 셋잇단 셋(640씩)을 친 뒤 undo로 모두 되돌리면 문서에는 셋잇단이 없는데도 `Backspace`가 낡은

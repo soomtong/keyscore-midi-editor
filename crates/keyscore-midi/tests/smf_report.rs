@@ -139,7 +139,7 @@ fn import_report_counts_lyrics_without_song_tracks() {
         ])],
     );
     let (project, report) = smf_import(&file).unwrap();
-    assert!(project.tracks().is_empty());
+    assert_eq!(project.tracks(), []);
     assert_eq!(report.orphan_lyrics, 2);
 }
 

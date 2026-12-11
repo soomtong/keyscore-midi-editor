@@ -1083,16 +1083,13 @@ impl ProjectWindow {
     /// 상태줄(UI-5, 7.1 아래): 왼쪽 모드, 가운데 현재 트랙·포트·채널, 오른쪽 키맵 오류(KM-6) 또는 마지막
     /// 메시지. 길이 코드·옥타브는 Step 입력(S5)과 함께 넣는다.
     fn render_status_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let track = self
-            .current_track()
-            .map(|id| {
-                crate::tracks::status_track_text(
-                    self.document.read(cx).project(),
-                    id,
-                    &crate::engine::virtual_port_name(cx),
-                )
-            })
-            .unwrap_or_default();
+        let track = self.current_track().map_or_default(|id| {
+            crate::tracks::status_track_text(
+                self.document.read(cx).project(),
+                id,
+                &crate::engine::virtual_port_name(cx),
+            )
+        });
         // 현재 트랙의 이름 포트가 지금 없으면 알린다(OUT-3). 감시가 없으면 모른다.
         let port_missing = self
             .current_track()
@@ -1109,11 +1106,7 @@ impl ProjectWindow {
                 keyscore_core::OutputPort::Virtual => None,
             })
             == Some(false);
-        let message = self
-            .messages()
-            .last()
-            .map(ToString::to_string)
-            .unwrap_or_default();
+        let message = self.messages().last().map_or_default(ToString::to_string);
         let keymap_error = crate::keymap::errors(cx)
             .first()
             .map(|e| format!("키맵 오류 {}", crate::keymap::describe(e)));

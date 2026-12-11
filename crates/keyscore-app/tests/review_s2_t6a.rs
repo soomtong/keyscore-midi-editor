@@ -241,11 +241,25 @@ fn vim_overlay_clear_restore_and_preset_switch(cx: &mut TestAppContext) {
     let before = effective_of(cx, "cursor::ClipStart");
     assert!(before.iter().any(|(_, k, _)| k == "g g"), "{before:?}");
     press(cx, handle, "backspace");
-    assert!(effective_of(cx, "cursor::ClipStart").is_empty());
+    assert_eq!(
+        effective_of(cx, "cursor::ClipStart"),
+        [] as [(
+            std::option::Option<std::string::String>,
+            std::string::String,
+            std::string::String
+        ); 0]
+    );
     // 프리셋 왕복 뒤에도 지운 상태(사용자 항목)가 남는다
     cx.update(|cx| keymap::set_preset(cx, Preset::Default));
     cx.update(|cx| keymap::set_preset(cx, Preset::Vim));
-    assert!(effective_of(cx, "cursor::ClipStart").is_empty());
+    assert_eq!(
+        effective_of(cx, "cursor::ClipStart"),
+        [] as [(
+            std::option::Option<std::string::String>,
+            std::string::String,
+            std::string::String
+        ); 0]
+    );
     activate(cx, handle);
     press(cx, handle, "r");
     assert_eq!(effective_of(cx, "cursor::ClipStart"), before);

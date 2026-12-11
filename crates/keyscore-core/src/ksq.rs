@@ -991,7 +991,7 @@ mod tests {
     #[test]
     fn ksq_missing_keys_take_defaults() {
         let (p, warnings) = from_str("{}").unwrap();
-        assert!(warnings.is_empty());
+        assert_eq!(warnings, [] as [Warning; 0]);
         assert_eq!(to_string(&p), to_string(&Project::new()));
 
         let (p, _) =
@@ -1030,7 +1030,7 @@ mod tests {
   ]
 }"#;
         let (p, warnings) = from_str(text).unwrap();
-        assert!(warnings.is_empty());
+        assert_eq!(warnings, [] as [Warning; 0]);
         let out = to_string(&p);
         for needle in [
             r#""zz_top": {"a": [1, 2]}"#,
@@ -1052,7 +1052,7 @@ mod tests {
         assert_eq!(warnings.len(), 1);
         assert!(warnings[0].to_string().contains('7'), "{}", warnings[0]);
         let (_, warnings) = from_str(r#"{"format_version": 1}"#).unwrap();
-        assert!(warnings.is_empty());
+        assert_eq!(warnings, [] as [Warning; 0]);
     }
 
     #[test]

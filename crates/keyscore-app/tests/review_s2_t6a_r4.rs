@@ -379,15 +379,11 @@ fn model_engine_mismatches(cx: &mut TestAppContext) -> Vec<String> {
         let keymap = keymap.borrow();
         let mut bad = Vec::new();
         for e in effective_with(&layers, swap) {
-            let stack: Vec<gpui_kit::KeyContext> = e
-                .context
-                .as_deref()
-                .map(|c| {
-                    c.split('>')
-                        .map(|p| gpui_kit::KeyContext::parse(p.trim()).unwrap())
-                        .collect()
-                })
-                .unwrap_or_default();
+            let stack: Vec<gpui_kit::KeyContext> = e.context.as_deref().map_or_default(|c| {
+                c.split('>')
+                    .map(|p| gpui_kit::KeyContext::parse(p.trim()).unwrap())
+                    .collect()
+            });
             let strokes: Vec<Keystroke> = e
                 .keys
                 .split_whitespace()

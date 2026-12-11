@@ -81,7 +81,7 @@ fn assert_ksqz_bounded_by_file(dir: &Path, bytes: &[u8]) {
 
     let file_len = bytes.len();
     match o.status.code() {
-        Some(1) => assert!(o.stdout.is_empty()),
+        Some(1) => assert_eq!(o.stdout, [] as [u8; 0]),
         Some(0) => assert!(
             o.stdout.len() <= 256 * file_len,
             "{file_len}바이트 .ksqz가 {}바이트 텍스트가 됐다({}배)",
@@ -172,7 +172,7 @@ fn ksq2txt_output_dev_null_succeeds_like_before() {
     let o = run(KSQ2TXT, &[&input, Path::new("-o"), Path::new("/dev/null")]);
 
     assert_eq!(o.status.code(), Some(1), "{}", stderr(&o));
-    assert!(o.stdout.is_empty());
+    assert_eq!(o.stdout, [] as [u8; 0]);
     assert!(std::os::unix::fs::FileTypeExt::is_char_device(
         &fs::metadata("/dev/null").unwrap().file_type()
     ));

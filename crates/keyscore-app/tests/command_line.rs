@@ -431,7 +431,7 @@ fn preview_settings_round_trip_and_defaults() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("settings.json");
     let (s, warnings) = Settings::load(&path);
-    assert!(warnings.is_empty());
+    assert_eq!(warnings, [] as [std::string::String; 0]);
     assert!(s.preview.on_move, "기본 켬(5.3)");
     assert_eq!(s.preview.length_ms, 200, "기본 200 ms(PRE-1)");
     std::fs::write(

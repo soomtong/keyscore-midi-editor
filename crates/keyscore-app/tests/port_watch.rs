@@ -397,7 +397,10 @@ fn unused_opened_ports_are_released(cx: &mut TestAppContext) {
     wait_gone(&a);
     run(cx, handle, transport::Play);
     run(cx, handle, transport::Stop);
-    assert!(cx.read(engine::opened_ports).is_empty());
+    assert_eq!(
+        cx.read(engine::opened_ports),
+        [] as [std::string::String; 0]
+    );
     assert!(
         messages(cx, &view)
             .iter()

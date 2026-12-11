@@ -369,7 +369,7 @@ fn type1_several_stray_channel_tracks_with_shared_lyric_ticks_keep_lyrics() {
 fn type0_without_notes_reads_and_has_no_tracks() {
     let body = track_body(&[(0, vec![0xA0, 60, 10]), (0, lyric_meta(b"solo"))]);
     let song = song_of(&smf(0, 960, &[body]));
-    assert!(song.tracks().is_empty());
+    assert_eq!(song.tracks(), []);
     let output = song.to_smf(SmfFormat::Single).unwrap();
-    assert!(lyric_events(&output).is_empty());
+    assert_eq!(lyric_events(&output), [] as [(u64, std::vec::Vec<u8>); 0]);
 }

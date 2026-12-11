@@ -53,5 +53,5 @@ fn input_settings_out_of_range_use_defaults_with_warning() {
     std::fs::write(&path, r#"{"input": {"octave_wait_ms": 0}}"#).unwrap();
     let (s, warnings) = Settings::load(&path);
     assert_eq!(s.input.octave_wait_ms, 0);
-    assert!(warnings.is_empty());
+    assert_eq!(warnings, [] as [std::string::String; 0]);
 }

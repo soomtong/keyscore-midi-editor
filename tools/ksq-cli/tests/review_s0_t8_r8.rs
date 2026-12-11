@@ -111,8 +111,8 @@ fn wait(mut child: Child, what: &str) -> Ran {
     };
     Ran {
         code: status.code(),
-        stdout: out.map(|h| h.join().unwrap()).unwrap_or_default(),
-        stderr: err.map(|h| h.join().unwrap()).unwrap_or_default(),
+        stdout: out.map_or_default(|h| h.join().unwrap()),
+        stderr: err.map_or_default(|h| h.join().unwrap()),
     }
 }
 
@@ -180,7 +180,7 @@ fn ksq2txt_output_link_chain_over_kernel_limit_to_fifo_fails_and_keeps_fifo() {
     let kind = fs::symlink_metadata(&fifo).unwrap().file_type();
     assert!(kind.is_fifo(), "FIFO가 다른 종류로 바뀌었다: {kind:?}");
     assert_eq!(r.code, Some(1), "{}", r.stderr);
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -291,10 +291,10 @@ fn ksq2txt_output_open_failure_kinds_follow_documented_exit_codes() {
         fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
         assert_eq!(r.code, Some(1), "{}", r.stderr);
         assert_eq!(fs::read_to_string(locked.join("f")).unwrap(), "keep");
-        assert!(temp_leftovers(&locked).is_empty());
+        assert_eq!(temp_leftovers(&locked), [] as [std::ffi::OsString; 0]);
     }
 
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -321,7 +321,7 @@ fn txt2ksq_output_open_failure_kinds_follow_documented_exit_codes() {
     assert!(fs::metadata(dir.join("d.ksq")).unwrap().is_dir());
     assert!(fs::symlink_metadata(&sock).unwrap().file_type().is_socket());
     drop(listener);
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -353,7 +353,7 @@ fn ksq2txt_output_dev_fd_to_redirected_regular_file_matches_identity() {
         let ino = fs::metadata(&sink).unwrap().ino();
         let r = ksq2txt_o_to(target, Stdio::from(fs::File::create(&sink).unwrap()));
         assert_eq!(r.code, Some(1), "{}: {}", target.display(), r.stderr);
-        assert!(!text.is_empty());
+        assert_ne!(text, "");
         assert_eq!(
             fs::read_to_string(&sink).unwrap(),
             "",
@@ -366,7 +366,7 @@ fn ksq2txt_output_dev_fd_to_redirected_regular_file_matches_identity() {
             "대상은 그대로여야 한다"
         );
     }
-    assert!(temp_leftovers(&dir).is_empty());
+    assert_eq!(temp_leftovers(&dir), [] as [std::ffi::OsString; 0]);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -381,7 +381,7 @@ fn ksq2txt_output_dev_stdout_to_pipe_writes_pipe() {
     for target in ["/dev/stdout", "/dev/fd/1"] {
         let r = ksq2txt_o(Path::new(target));
         assert_eq!(r.code, Some(1), "{target}: {}", r.stderr);
-        assert!(!text.is_empty());
+        assert_ne!(text, "");
         assert!(r.stdout.is_empty(), "{target}");
     }
 }

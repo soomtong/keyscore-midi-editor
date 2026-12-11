@@ -256,7 +256,7 @@ fn ksq2txt_sixteen_bar_quantized_loop_as_ksqz_converts() {
     let (status, err, out) = ksq2txt_as_ksqz(&dir, "loop", &project([drums, bass]));
 
     assert_eq!(status.code(), Some(0), "{err}");
-    assert!(!out.is_empty());
+    assert_ne!(out, [] as [u8; 0]);
     let _ = fs::remove_dir_all(&dir);
 }
 
@@ -290,7 +290,7 @@ fn ksq2txt_output_dev_stdout_redirected_to_regular_file_writes_text() {
 
     assert_eq!(status.code(), Some(1), "{err}");
     assert!(err.contains("리다이렉트"), "{err}");
-    assert!(!expected.is_empty());
+    assert_ne!(expected, [] as [u8; 0]);
     assert_eq!(fs::read(&out).unwrap(), b"");
     let _ = fs::remove_dir_all(&dir);
 }
@@ -354,7 +354,7 @@ fn ksq2txt_output_symlinks_to_dev_null_and_fifo_write_through_and_keep_links() {
 
     assert_eq!(a.code(), Some(1), "{a_err}");
     assert_eq!(b.code(), Some(1), "{b_err}");
-    assert!(!expected.is_empty());
+    assert_ne!(expected, [] as [u8; 0]);
     assert!(fs::symlink_metadata(&null_link).unwrap().is_symlink());
     assert!(fs::symlink_metadata(&fifo_link).unwrap().is_symlink());
     assert!(fs::symlink_metadata(&fifo).unwrap().file_type().is_fifo());

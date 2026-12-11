@@ -374,7 +374,7 @@ fn check_empty_bom_and_non_utf8_path_exit_one_without_panic() {
         ];
         let (mut out, mut err) = (Vec::new(), Vec::new());
         assert_eq!(cli::ksq(&args, &mut out, &mut err), 1);
-        assert!(!err.is_empty());
+        assert_ne!(err, [] as [u8; 0]);
     }
     let _ = fs::remove_dir_all(&dir);
 }

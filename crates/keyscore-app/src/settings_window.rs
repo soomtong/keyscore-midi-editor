@@ -780,10 +780,7 @@ impl SettingsWindow {
                 (
                     format!(
                         "{keys}를 {action}에 걸면{} 다음과 부딪힌다: {}. 새 바인딩을 유지하면 그쪽 키를 지운다.",
-                        context
-                            .as_deref()
-                            .map(|c| format!("({c})"))
-                            .unwrap_or_default(),
+                        context.as_deref().map_or_default(|c| format!("({c})")),
                         others.join(", ")
                     ),
                     "새 바인딩 유지",

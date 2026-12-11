@@ -283,7 +283,7 @@ fn any_click(m: &[u8]) -> bool {
 fn settings_input_and_metronome_round_trip() {
     let path = temp_dir("round-trip").join("settings.json");
     let (s, warnings) = Settings::load(&path);
-    assert!(warnings.is_empty());
+    assert_eq!(warnings, [] as [std::string::String; 0]);
     assert_eq!(s.input.key_layout, KeyLayout::Piano);
     let m = &s.metronome;
     assert_eq!(

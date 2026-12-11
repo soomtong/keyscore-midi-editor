@@ -44,7 +44,7 @@ crate 의존 방향은 `app → ai → text → core`, `app → midi → core`�
 
 ## 빌드
 
-macOS 14 이상, Apple Silicon, Rust stable(1.95 이상)이 필요하다.
+macOS 14 이상, Apple Silicon, Rust stable(1.100 이상)이 필요하다.
 
 ~~~
 cargo build --workspace

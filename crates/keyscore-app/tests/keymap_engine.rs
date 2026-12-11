@@ -110,7 +110,10 @@ fn cmd_shortcuts_are_preset_invariant(cx: &mut TestAppContext) {
     let (default, _) = load_layers(Preset::Default, None);
     let (vim, _) = load_layers(Preset::Vim, None);
     assert_eq!(default.standard, vim.standard);
-    assert!(!default.standard.is_empty());
+    assert_ne!(
+        default.standard,
+        [] as [keyscore_app::keymap::source::Binding; 0]
+    );
     // 프리셋은 표준 레이어의 키를 다시 정의하지 않는다(cmd-j 같은 표준 밖 Cmd 조합은 쓴다).
     let standard: Vec<&str> = default.standard.iter().map(|b| b.keys.as_str()).collect();
     for layers in [&default, &vim] {

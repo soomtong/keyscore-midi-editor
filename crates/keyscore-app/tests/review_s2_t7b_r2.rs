@@ -586,7 +586,7 @@ fn review_r2_b4_dead_session_lock_files_pile_up(cx: &mut TestAppContext) {
         .unwrap();
     launch_with_recovery(cx);
     answer(cx, "버리기");
-    assert!(autosaves(cx).is_empty());
+    assert_eq!(autosaves(cx), [] as [std::path::PathBuf; 0]);
     assert!(
         !dead_lock.exists(),
         "끝난 세션의 잠금 파일이 남았다(저장본 폴더에 크래시마다 하나씩 쌓인다)"

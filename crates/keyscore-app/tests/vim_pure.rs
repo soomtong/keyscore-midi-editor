@@ -268,7 +268,10 @@ fn object_notes_inner_note_bar_and_clip() {
     let meter = MeterMap::default();
     let o = |c: Cursor, obj| triples(&object_notes(&clip, &meter, c, obj));
     assert_eq!(o(cell(1440, 62), TextObject::InnerNote), vec![D4]);
-    assert!(o(cell(1440, 61), TextObject::InnerNote).is_empty());
+    assert_eq!(
+        o(cell(1440, 61), TextObject::InnerNote),
+        [] as [(u64, u32, u8); 0]
+    );
     assert_eq!(
         o(cell(960, 62), TextObject::InnerBar),
         vec![C4, D4, E4, G4, D4B]

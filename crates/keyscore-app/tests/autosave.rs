@@ -198,7 +198,7 @@ fn clean_document_writes_no_autosave(cx: &mut TestAppContext) {
     start(cx, "clean");
     let (_handle, _view) = open(cx, sample());
     advance(cx, AUTOSAVE_DELAY * 2);
-    assert!(autosaves(cx).is_empty());
+    assert_eq!(autosaves(cx), [] as [std::path::PathBuf; 0]);
 }
 
 #[gpui_kit::test]
@@ -496,7 +496,7 @@ fn recovered_window_save_writes_original_and_clears_autosave(cx: &mut TestAppCon
     run(cx, handle, file::Save);
     let (back, _) = ksq::read_file(&path).unwrap();
     assert_eq!(back.tracks()[0].name(), "Edited");
-    assert!(autosaves(cx).is_empty());
+    assert_eq!(autosaves(cx), [] as [std::path::PathBuf; 0]);
     assert!(!dirty(cx, &restored));
     assert!(!title(cx, &restored).contains("복구됨"));
 }
@@ -508,7 +508,7 @@ fn discard_removes_recoverable_autosaves(cx: &mut TestAppContext) {
     plant_dead(&auto, "a", &ksq::to_string(&sample()), None, None);
     let first = launch_with_recovery(cx);
     answer(cx, "버리기");
-    assert!(autosaves(cx).is_empty());
+    assert_eq!(autosaves(cx), [] as [std::path::PathBuf; 0]);
     assert!(cx.read(autosave::find_recoverable).is_empty());
     assert_eq!(windows(cx).len(), 1);
     assert!(cx.update(|cx| cx.windows().contains(&first)));

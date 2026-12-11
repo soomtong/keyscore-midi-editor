@@ -234,7 +234,7 @@ fn edit_while_paused_then_resume_continues_on_new_snapshot(cx: &mut TestAppConte
     run(cx, handle, transport::Pause);
     assert!(matches!(state(cx, &view), TransportState::Paused(_)));
     let before = heard_for(&lb.rx, Duration::from_millis(20));
-    assert!(!before.is_empty());
+    assert_ne!(before, [] as [(u8, u8); 0]);
     let document = cx.read(|cx| view.read(cx).document().clone());
     cx.update(|cx| {
         document.update(cx, |doc, cx| {

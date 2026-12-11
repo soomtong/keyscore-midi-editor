@@ -301,7 +301,7 @@ fn review_r3_flush_after_save_with_inflight_write_keeps_latest_and_rearms(cx: &m
         );
         run(cx, handle, file::Save);
     }
-    assert!(temps(&autosave_dir(cx)).is_empty());
+    assert_eq!(temps(&autosave_dir(cx)), [] as [std::string::String; 0]);
 }
 
 /// 쓰기 도중 k단계 → 또 고침 → 끝내기 훅 → [저장 안 함]으로 닫기 → 남은 작업 진행. 버린 창의 저장본이 남지
@@ -321,7 +321,7 @@ fn review_r3_close_after_flush_with_inflight_write_leaves_nothing(cx: &mut TestA
         advance(cx, AUTOSAVE_DELAY * 2);
         assert!(autosaves(cx).is_empty(), "k={k}: {:?}", autosaves(cx));
     }
-    assert!(temps(&autosave_dir(cx)).is_empty());
+    assert_eq!(temps(&autosave_dir(cx)), [] as [std::string::String; 0]);
 }
 
 /// 복구 때 이 세션 것으로 다시 쓰기에 실패해 내용 파일을 잠근 채인 창: 막힘이 풀린 뒤 재시도가 성공하면
@@ -498,7 +498,7 @@ fn review_r3_c3_crash_left_generation_temps_survive_discard(cx: &mut TestAppCont
     std::fs::write(auto.join("k.json.tmp-3"), "{").unwrap();
     launch_with_recovery(cx);
     answer(cx, "버리기");
-    assert!(autosaves(cx).is_empty());
+    assert_eq!(autosaves(cx), [] as [std::path::PathBuf; 0]);
     assert!(
         temps(&auto).is_empty(),
         "남은 임시 파일: {:?}",

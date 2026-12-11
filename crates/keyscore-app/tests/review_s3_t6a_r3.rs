@@ -513,7 +513,7 @@ fn wheel_before_threshold_then_release_is_plain_click(cx: &mut TestAppContext) {
     assert!(!band_rect(cx, &view), "문턱 전 휠이 러버밴드를 만들었다");
     assert_eq!(selection_of(cx, &view), vec![N1]);
     up(cx, handle, empty, none());
-    assert!(selection_of(cx, &view).is_empty());
+    assert_eq!(selection_of(cx, &view), [] as [(u64, u32, u8); 0]);
     assert!(!has_selection(cx, &view));
 }
 

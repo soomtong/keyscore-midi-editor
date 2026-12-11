@@ -184,8 +184,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_default(ToString::to_string)
     })
 }
 
@@ -364,6 +363,6 @@ fn undo_in_step_leaves_cursor_after_removed_note(cx: &mut TestAppContext) {
 fn backspace_first_note_leaves_empty_clip(cx: &mut TestAppContext) {
     let (handle, view) = setup(cx, "rv-bs-empty", KeyLayout::Solfege, project(&[]));
     press(cx, handle, "c enter backspace");
-    assert!(notes(cx, &view).is_empty());
+    assert_eq!(notes(cx, &view), [] as [(u64, u32, u8); 0]);
     assert_eq!(clips(cx, &view), vec![(0, BAR)]);
 }
