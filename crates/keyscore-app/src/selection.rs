@@ -105,6 +105,9 @@ impl ProjectWindow {
     pub(crate) fn cursor_moved_quietly(&mut self, keep_anchor: bool, cx: &mut Context<Self>) {
         if self.pianoroll.visual().is_some() {
             self.recompute_visual(cx);
+        } else if self.arrangement.visual().is_some() {
+            // 배치 뷰 비주얼(S4-T2d)
+            self.recompute_arrangement_visual(cx);
         } else if !keep_anchor {
             self.pianoroll.set_anchor(None);
             // 배치 뷰 `Shift+이동`의 기준 칸도 지운다(결정 5절 1, S4-T2c 리뷰 1 지적 1). 선택 넓히기는 이동 전에
@@ -155,7 +158,10 @@ impl ProjectWindow {
             View::PianoRoll => {
                 !self.pianoroll.selection().is_empty() || self.pianoroll.anchor().is_some()
             }
-            View::Arrangement => !self.arrangement.selection().is_empty(),
+            // 빈 자리에서 시작한 비주얼도 선택 중이다(`Esc`가 끝낸다, S4-T2d)
+            View::Arrangement => {
+                !self.arrangement.selection().is_empty() || self.arrangement.visual().is_some()
+            }
         };
         // 오퍼레이터 대기와 선택은 함께 있지 않다(S3-T3c 불변식). 메뉴·팔레트의 선택이나 undo가 되살린 노트로 선택이
         // 생기면 대기를 끝낸다. 대기 중 키 입력은 가로채기가 거르지만 키가 아닌 경로는 여기서만 잡힌다(리뷰 1 지적 1).
@@ -401,6 +407,7 @@ impl ProjectWindow {
         self.arrangement
             .set_selection(crate::arrangement::ClipSelection::default());
         self.arrangement.set_extend(None);
+        self.arrangement.set_visual(None);
         self.set_selection(Selection::default(), cx);
     }
 

@@ -222,8 +222,15 @@
   {
     "context": "Normal > Arrangement",
     "bindings": {
-      "shift-h": "note::Shorten",
-      "shift-l": "note::Lengthen",
+      // S4-T2d(결정 2026-12-11-s4-t2-clip-operations 6절 1·7): 배치 뷰에서 w b e 는 클립을, Shift(H L < >)는
+      // 노트 길이 대신 클립 끝 트림을 맡는다. 선택은 v V ctrl-v 로 한다.
+      "w": "cursor::NextClip",
+      "b": "cursor::PrevClip",
+      "e": "cursor::ClipEnd",
+      "shift-h": "clip::Shorten",
+      "<": "clip::Shorten",
+      "shift-l": "clip::Lengthen",
+      ">": "clip::Lengthen",
       // A1: 기본 프리셋의 이 컨텍스트 shift-j/k(선택 넓히기)가 Normal 의 vim 바인딩을 가리지 않게 다시 건다.
       "shift-j": "edit::Join",
       "shift-k": "note::ShowInfo"

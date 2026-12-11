@@ -320,6 +320,7 @@ impl ProjectWindow {
             // 선택·기준 칸은 FSM 규칙(아래)대로 둔다.
             self.clear_operator(cx);
             self.pianoroll.set_visual(None);
+            self.arrangement.set_visual(None);
             // 마우스 조작도 Normal 피아노롤의 것이다. 모드·뷰가 바뀌면 버린다(뗌이 오지 않을 수 있다, S3-T6a 리뷰 1
             // 지적 1). 선택만 바뀐 FSM 사건(`Select`)은 러버밴드 자신이 내므로 버리지 않는다.
             if next.mode() != self.mode.mode() || next.view() != self.mode.view() {
@@ -424,7 +425,7 @@ impl ProjectWindow {
     /// 배치 뷰 vim 비주얼의 종류(S4-T2d). 비주얼이 아니면 `None`.
     #[must_use]
     pub fn arrangement_visual(&self) -> Option<crate::pianoroll::vim::VisualKind> {
-        todo!()
+        self.arrangement.visual().map(|(kind, _)| kind)
     }
 
     /// 클립 선택을 바꾸고 모드 FSM의 선택 유무를 맞춘다(S4-T1).
@@ -434,6 +435,8 @@ impl ProjectWindow {
         cx: &mut Context<Self>,
     ) {
         self.arrangement.set_selection(selection);
+        // 밖에서 정한 선택은 vim 비주얼을 끝낸다(S4-T2d, 비주얼은 자기 선택을 `ArrangementState`에 바로 둔다).
+        self.arrangement.set_visual(None);
         // 밖에서 정한 선택은 `Shift+이동`의 기준 칸을 끊는다(`Cmd+A`, 붙여넣기 뒤 등).
         self.arrangement.set_extend(None);
         self.sync_selection_mode(cx);
@@ -486,6 +489,10 @@ impl ProjectWindow {
             // 커서 이동을 거치지 않는 트랙 바꾸기(`Tab`, `Ctrl+j/k`, 트랙 목록 클릭)도 `Shift+이동` 기준 칸을 끊는다
             // (S4-T2c 리뷰 2 지적 1). 선택 넓히기는 이동 전에 기준 칸을 읽고 이동 뒤 다시 둔다.
             self.arrangement.set_extend(None);
+            // 커서 이동을 거치지 않는 트랙 바꾸기에서도 배치 뷰 비주얼이 커서 칸을 따라간다(S4-T2d)
+            if self.in_arrangement() {
+                self.recompute_arrangement_visual(cx);
+            }
             // 배치 뷰의 커서 행이 바뀌었다. 트랙 목록 클릭·`Ctrl+j/k`처럼 커서 이동을 거치지 않는 길도 뷰포트가
             // 따라가게 여기서 맞춘다(S4-T1).
             if self.in_arrangement() {

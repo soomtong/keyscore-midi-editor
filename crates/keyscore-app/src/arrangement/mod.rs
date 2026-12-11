@@ -16,6 +16,7 @@ use std::rc::Rc;
 
 use keyscore_core::{ClipId, Project, Tick, Track, TrackId};
 
+use crate::pianoroll::vim::VisualKind;
 pub use crate::pianoroll::{DEFAULT_PX_PER_TICK, MAX_PX_PER_TICK, MIN_PX_PER_TICK, ZOOM_FACTOR};
 use crate::pianoroll::{px_f32, tick_f, tick_u};
 
@@ -249,6 +250,9 @@ pub(crate) struct Inner {
     /// `Shift+이동` 선택의 (기준 칸, 마지막 확장이 남긴 커서 칸). 커서가 그 칸에서 벗어났으면 다음 확장은 새
     /// 기준에서 시작한다(결정 `2026-12-11-s4-t2-clip-operations.md` 5절 1).
     extend: Option<(Spot, Spot)>,
+    /// vim 비주얼(S4-T2d): 종류와 기준 칸. 선택은 커서가 움직일 때마다 기준 칸 ↔ 커서 칸으로 다시 계산한다
+    /// (결정 6절 6).
+    visual: Option<(VisualKind, Spot)>,
 }
 
 /// 배치 뷰의 칸: (트랙, 틱).
@@ -398,6 +402,7 @@ impl ArrangementState {
                 painted: 0,
                 pending: None,
                 extend: None,
+                visual: None,
             })),
         }
     }
@@ -419,6 +424,16 @@ impl ArrangementState {
 
     pub(crate) fn set_extend(&self, extend: Option<(Spot, Spot)>) {
         self.inner.borrow_mut().extend = extend;
+    }
+
+    /// vim 비주얼의 (종류, 기준 칸).
+    #[must_use]
+    pub fn visual(&self) -> Option<(VisualKind, Spot)> {
+        self.inner.borrow().visual
+    }
+
+    pub(crate) fn set_visual(&self, visual: Option<(VisualKind, Spot)>) {
+        self.inner.borrow_mut().visual = visual;
     }
 
     /// 선택을 바꾼다. 창의 `ProjectWindow::set_clip_selection`이 모드 FSM까지 맞추므로 crate 밖에는 열지 않는다

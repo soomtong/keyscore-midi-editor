@@ -16,8 +16,10 @@ use crate::arrangement::element::{ArrangementElement, Palette, Press};
 use crate::arrangement::{Cell, clip_boundary_after, clip_boundary_before};
 use crate::dispatch::run_action;
 use crate::engine::TransportState;
+use crate::keymap;
 use crate::mode::View;
 use crate::pianoroll::Cursor;
+use crate::pianoroll::vim::Motion;
 use crate::selection::MARK_NAMES;
 use crate::window::{PopupKind, ProjectWindow};
 
@@ -92,32 +94,48 @@ impl ProjectWindow {
         self.arrangement_cursor_moved(cx);
     }
 
+    // 클립 경계 이동은 vim 모션이다(S4-T2d): 카운트를 받고 오퍼레이터 대기면 범위가 된다.
+
     pub(crate) fn cursor_prev_clip_boundary(
         &mut self,
         _: &cursor::PrevClipBoundary,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.jump_to_boundary(true, cx);
+        self.run_motion(Motion::PrevClipBoundary, window, cx);
     }
 
     pub(crate) fn cursor_next_clip_boundary(
         &mut self,
         _: &cursor::NextClipBoundary,
-        _: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.jump_to_boundary(false, cx);
+        self.run_motion(Motion::NextClipBoundary, window, cx);
     }
 
-    /// 이웃 트랙으로. 틱은 그대로다(REQ 5.11 「시간 위치는 유지」).
+    /// 이웃 트랙으로. 틱은 그대로다(REQ 5.11 「시간 위치는 유지」). 끝을 넘으면 맨 위·맨 아래 트랙에서 멈춘다.
     pub(crate) fn move_track(&mut self, delta: isize, cx: &mut Context<Self>) {
         let Some(index) = self.current_index(cx) else {
             return;
         };
-        let target = index.saturating_add_signed(delta);
+        let last = self
+            .document
+            .read(cx)
+            .project()
+            .tracks()
+            .len()
+            .saturating_sub(1);
+        let target = index.saturating_add_signed(delta).min(last);
         self.select_track_at(target, cx);
         self.arrangement_cursor_moved(cx);
+    }
+
+    /// 카운트만큼(없으면 1) 트랙을 옮긴다(S4-T2d, `2 j`).
+    fn move_track_counted(&mut self, down: bool, cx: &mut Context<Self>) {
+        let count = keymap::take_count(cx).unwrap_or(1);
+        let count = isize::try_from(count).unwrap_or(isize::MAX);
+        self.move_track(if down { count } else { -count }, cx);
     }
 
     pub(crate) fn cursor_track_up(
@@ -126,7 +144,7 @@ impl ProjectWindow {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.move_track(-1, cx);
+        self.move_track_counted(false, cx);
     }
 
     pub(crate) fn cursor_track_down(
@@ -135,7 +153,7 @@ impl ProjectWindow {
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.move_track(1, cx);
+        self.move_track_counted(true, cx);
     }
 
     /// 가운데 주 뷰의 배치 뷰.
@@ -239,6 +257,10 @@ impl ProjectWindow {
         // 클릭은 키 입력이 아니므로 되돌리기 묶음을 여기서 끊는다(5.7 「다른 키가 끼면」)
         self.seal_history(cx);
         self.clear_operator(cx);
+        // 칸을 누르면 비주얼이 끝난다(결정 6절 6)
+        if self.arrangement.visual().is_some() {
+            self.end_arrangement_visual(cx);
+        }
         self.select_track_at(row, cx);
         let cursor = self.pianoroll.cursor();
         self.pianoroll.set_cursor(Cursor { tick, ..cursor });

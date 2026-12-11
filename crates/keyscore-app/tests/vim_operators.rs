@@ -607,7 +607,9 @@ fn operator_with_selection_acts_now(cx: &mut TestAppContext) {
 // ---------- 13. 배치 뷰 ----------
 
 #[gpui_kit::test]
-fn operator_in_arrangement_says_piano_roll(cx: &mut TestAppContext) {
+fn operator_in_arrangement_works_on_clips(cx: &mut TestAppContext) {
+    // S4-T2d 전에는 배치 뷰에서 「피아노롤에서 쓴다」를 알렸다. 이제 배치 뷰도 클립 단위로 대기·비주얼에 든다
+    // (결정 `2026-12-11-s4-t2-clip-operations.md` 6절, 자세한 시험은 `arrangement_vim.rs`).
     let (handle, view) = setup(cx, "arrangement");
     press(cx, handle, "g a");
     assert_eq!(
@@ -615,11 +617,14 @@ fn operator_in_arrangement_says_piano_roll(cx: &mut TestAppContext) {
         View::Arrangement
     );
     press(cx, handle, "d");
+    assert_eq!(pending(cx, &view), Some((Operator::Delete, None)));
+    press(cx, handle, "escape v");
     assert_eq!(pending(cx, &view), None);
-    assert!(last_message(cx, &view).contains("피아노롤"));
-    press(cx, handle, "v");
-    assert_eq!(visual(cx, &view), None);
-    assert!(last_message(cx, &view).contains("피아노롤"));
+    assert_eq!(visual(cx, &view), None, "피아노롤 비주얼은 켜지지 않는다");
+    assert_eq!(
+        cx.read(|cx| view.read(cx).arrangement_visual()),
+        Some(VisualKind::Note)
+    );
 }
 
 // ---------- 14. 상태줄 ----------

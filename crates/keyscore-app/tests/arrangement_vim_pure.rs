@@ -9,6 +9,7 @@ use keyscore_core::{Channel, Clip, Project, Tick, Track, TrackColor, TrackId};
 use proptest::prelude::*;
 
 const BAR: u64 = 3840;
+const NONE: [(usize, u64); 0] = [];
 
 /// 트랙마다 클립들의 (시작, 길이).
 fn project(tracks: &[&[(u64, u64)]]) -> Project {
@@ -82,9 +83,24 @@ fn motion_clips_exclusive_range_takes_overlapping_clips_on_track() {
 fn motion_clips_empty_range_or_gap_has_no_target() {
     let p = fixture();
     let t0 = track(&p, 0);
-    assert!(motion_clips(&p, t0, t(500), t(500), Reach::Exclusive).is_empty());
-    assert!(motion_clips(&p, t0, t(2 * BAR), t(3 * BAR), Reach::Exclusive).is_empty());
-    assert!(motion_clips(&p, t0, t(2 * BAR), t(2 * BAR + 10), Reach::Inclusive).is_empty());
+    assert_eq!(
+        starts(&p, &motion_clips(&p, t0, t(500), t(500), Reach::Exclusive)),
+        NONE
+    );
+    assert_eq!(
+        starts(
+            &p,
+            &motion_clips(&p, t0, t(2 * BAR), t(3 * BAR), Reach::Exclusive)
+        ),
+        NONE
+    );
+    assert_eq!(
+        starts(
+            &p,
+            &motion_clips(&p, t0, t(2 * BAR), t(2 * BAR + 10), Reach::Inclusive)
+        ),
+        NONE
+    );
 }
 
 #[test]
@@ -106,7 +122,13 @@ fn motion_clips_inclusive_range_takes_clip_at_destination() {
 #[test]
 fn motion_clips_pitch_reach_and_other_tracks_are_excluded() {
     let p = fixture();
-    assert!(motion_clips(&p, track(&p, 0), t(0), t(BAR), Reach::Pitch).is_empty());
+    assert_eq!(
+        starts(
+            &p,
+            &motion_clips(&p, track(&p, 0), t(0), t(BAR), Reach::Pitch)
+        ),
+        NONE
+    );
     // T1의 클립은 T0 범위에 들지 않는다
     let got = motion_clips(&p, track(&p, 1), t(0), t(4 * BAR), Reach::Exclusive);
     assert_eq!(starts(&p, &got), vec![(1, BAR / 2)]);
@@ -121,7 +143,7 @@ fn object_clips_around_clip_is_cursor_clip() {
     let got = object_clips(&p, t0, t(1000), TextObject::AroundClip).unwrap();
     assert_eq!(starts(&p, &got), vec![(0, 0)]);
     let got = object_clips(&p, t0, t(2 * BAR + 100), TextObject::AroundClip).unwrap();
-    assert!(got.is_empty());
+    assert_eq!(starts(&p, &got), NONE);
 }
 
 #[test]
@@ -134,7 +156,7 @@ fn object_clips_inner_bar_takes_clips_overlapping_bar() {
     assert_eq!(starts(&p, &got), vec![(0, BAR)]);
     // 클립 없는 마디
     let got = object_clips(&p, track(&p, 0), t(2 * BAR + 100), TextObject::InnerBar).unwrap();
-    assert!(got.is_empty());
+    assert_eq!(starts(&p, &got), NONE);
 }
 
 #[test]

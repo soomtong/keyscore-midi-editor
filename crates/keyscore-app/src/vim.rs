@@ -24,8 +24,27 @@ use crate::pianoroll::{Cursor, FindDirection, moved};
 use crate::window::ProjectWindow;
 
 /// 오퍼레이터 대기와 비주얼의 키 컨텍스트 경로. 메뉴 키 표시도 이 경로를 본다(`commands`).
-pub(crate) const OPERATOR_PATH: &[&str] = &["Normal", "PianoRoll", "Operator"];
-pub(crate) const VISUAL_PATH: &[&str] = &["Normal", "PianoRoll", "Selection", "Visual"];
+///
+/// `const`가 아니라 `static`이다. 붙든 경로(`held`)를 `std::ptr::eq`로 견주는데, `const` 참조는 쓰는 자리마다 다른
+/// 주소가 될 수 있다(S4-T2d에서 쓰는 자리가 늘자 피아노롤 대기 입력 시험이 깨졌다).
+pub(crate) static OPERATOR_PATH: &[&str] = &["Normal", "PianoRoll", "Operator"];
+pub(crate) static VISUAL_PATH: &[&str] = &["Normal", "PianoRoll", "Selection", "Visual"];
+/// 배치 뷰의 같은 경로(S4-T2d). `Normal > Operator` 같은 술어는 깊이로 맞추므로 피아노롤 바인딩이 그대로 맞는다.
+pub(crate) static ARRANGEMENT_OPERATOR_PATH: &[&str] = &["Normal", "Arrangement", "Operator"];
+pub(crate) static ARRANGEMENT_VISUAL_PATH: &[&str] =
+    &["Normal", "Arrangement", "Selection", "Visual"];
+
+/// 붙들 수 있는 확장 경로(대기 입력이 남을 수 있는 경로).
+fn is_extended_path(path: &'static [&'static str]) -> bool {
+    [
+        OPERATOR_PATH,
+        VISUAL_PATH,
+        ARRANGEMENT_OPERATOR_PATH,
+        ARRANGEMENT_VISUAL_PATH,
+    ]
+    .iter()
+    .any(|p| std::ptr::eq(*p, path))
+}
 
 /// 카운트 상한(키맵 카운트와 같다).
 const MAX_COUNT: u32 = 9999;
@@ -66,7 +85,7 @@ pub(crate) enum OperatorTarget {
 }
 
 impl Operator {
-    fn label(self) -> &'static str {
+    pub(crate) fn label(self) -> &'static str {
         match self {
             Operator::Delete => "삭제",
             Operator::Yank => "복사",
@@ -89,7 +108,7 @@ impl Operator {
 }
 
 /// 상태줄 모드 표시의 비주얼 이름.
-fn visual_label(kind: VisualKind) -> &'static str {
+pub(crate) fn visual_label(kind: VisualKind) -> &'static str {
     match kind {
         VisualKind::Note => "VISUAL",
         VisualKind::Time => "V-LINE",
@@ -124,7 +143,9 @@ fn allowed_while_pending(action: &dyn Action, op: Operator) -> bool {
         || a.is::<cursor::NextClip>()
         || a.is::<cursor::PrevClip>()
         || a.is::<cursor::ClipStart>()
-        || a.is::<cursor::ClipEnd>();
+        || a.is::<cursor::ClipEnd>()
+        || a.is::<cursor::PrevClipBoundary>()
+        || a.is::<cursor::NextClipBoundary>();
     let own = a.is::<operator::Count>()
         || a.is::<operator::Cancel>()
         || a.is::<operator::Delete>()
@@ -164,9 +185,17 @@ impl ProjectWindow {
         self.vim.pending.map(|p| (p.op, p.count))
     }
 
-    /// vim 상태가 뜻이 있는 자리: Normal 모드의 피아노롤.
-    fn in_piano_roll_normal(&self) -> bool {
-        self.mode_state().mode() == Mode::Normal && self.mode_state().view() == View::PianoRoll
+    /// vim 상태가 뜻이 있는 자리: Normal 모드(피아노롤과 배치 뷰, S4-T2d).
+    fn in_vim_normal(&self) -> bool {
+        self.mode_state().mode() == Mode::Normal
+    }
+
+    /// 지금 뷰의 비주얼 종류.
+    fn current_visual(&self) -> Option<VisualKind> {
+        match self.mode_state().view() {
+            View::PianoRoll => self.pianoroll.visual(),
+            View::Arrangement => self.arrangement.visual().map(|(kind, _)| kind),
+        }
     }
 
     /// 창의 키 컨텍스트 경로(바깥 → 안): 모드 FSM의 경로에 오퍼레이터 대기면 `Operator`, 비주얼이면 `Visual`.
@@ -177,14 +206,18 @@ impl ProjectWindow {
         if self.mode_state().mode() == Mode::Step {
             return self.step_context_path();
         }
-        if !self.in_piano_roll_normal() {
+        if !self.in_vim_normal() {
             return base;
         }
-        if self.vim.pending.is_some() && *base == OPERATOR_PATH[..2] {
-            return OPERATOR_PATH;
+        let (operator, visual) = match self.mode_state().view() {
+            View::PianoRoll => (OPERATOR_PATH, VISUAL_PATH),
+            View::Arrangement => (ARRANGEMENT_OPERATOR_PATH, ARRANGEMENT_VISUAL_PATH),
+        };
+        if self.vim.pending.is_some() && *base == operator[..2] {
+            return operator;
         }
-        if self.pianoroll.visual().is_some() && *base == VISUAL_PATH[..3] {
-            return VISUAL_PATH;
+        if self.current_visual().is_some() && *base == visual[..3] {
+            return visual;
         }
         base
     }
@@ -196,14 +229,14 @@ impl ProjectWindow {
         if self.mode_state().mode() == Mode::Step {
             return self.step_label();
         }
-        if !self.in_piano_roll_normal() {
+        if !self.in_vim_normal() {
             return base.to_owned();
         }
         if let Some(p) = self.vim.pending {
             let count = p.count.map_or_default(|c| c.to_string());
             return format!("{base} {count}{}", p.op.key());
         }
-        match self.pianoroll.visual() {
+        match self.current_visual() {
             Some(kind) => visual_label(kind).to_owned(),
             None => base.to_owned(),
         }
@@ -323,7 +356,7 @@ impl ProjectWindow {
             self.flush_held_then(replay, window, cx);
             return true;
         }
-        if !self.in_piano_roll_normal() {
+        if !self.in_vim_normal() {
             self.vim.held = None;
             return false;
         }
@@ -343,8 +376,7 @@ impl ProjectWindow {
             return true;
         }
         let path = self.context_path();
-        self.vim.held =
-            (std::ptr::eq(path, OPERATOR_PATH) || std::ptr::eq(path, VISUAL_PATH)).then_some(path);
+        self.vim.held = is_extended_path(path).then_some(path);
         false
     }
 
@@ -499,11 +531,8 @@ impl ProjectWindow {
             return;
         }
         let count = keymap::take_count(cx);
-        if !self.in_piano_roll_normal() {
-            self.say(
-                "오퍼레이터(d y c)는 피아노롤의 Normal에서 쓴다(g a로 피아노롤)",
-                cx,
-            );
+        if !self.in_vim_normal() {
+            self.say("오퍼레이터(d y c)는 Normal 모드에서 쓴다", cx);
             return;
         }
         if let Some(p) = self.vim.pending.take() {
@@ -516,7 +545,12 @@ impl ProjectWindow {
             cx.notify();
             return;
         }
-        if self.pianoroll.visual().is_some() || !self.pianoroll.selection().is_empty() {
+        let has_selection = if self.in_arrangement() {
+            self.arrangement.visual().is_some() || !self.arrangement.selection().is_empty()
+        } else {
+            self.pianoroll.visual().is_some() || !self.pianoroll.selection().is_empty()
+        };
+        if has_selection {
             self.apply_operator(op, OperatorTarget::Selection, window, cx);
             return;
         }
@@ -646,9 +680,8 @@ impl ProjectWindow {
         cx: &mut Context<Self>,
     ) -> bool {
         self.vim.pending = None;
-        if self.mode_state().view() != View::PianoRoll {
-            self.say("오퍼레이터(d y c)는 피아노롤에서 쓴다", cx);
-            return false;
+        if self.in_arrangement() {
+            return self.apply_clip_operator(op, target, window, cx);
         }
         let was_visual = self.pianoroll.visual().is_some();
         // 대상을 못 고르면(거부·대상 없음) 선택과 비주얼은 그대로 둔다. S3-T3a의 거부와 같고, 커서를 선택의 클립으로
@@ -755,7 +788,12 @@ impl ProjectWindow {
     // ---------- 모션 ----------
 
     /// `motion`을 `count`번 되풀이한 목적지. 첫 번도 못 가면 `None`, 더 갈 수 없으면 거기서 멈춘다.
-    fn motion_destination(&self, motion: Motion, count: u32, cx: &Context<Self>) -> Option<Cursor> {
+    pub(crate) fn motion_destination(
+        &self,
+        motion: Motion,
+        count: u32,
+        cx: &Context<Self>,
+    ) -> Option<Cursor> {
         let from = self.pianoroll.cursor();
         let step = self.pianoroll.step_ticks();
         let doc = self.document.read(cx);
@@ -805,7 +843,12 @@ impl ProjectWindow {
         }
         if let Some(to) = self.motion_destination(motion, total_count(count, None), cx) {
             self.pianoroll.set_cursor(to);
-            self.cursor_moved(false, cx);
+            // 배치 뷰는 노트를 들려주지 않는다(`arrangement_cursor_moved`)
+            if self.in_arrangement() {
+                self.arrangement_cursor_moved(cx);
+            } else {
+                self.cursor_moved(false, cx);
+            }
         }
     }
 
@@ -873,7 +916,11 @@ impl ProjectWindow {
             self.apply_operator(p.op, OperatorTarget::Object(obj), window, cx);
             return;
         }
-        if self.pianoroll.visual().is_some() && self.in_piano_roll_normal() {
+        if self.in_arrangement() && self.arrangement.visual().is_some() && self.in_vim_normal() {
+            self.arrangement_visual_object(obj, cx);
+            return;
+        }
+        if self.pianoroll.visual().is_some() && self.in_vim_normal() && !self.in_arrangement() {
             let picked = self.clip_under_cursor(cx).and_then(|(track, clip_id)| {
                 let doc = self.document.read(cx);
                 let project = doc.project();
@@ -924,11 +971,12 @@ impl ProjectWindow {
 
     /// `v` `V` `Ctrl+v`: 시작, 종류 바꾸기, 같은 키면 끝(계획 6절).
     fn toggle_visual(&mut self, kind: VisualKind, cx: &mut Context<Self>) {
-        if !self.in_piano_roll_normal() {
-            self.say(
-                "비주얼 선택(v)은 피아노롤의 Normal에서 쓴다(g a로 피아노롤)",
-                cx,
-            );
+        if !self.in_vim_normal() {
+            self.say("비주얼 선택(v)은 Normal 모드에서 쓴다", cx);
+            return;
+        }
+        if self.in_arrangement() {
+            self.toggle_arrangement_visual(kind, cx);
             return;
         }
         self.vim.pending = None;

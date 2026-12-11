@@ -466,7 +466,12 @@ fn action_item(
 fn menu_context_stacks() -> Vec<Vec<KeyContext>> {
     let mut paths: Vec<&'static [&'static str]> = crate::mode::ModeState::all()
         .map(crate::mode::ModeState::context_path)
-        .chain([crate::vim::OPERATOR_PATH, crate::vim::VISUAL_PATH])
+        .chain([
+            crate::vim::OPERATOR_PATH,
+            crate::vim::VISUAL_PATH,
+            crate::vim::ARRANGEMENT_OPERATOR_PATH,
+            crate::vim::ARRANGEMENT_VISUAL_PATH,
+        ])
         .collect();
     paths.sort_unstable();
     paths.dedup();

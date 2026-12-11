@@ -108,7 +108,12 @@ fn wait(cx: &mut TestAppContext, handle: AnyWindowHandle) {
     render(cx, handle);
 }
 
-fn set_tick(cx: &mut TestAppContext, handle: AnyWindowHandle, view: &Entity<ProjectWindow>, tick: u64) {
+fn set_tick(
+    cx: &mut TestAppContext,
+    handle: AnyWindowHandle,
+    view: &Entity<ProjectWindow>,
+    tick: u64,
+) {
     cx.update(|cx| {
         let pr = view.read(cx).piano_roll();
         let c = pr.cursor();
@@ -204,8 +209,7 @@ fn last_message(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> String
         view.read(cx)
             .messages()
             .last()
-            .map(ToString::to_string)
-            .unwrap_or_default()
+            .map_or_else(String::new, ToString::to_string)
     })
 }
 
@@ -254,7 +258,11 @@ fn d_l_deletes_cursor_clip_and_d_b_deletes_previous(cx: &mut TestAppContext) {
     set_tick(cx, handle, &view, 3 * BAR);
     press(cx, handle, "d h");
     assert_eq!(layout(cx, &view)[0], vec![(BAR, BAR), (3 * BAR, BAR)]);
-    assert!(last_message(cx, &view).contains("없다"), "{}", last_message(cx, &view));
+    assert!(
+        last_message(cx, &view).contains("없다"),
+        "{}",
+        last_message(cx, &view)
+    );
     press(cx, handle, "d b");
     assert_eq!(layout(cx, &view)[0], vec![(3 * BAR, BAR)]);
     assert_eq!(tick(cx, &view), BAR, "뒤로 간 모션은 목적지로");
@@ -270,7 +278,11 @@ fn count_multiplies_operator_and_motion(cx: &mut TestAppContext) {
     press(cx, handle, "u");
     assert_eq!(layout(cx, &view), original(), "d 2 l 은 undo 하나");
     press(cx, handle, "2 d 2 l");
-    assert!(layout(cx, &view)[0].is_empty(), "경계 넷: A B C 모두");
+    assert_eq!(
+        layout(cx, &view)[0],
+        [] as [(u64, u64); 0],
+        "경계 넷: A B C 모두"
+    );
 }
 
 #[gpui_kit::test]
@@ -284,7 +296,11 @@ fn d_j_cancels_operator_without_moving(cx: &mut TestAppContext) {
     assert!(!pending(cx, &view));
     assert_eq!(row(cx, &view), 0);
     assert_eq!(layout(cx, &view), original());
-    assert!(last_message(cx, &view).contains("취소"), "{}", last_message(cx, &view));
+    assert!(
+        last_message(cx, &view).contains("취소"),
+        "{}",
+        last_message(cx, &view)
+    );
 }
 
 // ---------- 9–12. 겹침·객체·변경 ----------
@@ -326,7 +342,11 @@ fn d_i_n_cancels_with_message(cx: &mut TestAppContext) {
     press(cx, handle, "d i n");
     assert!(!pending(cx, &view));
     assert_eq!(layout(cx, &view), original());
-    assert!(last_message(cx, &view).contains("i n"), "{}", last_message(cx, &view));
+    assert!(
+        last_message(cx, &view).contains("i n"),
+        "{}",
+        last_message(cx, &view)
+    );
     assert_eq!(mode(cx, &view), Mode::Normal);
 }
 
@@ -386,7 +406,7 @@ fn visual_then_d_deletes_and_ends_visual(cx: &mut TestAppContext) {
     press(cx, handle, "v l d");
     assert_eq!(layout(cx, &view)[0], vec![(3 * BAR, BAR)]);
     assert_eq!(visual(cx, &view), None);
-    assert!(selected(cx, &view).is_empty());
+    assert_eq!(selected(cx, &view), [] as [(usize, u64); 0]);
     assert_eq!(status_mode(cx, handle), "NORMAL");
     // y도 비주얼을 끝낸다
     press(cx, handle, "j shift-v y");
@@ -400,17 +420,17 @@ fn escape_and_same_key_end_visual(cx: &mut TestAppContext) {
     let (handle, view) = setup(cx, "v-end");
     press(cx, handle, "v v");
     assert_eq!(visual(cx, &view), None);
-    assert!(selected(cx, &view).is_empty());
+    assert_eq!(selected(cx, &view), [] as [(usize, u64); 0]);
     assert!(!cx.read(|cx| view.read(cx).mode_state().has_selection()));
     press(cx, handle, "v shift-v");
     assert_eq!(visual(cx, &view), Some(VisualKind::Time));
     press(cx, handle, "escape");
     assert_eq!(visual(cx, &view), None);
-    assert!(selected(cx, &view).is_empty());
+    assert_eq!(selected(cx, &view), [] as [(usize, u64); 0]);
     // 빈 자리에서 시작한 비주얼도 선택 중(Esc가 끝낸다)
     set_tick(cx, handle, &view, 2 * BAR + 10);
     press(cx, handle, "v");
-    assert!(selected(cx, &view).is_empty());
+    assert_eq!(selected(cx, &view), [] as [(usize, u64); 0]);
     assert!(cx.read(|cx| view.read(cx).mode_state().has_selection()));
     press(cx, handle, "escape");
     assert_eq!(visual(cx, &view), None);
@@ -437,7 +457,11 @@ fn dot_repeats_clip_operator_and_refuses_other_view(cx: &mut TestAppContext) {
     );
     press(cx, handle, ".");
     assert_eq!(layout(cx, &view)[0], vec![(BAR, BAR)]);
-    assert!(last_message(cx, &view).contains("배치 뷰"), "{}", last_message(cx, &view));
+    assert!(
+        last_message(cx, &view).contains("배치 뷰"),
+        "{}",
+        last_message(cx, &view)
+    );
 }
 
 // ---------- 16. Shift 키 ----------
@@ -473,4 +497,25 @@ fn default_preset_arrangement_unchanged(cx: &mut TestAppContext) {
         View::PianoRoll,
         "v 는 뷰 전환"
     );
+}
+
+// ---------- 비주얼 뒤 클립 키(결정 6절 6, 자체 점검) ----------
+
+#[gpui_kit::test]
+fn clip_keys_on_visual_selection_end_visual_and_keep_selection(cx: &mut TestAppContext) {
+    let (handle, view) = setup(cx, "v-alt");
+    press(cx, handle, "v l");
+    assert_eq!(selected(cx, &view), vec![(0, 0), (0, BAR)]);
+    press(cx, handle, "alt-l");
+    assert_eq!(visual(cx, &view), None);
+    assert_eq!(
+        layout(cx, &view)[0],
+        vec![(BAR, BAR), (2 * BAR, BAR), (3 * BAR, BAR)]
+    );
+    assert_eq!(
+        selected(cx, &view),
+        vec![(0, BAR), (0, 2 * BAR)],
+        "선택은 옮긴 클립 그대로 남는다"
+    );
+    assert_eq!(status_mode(cx, handle), "NORMAL");
 }
