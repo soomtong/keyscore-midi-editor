@@ -176,13 +176,10 @@ pub fn plan_move_track(
         moves.push((index, to, id, clip.start()));
     }
     // 아래로 옮길 때는 아래 트랙의 대상부터 비켜야 위 트랙의 대상이 들어갈 수 있다(위로는 반대).
-    moves.sort_by_key(|m| {
-        if down {
-            std::cmp::Reverse(m.0)
-        } else {
-            std::cmp::Reverse(usize::MAX - m.0)
-        }
-    });
+    moves.sort_by_key(|m| m.0);
+    if down {
+        moves.reverse();
+    }
     let mut changes: Vec<TrackChange> = Vec::new();
     let edits = moves
         .iter()
