@@ -79,7 +79,8 @@ impl ProjectDocument {
     }
 
     /// 편집 목록이 남길 (트랙, 음높이) 기억. 넣기는 그 노트, 바꾸기는 바뀐 뒤 노트, 여러 노트 바꾸기는 목록의
-    /// 마지막. 지우기는 「편집한 음」이 아니라 세지 않는다(결정 `2026-12-11-s4-t3-track-management.md` 3절 1).
+    /// 마지막, 노트를 담은 새 클립은 그 클립의 마지막 노트. 지우기와 클립 옮기기는 「편집한 음」이 아니라 세지
+    /// 않는다(결정 `2026-12-11-s4-t3-track-management.md` 3절 1).
     /// 적용이 편집 목록을 가져가므로 적용 전에 고르고, 성공한 뒤에만 기억한다.
     fn edited_pitches(edits: &[Edit]) -> Vec<(TrackId, Pitch)> {
         edits
@@ -91,6 +92,11 @@ impl ProjectDocument {
                 } => Some((*track, note.pitch())),
                 Edit::ReplaceNotes { track, pairs, .. } => {
                     pairs.last().map(|(_, to)| (*track, to.pitch()))
+                }
+                // 노트를 담고 새로 생기는 클립: 빈 자리 Step 입력의 첫 음, 클립 밖 붙여넣기, 클립 복제(리뷰 1 지적 1).
+                // 클립의 노트 순서(시간순)에서 마지막.
+                Edit::InsertClip { track, clip } => {
+                    clip.notes().last().map(|n| (*track, n.pitch()))
                 }
                 _ => None,
             })
