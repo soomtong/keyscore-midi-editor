@@ -1,4 +1,4 @@
-# HANDOFF: KeyScore S4-T1 마무리 완료 — 다음은 S4-T2 클립 조작 키
+# HANDOFF: KeyScore S4-T2a 병합 — 다음은 S4-T2b 배치 뷰 클립 키
 
 ## 목표
 
@@ -124,6 +124,8 @@
 
 ## 남은 작업
 
+- [x] S4-T2a 클립 모델 연산 병합(3626512, 리뷰 1회 「병합 가능」, `docs/reports/s4-t2a/`): 숨긴 노트(`hidden_after`·`hidden_before`), `Edit::SetClipBounds`·`JoinClips`·`MoveClipToTrack`, `Clip::relocated`, `.ksq` 키. 결정 B(복제 간격, 사람 승인 2026-12-11)와 에이전트 해석 `2026-12-11-s4-t2-clip-operations.md`(사람 확인 대기: 시작 트림도 비파괴, 합치기는 안쪽 숨긴 노트를 버림, 붙여넣기 밀기는 뒤 클립 전부를 간격 유지하며 밂, 배치 뷰의 한 스텝 = 한 마디)
+- [ ] 후속(S4-T2a 리뷰 1 범위 밖): keyscore-text `project.rs` `CLIP_KEYS`에 `hidden_*`가 없어 텍스트 내보내기가 숨긴 노트를 「모르는 키」 손실로 보고함(이름을 「숨긴 노트」로). keyscore-midi `smf/report.rs`가 트림으로 숨긴 노트를 손실로 세지 않음. T2a 리뷰 제안 4(proptest에 ReplaceNotes 등)는 T2b 속성 시험과 함께
 - [x] S4-T1 마무리(2026-12-11, 사람 Mac, Rust 1.100.1): 리뷰 1 대응 시험 통과, `cargo deny` 통과, release 프레임 시험 중앙값 3.57 ms, 벤치 기준값 7개 다시 잡음(8eed6a7). 재리뷰 2회차 「수정 후 재리뷰」(지적 2: 트랙 순서 바꾸기 뒤 따라가기, 밀기 확장 고스트) → 브랜치 `s4/t1-review-2-fixes`에서 고침 → 3회차 「병합 가능」, 병합 32b85e6. 제안 2(접근성 글)는 S8-T4 이월
 - [ ] 후속(2026-12-11 발견, S4-T1 밖): 사람 Mac(macOS 27.0.1)에서 `cargo test --workspace` 전체 실행 때 MIDI 시험 12–20개가 `MIDIClientCreate` `-304`로 실패한다(실행마다 다른 바이너리: `os_ports`, `review_s3_t3d_r3`, `virtual_port_shared`, `review_s1_t2_r2`, `review_s2_t6d_r3` 등). 따로 돌리면 모두 통과한다. 부하 아래 시간 시험 1개(`review_s1_t6_r4` 20 s 상한, `review_s3_t8_r3` 루프 끝 0/24)도 가끔 실패. 원인(동시 클라이언트 수, macOS 27 MIDI 서버)을 찾고 MIDI 시험 바이너리를 직렬로 돌리거나 재시도하는 Task를 연다. `deny.toml`의 `RUSTSEC-2026-0543` ignore는 이제 맞는 crate가 없다는 경고만 낸다(정리 대상)
 - [ ] 원격 CI: PR 4의 실행 29가 두 번 15분 만에 취소됐다(로그 없음). macOS 러너 Actions 사용 한도로 추정. 사람이 Settings → Billing → Actions를 본다.
@@ -183,7 +185,7 @@ REQ 문구: 사람이 에이전트에게 수정을 허락한 범위(결정 문�
 
 ## 다음 에이전트에게
 
-1. S4-T1은 마무리됐다(병합 32b85e6, 리뷰 3회, 3회차 「병합 가능」, `docs/reports/s4-t1/`). 다음은 S4-T2 클립 조작 키. 단계 파일 `plan/stages/14-S4-clips-and-arrangement.md`의 S4-T2 범위와 이월 줄(S0-T2 분할→합치기 속성, S3-T3c vim 오퍼레이터의 클립 단위, 복제 간격 결정 대기 `2026-10-26-duplicate-offset-grid.md`)을 먼저 읽는다. 이 세션은 사람 Mac(macOS 27.0.1, Rust 1.100.1)에서 돌았고 앱 crate 빌드·시험·벤치·`cargo deny`(이번에 설치)가 모두 된다. 리뷰어 지시에 `CARGO_TARGET_DIR=target/review`와 「MIDI·재생 시험과 전체 시험을 돌리지 않음」을 넣는다. 전체 시험은 백그라운드로 `--no-fail-fast`(처음 빌드 포함 약 20–35분). CoreMIDI `-304` 실패는 남은 작업의 후속 항목 참고: 실패 바이너리를 따로 다시 돌려 확인한다. 디스크는 2026-12-11 기준 199 GiB 남음.
+1. 다음은 S4-T2b 배치 뷰 클립 키(결정 `2026-12-11-s4-t2-clip-operations.md` 4절이 키별 규칙: 수식키 표, 선택, 클립보드 따로, 붙여넣기 밀기, 복제·반복 간격 B(한 마디), `/`, `Cmd+J`, 채널 경고, 피아노롤 `duplicate_offset` B). 계획 함수(밀기·복제 간격)는 core `transform`에 두고 proptest를 붙인다. 그다음 S4-T2c(vim 클립 단위), S4-T3~T5. 이 세션은 사람 Mac(macOS 27.0.1, Rust 1.100.1)에서 돌았고 앱 빌드·시험·벤치·`cargo deny`가 다 된다. 리뷰어 지시에 `CARGO_TARGET_DIR=target/review`와 「MIDI·재생 시험과 전체 시험을 돌리지 않음」을 넣는다. 전체 시험은 백그라운드 `--no-fail-fast`(약 20–35분). CoreMIDI `-304` 실패는 실패 바이너리를 따로 다시 돌려 확인한다. 벤치는 직전 부하에 따라 10% 넘게 흔들리므로(S4-T2a 보고서) 실패하면 조용한 상태에서 한 번 더 잰다. 디스크 2026-12-11 기준 199 GiB.
 2. S2 출구는 서명됐다. 보고서 「사람이 확인할 항목」 가운데 「추후 점검」 항목(메뉴 키 등가물, 팔레트 첫 Esc, 크래시 복구, 가져오기·내보내기, 포트 매핑 시트, 핫플러그·서버 재시작, IME, 타이밍 시험)은 사람이 나중에 보며 S3을 막지 않는다. 사람이 결함을 알리면 Task 브랜치로 고친다.
 3. Task 루프: 브랜치 `s3/t<번호>-<slug>` → `docs/reports/s3-t<번호>/plan.md` → 테스트 먼저(뼈대 `todo!()`로 실패 확인) → 구현 → 게이트 전부(커밋 전에) → `report.md` → 새 에이전트로 적대적 리뷰(`general-purpose`, 구현 맥락 없이, 양식 `plan/templates/adversarial-review.md`, 산출물만 남기고 커밋 금지, 기존 `.proptest-regressions` 삭제 금지) → 지적마다 커밋 하나 → 재리뷰(최대 3회) → `git merge --no-ff`.
 4. 자동 게이트: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `cargo deny check`, `scripts/check-deps.sh`, `scripts/check-deps.test.sh`, `scripts/bench-check.test.sh`. `core`·`text`에 외부 의존을 더하면 `scripts/check-deps.sh`의 허용 목록도 고친다.
