@@ -109,3 +109,7 @@ cargo test --workspace --no-fail-fast(2a294ca): 3030 passed, 11 failed
 
 - 제안 1(고정된 비주얼에서 기준 트랙이 undo로 사라지면 VISUAL이 남고, 다음 커서 이동이 선택을 말없이 비움): 거절한다. 데이터 손실이 없고, 다음 이동에서 바로 맞춰진다. 리뷰 상한(3회)에 닿아 고친 동작을 다시 확인할 리뷰가 없으므로 지금 동작을 고정한 `rev_pinned_visual_with_vanished_anchor_track`을 그대로 둔다. 후속으로 남긴다(고치면 그 시험의 기대값도 함께 바꾼다).
 - 제안 2: 리뷰 2 대응의 「남는 것」과 같다(범위 밖, 후속).
+
+## 병합 전 전체 시험
+
+`cargo test --workspace --no-fail-fast`(리뷰 3 대응 뒤): 3072 passed, 10 failed. 실패는 모두 알려진 MIDI `-304`(`MIDIClientCreate`)로 keyscore-app `review_s2_t6d_r3`, keyscore-midi `review_s1_t2_r2`이고 따로 돌리면 6 / 9 passed.
