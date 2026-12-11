@@ -1,7 +1,9 @@
 {
-  "ksq/read_100k_notes": 15503982.713,
-  "ksq/write_100k_notes": 15385280.74,
-  "pianoroll/scene_10k_notes": 29654.427,
-  "tempo_map/tick_to_time_1000": 7198.842,
-  "tempo_map/time_to_tick_1000": 11932.849
+  "arrangement/scene_64x200": 70381.94,
+  "arrangement/scene_labels_5x36": 9952.507,
+  "ksq/read_100k_notes": 12439994.092,
+  "ksq/write_100k_notes": 10729225.064,
+  "pianoroll/scene_10k_notes": 17076.338,
+  "tempo_map/tick_to_time_1000": 5515.704,
+  "tempo_map/time_to_tick_1000": 8566.422
 }

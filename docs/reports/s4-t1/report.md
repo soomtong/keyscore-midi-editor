@@ -66,8 +66,8 @@ core: cargo test -p keyscore-core (이 컨테이너) 새 시험 통과
 | 16 | `click_places_cursor_and_wheel_scrolls` | 통과(CI 26) |
 | 17 | `element_paints_every_visible_clip_once` | 통과(CI 26) |
 | 18 | `playhead_follows_transport_in_arrangement` | 통과(CI 26) |
-| 19 | `frame_with_64x200_clips_fits_60fps_budget_in_release` | 사람 Mac(release) |
-| 20 | 벤치 `arrangement/scene_64x200` | 사람 Mac(기준값) |
+| 19 | `frame_with_64x200_clips_fits_60fps_budget_in_release` | 통과(사람 Mac release, 2026-12-11: 중앙값 3.57 ms, 최대 4.09 ms, 그린 블록 6200) |
+| 20 | 벤치 `arrangement/scene_64x200` | 기준값 70381.94 ns(사람 Mac, 2026-12-11). `arrangement/scene_labels_5x36` 9952.507 ns |
 | (추가) | `cell_at_maps_click_point_to_track_row_and_step`, `clip_selection_set_all_and_retain_existing`, core `clips_ending_after_skips_clips_that_end_at_or_before_tick` | 통과 |
 
 계획에 있었지만 쓰지 않은 테스트와 이유: 없음.
@@ -112,6 +112,17 @@ CI(macos-15) 결과: 실행 25 실패(시험 5, 위 표) → 실행 26 시험 �
 - 재리뷰(2회차)를 하지 않았다. 리뷰 1 판정은 「수정 후 재리뷰」다.
 
 다음 세션은 S4-T2 전에 위 넷을 닫는다(HANDOFF 「남은 작업」).
+
+## 병합 뒤 확인 (2026-12-11, 사람 Mac, Rust 1.100.1, `main` 13e4b38)
+
+병합 메모의 넷 가운데 셋을 닫았다. 재리뷰(2회차)는 `review-2.md`.
+
+- 시험: `cargo test -p keyscore-app --test arrangement --test review_s4_t1_r1 --test arrangement_step --no-fail-fast` 통과. `arrangement` 23(새 `step_ghost_at_clip_end_shows_the_extension`·마디 중간 시작 가사 시험 포함), `arrangement_step` 9, `review_s4_t1_r1` 12(`brk_` 2개 포함, 리뷰 1 대응 뒤 통과).
+- `cargo deny check`: advisories·bans·licenses·sources ok. 경고 하나: `deny.toml`의 `RUSTSEC-2026-0543` ignore가 맞는 crate가 없다(실패 아님, 지금은 그대로 둔다).
+- release 프레임 시험(19): 중앙값 3.57 ms, 최대 4.09 ms(60 fps 예산 안).
+- 벤치: 먼저 기존 기준값과 비교했다. 다섯 모두 빨라졌다(`ksq/read_100k_notes` -4.5%, `ksq/write_100k_notes` -27.1%, `pianoroll/scene_10k_notes` -30.1%, `tempo_map/tick_to_time_1000` -23.2%, `tempo_map/time_to_tick_1000` -28.0%, 툴체인 1.100.1 영향으로 본다). 이어 `--update`로 일곱 개 모두 다시 잡았다(기준이 빨라진 값으로 조여진다).
+- 전체 시험 `cargo test --workspace --no-fail-fast`: 2854 passed, 21 failed, 2 ignored. 실패 21은 모두 S4-T1 밖이다. 20개는 `MIDIClientCreate`가 `-304`를 돌려준 경우(`keyscore-midi` `os_ports` 6·`review_s3_t3d_r3` 9·`virtual_port_shared` 1, `keyscore-app` `review_s2_t6d_r3` 2 + 그 자식 프로세스), 1개는 debug 시간 상한(`review_s1_t6_r4` 20.77 s > 20 s, 전체 실행의 부하). 실패한 바이너리를 하나씩 다시 돌리면 모두 통과했다(6·9·1·6·7). 전체 실행 중 CoreMIDI 서버가 동시에 여러 클라이언트를 거부하는 것으로 보고 HANDOFF 후속 항목으로 남긴다.
+- fmt·clippy(`--workspace --all-targets -D warnings`)·`check-deps`·`check-deps.test`(16)·`bench-check.test`(8) 통과.
 
 ## 알려진 한계
 
