@@ -1202,4 +1202,59 @@ mod tests {
             "{small} {big}"
         );
     }
+    /// S4-T2a: 새 클립 연산의 역연산 왕복과 히스토리 크기. 합치기의 역은 두 원본 클립을 담으므로 노트 수에
+    /// 비례해 커야 하고, 숨긴 노트도 센다.
+    #[test]
+    fn edit_approx_bytes_counts_new_clip_ops() {
+        let (mut p, t, a, b) = fixture();
+        for i in 0..200 {
+            p.track_by_id_mut(t)
+                .unwrap()
+                .insert_note(b, note(i * 4))
+                .unwrap();
+        }
+        // 숨긴 노트를 만든다(끝을 줄임)
+        p.track_by_id_mut(t)
+            .unwrap()
+            .set_clip_bounds(b, Tick::new(1920), 400)
+            .unwrap();
+        let bounds = Op::SetClipBounds {
+            track: t,
+            id: b,
+            start: Tick::new(1920),
+            length: 960,
+        };
+        round_trip(&mut p, bounds);
+        let join = Op::JoinClips {
+            track: t,
+            left: a,
+            right: b,
+        };
+        let mut q = p.clone();
+        let inverse = join.clone().apply(&mut q).unwrap();
+        assert!(
+            inverse.approx_bytes() >= 200 * std::mem::size_of::<Note>(),
+            "{}",
+            inverse.approx_bytes()
+        );
+        round_trip(&mut p, join);
+        let mut other = new_track("Bass", 2);
+        let o = other.id();
+        p.push_track(other).unwrap();
+        round_trip(
+            &mut p,
+            Op::MoveClipToTrack {
+                from: t,
+                id: a,
+                to: o,
+                start: Tick::new(960),
+            },
+        );
+        // 숨긴 노트도 사본 크기에 든다
+        let mut trimmed = p.track(t).unwrap().clip(b).unwrap().clone();
+        let full = clip_bytes(&trimmed);
+        trimmed = trimmed.relocated(Tick::ZERO).unwrap();
+        assert_eq!(clip_bytes(&trimmed), full);
+        assert!(full >= 200 * std::mem::size_of::<Note>(), "{full}");
+    }
 }
