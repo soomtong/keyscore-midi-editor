@@ -421,6 +421,12 @@ impl ProjectWindow {
         self.arrangement.selection()
     }
 
+    /// 배치 뷰 vim 비주얼의 종류(S4-T2d). 비주얼이 아니면 `None`.
+    #[must_use]
+    pub fn arrangement_visual(&self) -> Option<crate::pianoroll::vim::VisualKind> {
+        todo!()
+    }
+
     /// 클립 선택을 바꾸고 모드 FSM의 선택 유무를 맞춘다(S4-T1).
     pub fn set_clip_selection(
         &mut self,

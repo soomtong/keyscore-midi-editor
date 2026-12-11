@@ -8,6 +8,7 @@
 
 pub mod element;
 pub mod scene;
+pub mod vim;
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
