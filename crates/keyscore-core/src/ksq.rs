@@ -15,6 +15,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use serde_json::{Map, Value};
 use thiserror::Error;
 
+use crate::clip::Hidden;
 use crate::{
     Bank, Channel, Clip, Key, MeterMap, ModelError, Note, OutputPort, Pitch, PitchClass,
     PitchOffset, Program, Project, Tempo, TempoMap, Tick, TimeSignature, Track, TrackColor,
@@ -179,18 +180,22 @@ fn track_fields(t: &Track) -> Vec<(String, Item)> {
     fields
 }
 
-fn clip_fields(c: &Clip) -> Vec<(String, Item)> {
+/// 정렬된 노트 목록을 시작 델타 줄로. 노트는 전체 순서로 정렬되어 있어 시작이 줄지 않는다. 그래서
+/// Δt ≥ 0이다. 시작 앞에 숨긴 노트는 시작 대신 거꾸로 잰 거리를 같은 방식으로 적는다.
+fn note_lines(notes: &[Note]) -> Vec<String> {
     let mut previous = 0u64;
-    let notes = c
-        .notes()
+    notes
         .iter()
         .map(|n| {
-            // 노트는 전체 순서로 정렬되어 있어 시작이 줄지 않는다. 그래서 Δt ≥ 0이다.
             let delta = n.start().get() - previous;
             previous = n.start().get();
             note_line(n, delta)
         })
-        .collect();
+        .collect()
+}
+
+fn clip_fields(c: &Clip) -> Vec<(String, Item)> {
+    let notes = note_lines(c.notes());
     let mut fields = vec![
         (
             "start".to_owned(),
@@ -210,6 +215,20 @@ fn clip_fields(c: &Clip) -> Vec<(String, Item)> {
         ),
         ("notes".to_owned(), Item::Lines(notes)),
     ];
+    // 비파괴 트림으로 숨긴 노트(결정 `2026-12-11-s4-t2-clip-operations.md` 2절 6). 비어 있으면 쓰지 않아
+    // 숨긴 노트가 없는 파일은 이전과 같다.
+    if !c.hidden_before().is_empty() {
+        fields.push((
+            "hidden_before".to_owned(),
+            Item::Lines(note_lines(c.hidden_before())),
+        ));
+    }
+    if !c.hidden_after().is_empty() {
+        fields.push((
+            "hidden_after".to_owned(),
+            Item::Lines(note_lines(c.hidden_after())),
+        ));
+    }
     push_extra(&mut fields, c.extra());
     fields
 }
@@ -568,6 +587,8 @@ fn read_clip(v: Value, path: &str) -> Result<Clip, KsqError> {
             notes.push((read_note(entry, &notes_path, index, &mut previous)?, index));
         }
     }
+    let (before_path, before) = read_hidden(&mut f, "hidden_before")?;
+    let (after_path, after) = read_hidden(&mut f, "hidden_after")?;
     let length = match f.take("length") {
         Some(v) => f.u64_of(&v, "length")?,
         // 「없는 키는 기본값」을 지키면서 길이 0 클립을 피한다: 가장 늦은 노트 끝, 최소 1.
@@ -590,8 +611,32 @@ fn read_clip(v: Value, path: &str) -> Result<Clip, KsqError> {
             path: format!("{notes_path}[{}]", indices[at]),
             source,
         })?;
+    clip.restore_hidden(before, after)
+        .map_err(|(list, at, source)| KsqError::Model {
+            path: match list {
+                Hidden::Before => format!("{before_path}[{at}]"),
+                Hidden::After => format!("{after_path}[{at}]"),
+            },
+            source,
+        })?;
     clip.set_extra(f.rest());
     Ok(clip)
+}
+
+/// 숨긴 노트 목록 하나(`hidden_before`·`hidden_after`)와 그 경로. 없으면 빈 목록.
+fn read_hidden(f: &mut Fields, key: &str) -> Result<(String, Vec<Note>), KsqError> {
+    let path = f.path(key);
+    let mut list = Vec::new();
+    if let Some(v) = f.take(key) {
+        let Value::Array(items) = v else {
+            return Err(invalid(&path, "배열이어야 한다"));
+        };
+        let mut previous = 0u64;
+        for (index, entry) in items.into_iter().enumerate() {
+            list.push(read_note(entry, &path, index, &mut previous)?);
+        }
+    }
+    Ok((path, list))
 }
 
 /// 노트 하나를 읽는다. 오류가 없으면 경로 문자열을 만들지 않는다. 노트 10만 개 파일 읽기의 대부분이

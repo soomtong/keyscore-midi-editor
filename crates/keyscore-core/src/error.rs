@@ -71,4 +71,6 @@ pub enum ModelError {
     RemoveInitialChange,
     #[error("분할 지점 {at}은 클립 [{start}, {end}) 안쪽이어야 한다")]
     SplitOutsideClip { at: u64, start: u64, end: u64 },
+    #[error("합칠 두 클립은 같은 트랙에서 바로 이웃해야 한다(왼쪽 다음이 오른쪽)")]
+    ClipsNotAdjacent,
 }
