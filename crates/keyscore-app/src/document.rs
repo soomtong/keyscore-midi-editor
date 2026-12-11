@@ -5,7 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
-use keyscore_core::{CoalesceKey, Document, Edit, ModelError, Project};
+use std::collections::HashMap;
+
+use keyscore_core::{CoalesceKey, Document, Edit, ModelError, Pitch, Project, TrackId};
 
 /// undo 히스토리 메모리 상한(창마다). 넘으면 가장 오래된 단위부터 버리고 처음 한 번 알린다(EDT-1, 결정
 /// `docs/decisions/2026-10-19-undo-history-memory-limit.md` A).
@@ -38,6 +40,9 @@ pub struct ProjectDocument {
     recovered: bool,
     /// 경로가 없을 때 다른 이름으로 저장이 제안할 이름(확장자 없음). 가져온 SMF의 파일 이름이다.
     suggested: Option<String>,
+    /// 트랙마다 이 문서가 열린 뒤 마지막으로 편집한 노트의 음높이(5.11 `Tab`, 결정
+    /// `2026-12-11-s4-t3-track-management.md` 3절). 저장하지 않고 undo로 되돌리지 않는다.
+    last_pitch: HashMap<TrackId, Pitch>,
 }
 
 impl ProjectDocument {
@@ -63,7 +68,43 @@ impl ProjectDocument {
             revision: 0,
             recovered: false,
             suggested: None,
+            last_pitch: HashMap::new(),
         })
+    }
+
+    /// 이 문서가 열린 뒤 그 트랙에 마지막으로 편집한 노트의 음높이. 없으면 `None`.
+    #[must_use]
+    pub fn last_edited_pitch(&self, track: TrackId) -> Option<Pitch> {
+        self.last_pitch.get(&track).copied()
+    }
+
+    /// 편집 목록이 남길 (트랙, 음높이) 기억. 넣기는 그 노트, 바꾸기는 바뀐 뒤 노트, 여러 노트 바꾸기는 목록의
+    /// 마지막, 노트를 담은 새 클립은 그 클립의 마지막 노트. 지우기와 클립 옮기기는 「편집한 음」이 아니라 세지
+    /// 않는다(결정 `2026-12-11-s4-t3-track-management.md` 3절 1).
+    /// 적용이 편집 목록을 가져가므로 적용 전에 고르고, 성공한 뒤에만 기억한다.
+    fn edited_pitches(edits: &[Edit]) -> Vec<(TrackId, Pitch)> {
+        edits
+            .iter()
+            .filter_map(|edit| match edit {
+                Edit::InsertNote { track, note, .. }
+                | Edit::ReplaceNote {
+                    track, to: note, ..
+                } => Some((*track, note.pitch())),
+                Edit::ReplaceNotes { track, pairs, .. } => {
+                    pairs.last().map(|(_, to)| (*track, to.pitch()))
+                }
+                // 노트를 담고 새로 생기는 클립: 빈 자리 Step 입력의 첫 음, 클립 밖 붙여넣기, 클립 복제(리뷰 1 지적 1).
+                // 클립의 노트 순서(시간순)에서 마지막.
+                Edit::InsertClip { track, clip } => {
+                    clip.notes().last().map(|n| (*track, n.pitch()))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn remember_pitches(&mut self, pitches: Vec<(TrackId, Pitch)>) {
+        self.last_pitch.extend(pitches);
     }
 
     /// 상한 때문에 지금까지 버린 undo 단위 수.
@@ -87,7 +128,9 @@ impl ProjectDocument {
         if edits.is_empty() {
             return Ok(());
         }
+        let pitches = Self::edited_pitches(&edits);
         self.document.apply(edits, None)?;
+        self.remember_pitches(pitches);
         self.dirty = true;
         self.revision += 1;
         Ok(())
@@ -103,7 +146,9 @@ impl ProjectDocument {
         if edits.is_empty() {
             return Ok(());
         }
+        let pitches = Self::edited_pitches(&edits);
         self.document.apply(edits, Some(CoalesceKey(key)))?;
+        self.remember_pitches(pitches);
         self.dirty = true;
         self.revision += 1;
         Ok(())

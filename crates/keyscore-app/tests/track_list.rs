@@ -115,21 +115,33 @@ fn new_track_takes_lowest_free_channel(cx: &mut TestAppContext) {
     assert_eq!(channels(cx, &view), [1, 3]);
     run(cx, handle, track::New);
     assert_eq!(channels(cx, &view), [1, 3, 2]);
-    for _ in 0..13 {
+    // 자동 배정은 드럼 자리 10을 건너뛴다(S4-T3, 결정 `2026-12-11-s4-t3-track-management.md` 1절)
+    for _ in 0..12 {
         run(cx, handle, track::New);
     }
-    assert_eq!(channels(cx, &view).len(), 16);
-    // 채널 10은 드럼으로 표시한다
-    let drum_row = channels(cx, &view).iter().position(|c| *c == 10).unwrap();
-    let row = label(cx, handle, format!("track-row-{drum_row}")).unwrap();
-    assert!(row.contains("드럼"), "{row}");
-    // 16채널이 다 차면 다른 포트를 권한다
+    assert_eq!(channels(cx, &view).len(), 15);
+    assert!(
+        !channels(cx, &view).contains(&10),
+        "{:?}",
+        channels(cx, &view)
+    );
+    // 10을 뺀 15채널이 다 차면 다른 포트를 권한다
     let before = cx.read(|cx| view.read(cx).messages().len());
     run(cx, handle, track::New);
-    assert_eq!(channels(cx, &view).len(), 17);
+    assert_eq!(channels(cx, &view).len(), 16);
+    assert_eq!(channels(cx, &view).last(), Some(&1));
     let messages = cx.read(|cx| view.read(cx).messages().to_vec());
     assert!(messages.len() > before, "{messages:?}");
     assert!(messages.last().unwrap().contains("포트"), "{messages:?}");
+    // 손으로 10을 고르면 드럼으로 표시한다
+    run(
+        cx,
+        handle,
+        track::SetChannel(keyscore_app::actions::args::Int(10)),
+    );
+    let drum_row = channels(cx, &view).iter().position(|c| *c == 10).unwrap();
+    let row = label(cx, handle, format!("track-row-{drum_row}")).unwrap();
+    assert!(row.contains("드럼"), "{row}");
 }
 
 // ---------- 2. 줄과 현재 트랙 ----------
