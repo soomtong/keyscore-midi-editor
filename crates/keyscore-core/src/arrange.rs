@@ -240,7 +240,7 @@ pub fn plan_trim_end(
 /// # Errors
 ///
 /// 0 앞이면 [`ArrangeError::BeforeStart`], 끝 이상이 되면 [`ArrangeError::TooShort`], 겹치면
-/// `Model(ClipOverlap)`.
+/// `Model(ClipOverlap)`. 다음 마디선이 u64를 넘으면(u64 끝의 마지막 마디) `Model(TickOverflow)`.
 pub fn plan_trim_start(
     project: &Project,
     targets: &[ClipRef],
