@@ -28,7 +28,7 @@ pub struct ClipBlock {
     pub selected: bool,
     /// 이름. 블록이 `MIN_LABEL_PX`보다 좁으면 만들지 않는다.
     pub name: Option<String>,
-    /// 첫 마디(클립 시작부터 한 마디) 노트의 가사를 공백으로 이은 것(REQ 5.10 계획: 흐리게).
+    /// 첫 마디(클립 시작부터 박자표 맵의 그 마디 끝까지) 노트의 가사를 공백으로 이은 것(REQ 5.10 계획: 흐리게, 리뷰 1 제안 1).
     pub lyric: Option<String>,
 }
 
