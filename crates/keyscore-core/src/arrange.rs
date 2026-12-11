@@ -253,7 +253,7 @@ pub fn plan_trim_start(
             let new_start = if earlier {
                 prev_bar_line(meter, clip.start()).ok_or(ArrangeError::BeforeStart)?
             } else {
-                next_bar_line(meter, clip.start())
+                Some(next_bar_line(meter, clip.start()).ok_or(ModelError::TickOverflow)?)
                     .filter(|s| s.get() < clip.end())
                     .ok_or(ArrangeError::TooShort)?
             };
@@ -434,11 +434,16 @@ pub fn plan_place(
 }
 
 /// 복제 간격(결정 `2026-10-26-duplicate-offset-grid.md` B, 배치 뷰의 한 스텝 = `start`가 든 마디). 폭
-/// `end - start`가 한 마디 이상이면 마디 길이의 배수로 올리고, 짧으면 폭 그대로.
+/// `end - start`가 한 마디 이상이면 마디 길이의 배수로 올리고, 짧으면 폭 그대로. 마디 길이는 실제 길이다
+/// (박자표가 마디 중간에서 바뀌면 그 마디는 명목 길이보다 짧다, S4-T2b 리뷰 1 지적 1).
 #[must_use]
 pub fn duplicate_offset(meter: &MeterMap, start: Tick, end: u64) -> u64 {
     let span = end.saturating_sub(start.get()).max(1);
-    let bar = meter.signature_at(start).bar_ticks();
+    let index = meter.position(start).bar();
+    let bar = index
+        .checked_add(1)
+        .and_then(|next| Some(meter.bar_start(next)?.get() - meter.bar_start(index)?.get()))
+        .unwrap_or_else(|| meter.signature_at(start).bar_ticks());
     if span >= bar {
         span.div_ceil(bar).saturating_mul(bar)
     } else {

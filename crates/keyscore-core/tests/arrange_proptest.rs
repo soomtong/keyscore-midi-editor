@@ -164,14 +164,26 @@ fn plan(p: &Project, kind: Kind, targets: &[ClipRef]) -> Option<Vec<Edit>> {
     }
 }
 
+/// 4/4만, 마디선에서 3/4로, 마디 중간(4마디 + 1920)에서 3/4로 바뀌는 박자표 맵.
 fn meter() -> impl Strategy<Value = MeterMap> {
-    any::<bool>().prop_map(|three_four| {
+    (0..3u8).prop_map(|kind| {
         let mut m = MeterMap::new(TimeSignature::new(4, 4).unwrap());
-        if three_four {
-            m.set(Tick::new(4 * BAR), TimeSignature::new(3, 4).unwrap());
+        match kind {
+            1 => m.set(Tick::new(4 * BAR), TimeSignature::new(3, 4).unwrap()),
+            2 => m.set(Tick::new(4 * BAR + 1920), TimeSignature::new(3, 4).unwrap()),
+            _ => {}
         }
         m
     })
+}
+
+/// `start`가 든 마디의 실제 길이(시험 쪽 참조 계산: 다음 마디선 − 앞 마디선).
+fn bar_length(m: &MeterMap, start: Tick) -> u64 {
+    let next = arrange::next_bar_line(m, start).unwrap().get();
+    let line = arrange::prev_bar_line(m, Tick::new(start.get() + 1))
+        .unwrap()
+        .get();
+    next - line
 }
 
 proptest! {
@@ -251,7 +263,7 @@ proptest! {
     #[test]
     fn duplicate_offset_properties(m in meter(), start in 0..12 * BAR, span in 1..6 * BAR) {
         let offset = duplicate_offset(&m, Tick::new(start), start + span);
-        let bar = m.signature_at(Tick::new(start)).bar_ticks();
+        let bar = bar_length(&m, Tick::new(start));
         prop_assert!(offset >= span);
         if span >= bar {
             prop_assert_eq!(offset % bar, 0);
