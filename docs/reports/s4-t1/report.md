@@ -113,6 +113,14 @@ Task가 이미 `main`에 있어 브랜치 `s4/t1-review-2-fixes`에서 고친다
 | 제안 1 | 받음 | `admit_row`를 `saturating_add`로. 시험 `brk_ensure_visible_with_row_usize_max_does_not_panic` 통과 | f57c754 |
 | 제안 2 | 받음 | `ClipBlock::lyric` 주석을 「클립 시작부터 박자표 맵의 그 마디 끝까지」로 | 1b39b56 |
 
+### 리뷰 3 (`review-3.md`, 병합 가능)
+
+| # | 종류 | 대응 | 커밋 |
+| --- | --- | --- | --- |
+| 제안 1 | 받음(문서) | 의도다. 문서 변경으로 현재 트랙의 행이 바뀌면(undo·redo·순서 바꾸기·트랙 삽입) 휠로 옮겨 둔 자리보다 커서 칸 보이기가 앞선다. 계획 2절의 따라가기 정의, `Tab`·`ctrl-j`와 같은 규칙이다 | 문서 커밋 |
+| 제안 2 | 이월 | 밀기 확장 때 접근성 글에 「클립이 늘어남」을 더하는 일은 접근성 문구를 함께 고르는 S8-T4(접근성·테마)로 넘긴다. 고스트(그림)는 이미 맞다. 동작 기록 시험 `arrangement_step_text_does_not_mention_push_extension`은 그때 기대를 고친다 | — |
+| 제안 3 | 받음 | `step_ghost` 문서 주석을 두 확장 길과 「늘어나지 않으면 `None`」으로 | 아래 커밋 |
+
 리뷰 2 대응 뒤 게이트(사람 Mac, 9f65a2a): fmt·clippy 통과. 개별 시험 `arrangement` 23, `arrangement_step` 9, `review_s4_t1_r1` 12, `review_s4_t1_r2` 11 통과. 전체 시험 2874 passed, 13 failed, 2 ignored. 실패는 `main`과 같은 모양의 S4-T1 밖 MIDI 시험이다. `MIDIClientCreate` `-304`가 12개(`review_s1_t2_r2` 7, `review_s2_t6d_r3` 2 + 자식, 그 밖), `review_s3_t8_r3::pause_just_before_loop_end_can_return_loop_end`(루프 끝 0/24, 부하)가 1개다. 따로 다시 돌리면 모두 통과했다(9·6·3).
 
 ## 병합 메모 (2026-11-05)
