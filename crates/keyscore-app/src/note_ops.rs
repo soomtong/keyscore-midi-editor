@@ -424,7 +424,12 @@ impl ProjectWindow {
         cx: &mut Context<Self>,
     ) {
         // 배치 뷰는 클립 오퍼레이터만 되풀이한다(결정 `2026-12-11-s4-t2-clip-operations.md` 6절 4)
-        if self.in_arrangement() && !Self::text_input_focused(window) {
+        // Normal 모드에서만: 오퍼레이터는 Normal의 것이라 Step 중(메뉴 `.`)에는 조합 확정 없이 돌면 안 된다
+        // (S4-T2d 리뷰 1 제안 4). Step 중이면 아래 `edit_allowed`가 배치 뷰 편집으로 거부한다.
+        if self.in_arrangement()
+            && self.mode_state().mode() == crate::mode::Mode::Normal
+            && !Self::text_input_focused(window)
+        {
             self.seal_history(cx);
             match &self.note_ops.last {
                 Some(LastEdit::ClipOperator { op, target }) => {
