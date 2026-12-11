@@ -9,16 +9,14 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window, div,
     prelude::FluentBuilder as _, px,
 };
-use keyscore_core::{Channel, Edit, OutputPort, Track, TrackColor, TrackId, TrackProp};
+use keyscore_core::{Channel, Edit, OutputPort, Pitch, Track, TrackColor, TrackId, TrackProp};
 
 use crate::actions::{cursor, track};
 use crate::dispatch::run_action;
 use crate::palette::track_color;
-use crate::tracks::{lowest_free_channel, port_label, program_conflicts};
+use crate::pianoroll::Cursor;
+use crate::tracks::{DRUM_CHANNEL, lowest_free_channel, port_label, program_conflicts};
 use crate::window::ProjectWindow;
-
-/// 드럼 채널(SEQ-7: 10번 채널은 드럼 트랙으로 표시한다).
-const DRUM_CHANNEL: u8 = 10;
 
 impl ProjectWindow {
     pub(crate) fn track_index(&self, id: TrackId, cx: &gpui_kit::App) -> Option<usize> {
@@ -46,7 +44,7 @@ impl ProjectWindow {
     }
 
     /// `index` 자리에 새 트랙을 넣고 현재 트랙으로 삼는다. 채널은 기본 가상 포트의 빈 채널 가운데 가장
-    /// 낮은 것이고(SEQ-7), 16채널이 다 찼으면 1을 쓰고 다른 포트를 권한다(SEQ-8).
+    /// 낮은 것이고(SEQ-7, 드럼 10번 제외), 10번을 뺀 15채널이 다 찼으면 1을 쓰고 다른 포트를 권한다(SEQ-8).
     fn insert_new_track(&mut self, index: usize, cx: &mut Context<Self>) {
         let (count, channel) = {
             let project = self.document.read(cx).project();
@@ -59,7 +57,7 @@ impl ProjectWindow {
             c
         } else {
             self.say(
-                "기본 가상 포트의 16채널이 모두 쓰이고 있다. 새 트랙은 채널 1을 함께 쓴다. 다른 포트를 고르기를 권한다",
+                "기본 가상 포트의 채널(드럼 10번 제외)이 모두 쓰이고 있다. 새 트랙은 채널 1을 함께 쓴다. 다른 포트를 고르기를 권한다",
                 cx,
             );
             Channel::new(1).unwrap_or(Channel::DRUMS)
@@ -229,16 +227,42 @@ impl ProjectWindow {
         }
     }
 
-    /// `track::Next`/`Prev`(5.11 `Tab`/`Shift+Tab`). 끝에서는 멈춘다.
+    /// `track::Next`/`Prev`(5.11 `Tab`/`Shift+Tab`, vim `(` `)`). 끝에서는 멈춘다.
     pub(crate) fn track_next(&mut self, _: &track::Next, _: &mut Window, cx: &mut Context<Self>) {
         if let Some(i) = self.current_index(cx) {
-            self.select_track_at(i + 1, cx);
+            self.tab_to_track(i + 1, cx);
         }
     }
 
     pub(crate) fn track_prev(&mut self, _: &track::Prev, _: &mut Window, cx: &mut Context<Self>) {
         if let Some(i) = self.current_index(cx) {
-            self.select_track_at(i.saturating_sub(1), cx);
+            self.tab_to_track(i.saturating_sub(1), cx);
+        }
+    }
+
+    /// 5.11 「트랙 간 이동의 기준」: 커서 시간은 그대로, 음높이는 목적지 트랙에서 마지막으로 편집한 음높이(없으면
+    /// C4). 끝이라 트랙이 그대로면 음높이도 그대로다. 다른 트랙 바꾸기 길(목록 클릭, `Cmd+↑/↓`)은 이 규칙을 쓰지
+    /// 않는다(결정 `2026-12-11-s4-t3-track-management.md` 3절 3).
+    fn tab_to_track(&mut self, index: usize, cx: &mut Context<Self>) {
+        let before = self.current_track();
+        self.select_track_at(index, cx);
+        let Some(after) = self.current_track().filter(|id| Some(*id) != before) else {
+            return;
+        };
+        let pitch = self
+            .document
+            .read(cx)
+            .last_edited_pitch(after)
+            .unwrap_or_else(c4);
+        let cursor = self.pianoroll.cursor();
+        if cursor.pitch != pitch {
+            self.pianoroll.set_cursor(Cursor {
+                tick: cursor.tick,
+                pitch,
+            });
+            // 옮긴 음높이가 화면 밖일 수 있다. 다른 트랙 바꾸기처럼 커서 행이 보이게 한다.
+            self.pianoroll.ensure_cursor_visible();
+            cx.notify();
         }
     }
 
@@ -381,4 +405,9 @@ impl ProjectWindow {
                 },
             ))
     }
+}
+
+/// 편집 기록이 없는 트랙에서 `Tab`이 두는 음높이(5.11 「없으면 C4」). 60은 늘 유효한 음높이다.
+fn c4() -> Pitch {
+    Pitch::new(60).expect("C4")
 }

@@ -75,8 +75,30 @@ impl ProjectDocument {
     /// 이 문서가 열린 뒤 그 트랙에 마지막으로 편집한 노트의 음높이. 없으면 `None`.
     #[must_use]
     pub fn last_edited_pitch(&self, track: TrackId) -> Option<Pitch> {
-        let _ = (track, &self.last_pitch);
-        todo!()
+        self.last_pitch.get(&track).copied()
+    }
+
+    /// 편집 목록이 남길 (트랙, 음높이) 기억. 넣기는 그 노트, 바꾸기는 바뀐 뒤 노트, 여러 노트 바꾸기는 목록의
+    /// 마지막. 지우기는 「편집한 음」이 아니라 세지 않는다(결정 `2026-12-11-s4-t3-track-management.md` 3절 1).
+    /// 적용이 편집 목록을 가져가므로 적용 전에 고르고, 성공한 뒤에만 기억한다.
+    fn edited_pitches(edits: &[Edit]) -> Vec<(TrackId, Pitch)> {
+        edits
+            .iter()
+            .filter_map(|edit| match edit {
+                Edit::InsertNote { track, note, .. }
+                | Edit::ReplaceNote {
+                    track, to: note, ..
+                } => Some((*track, note.pitch())),
+                Edit::ReplaceNotes { track, pairs, .. } => {
+                    pairs.last().map(|(_, to)| (*track, to.pitch()))
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn remember_pitches(&mut self, pitches: Vec<(TrackId, Pitch)>) {
+        self.last_pitch.extend(pitches);
     }
 
     /// 상한 때문에 지금까지 버린 undo 단위 수.
@@ -100,7 +122,9 @@ impl ProjectDocument {
         if edits.is_empty() {
             return Ok(());
         }
+        let pitches = Self::edited_pitches(&edits);
         self.document.apply(edits, None)?;
+        self.remember_pitches(pitches);
         self.dirty = true;
         self.revision += 1;
         Ok(())
@@ -116,7 +140,9 @@ impl ProjectDocument {
         if edits.is_empty() {
             return Ok(());
         }
+        let pitches = Self::edited_pitches(&edits);
         self.document.apply(edits, Some(CoalesceKey(key)))?;
+        self.remember_pitches(pitches);
         self.dirty = true;
         self.revision += 1;
         Ok(())

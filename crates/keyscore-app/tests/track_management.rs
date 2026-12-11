@@ -200,7 +200,11 @@ fn messages(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> Vec<String
 }
 
 /// 트랙 `index`의 모든 노트(절대 시작, 길이, 음높이), 정렬.
-fn notes(cx: &mut TestAppContext, view: &Entity<ProjectWindow>, index: usize) -> Vec<(u64, u32, u8)> {
+fn notes(
+    cx: &mut TestAppContext,
+    view: &Entity<ProjectWindow>,
+    index: usize,
+) -> Vec<(u64, u32, u8)> {
     let p = doc(cx, view);
     let mut out: Vec<_> = p.tracks()[index]
         .clips()
@@ -291,7 +295,11 @@ fn last_edited_pitch_follows_note_edits() {
     .unwrap();
     let ids: Vec<TrackId> = doc.project().tracks().iter().map(Track::id).collect();
     let clip = |doc: &ProjectDocument, t: usize| {
-        doc.project().tracks()[t].clips().next().map(|(id, _)| id).unwrap()
+        doc.project().tracks()[t]
+            .clips()
+            .next()
+            .map(|(id, _)| id)
+            .unwrap()
     };
     // 파일을 연 직후에는 없다
     assert_eq!(doc.last_edited_pitch(ids[0]), None);
@@ -306,7 +314,11 @@ fn last_edited_pitch_follows_note_edits() {
     }])
     .unwrap();
     assert_eq!(doc.last_edited_pitch(ids[1]).map(Pitch::get), Some(67));
-    assert_eq!(doc.last_edited_pitch(ids[0]), None, "다른 트랙과 섞이지 않는다");
+    assert_eq!(
+        doc.last_edited_pitch(ids[0]),
+        None,
+        "다른 트랙과 섞이지 않는다"
+    );
 
     // 바꾸기(조옮김)
     let c0 = clip(&doc, 0);
@@ -410,6 +422,45 @@ fn tab_keeps_tick_and_moves_pitch_to_last_edited_or_c4(cx: &mut TestAppContext) 
 }
 
 #[gpui_kit::test]
+fn tab_scrolls_piano_roll_to_moved_pitch(cx: &mut TestAppContext) {
+    start(cx, "tab-scroll");
+    let (handle, view) = open(
+        cx,
+        project(&[
+            (1, &[(0, BAR, &[(0, 960, 126)])]),
+            (2, &[(0, BAR, &[(0, 960, 1)])]),
+        ]),
+        Preset::Default,
+        true,
+    );
+    // 두 트랙의 양 끝 음을 조옮김해 둔다(뷰포트가 한 번에 담지 못하는 거리)
+    set_cursor(cx, &view, 0, 126);
+    press(cx, handle, "+");
+    press(cx, handle, "tab");
+    set_cursor(cx, &view, 0, 1);
+    press(cx, handle, "+");
+    assert_eq!(
+        (notes(cx, &view, 0), notes(cx, &view, 1)),
+        (vec![(0, 960, 127)], vec![(0, 960, 2)]),
+        "조옮김(전제)"
+    );
+    cx.update(|cx| view.read(cx).piano_roll().ensure_cursor_visible());
+    press(cx, handle, "shift-tab");
+    assert_eq!(cursor(cx, &view).1, 127);
+    assert!(row_visible(cx, &view, 127), "옮긴 음높이 행이 보인다");
+    press(cx, handle, "tab");
+    assert_eq!(cursor(cx, &view).1, 2);
+    assert!(row_visible(cx, &view, 2), "옮긴 음높이 행이 보인다");
+}
+
+fn row_visible(cx: &mut TestAppContext, view: &Entity<ProjectWindow>, pitch: u8) -> bool {
+    use keyscore_app::pianoroll::Viewport;
+    let vp = cx.read(|cx| view.read(cx).piano_roll().viewport());
+    let row = Viewport::row_of(Pitch::new(pitch).unwrap());
+    row >= vp.first_row && row + 1.0 <= vp.first_row + vp.rows_visible()
+}
+
+#[gpui_kit::test]
 fn tab_at_last_track_changes_nothing(cx: &mut TestAppContext) {
     start(cx, "tab-end");
     let (handle, view) = open(cx, two_tracks(), Preset::Default, true);
@@ -433,7 +484,11 @@ fn other_track_changes_keep_cursor_pitch(cx: &mut TestAppContext) {
     set_cursor(cx, &view, 960, 40);
     press(cx, handle, "cmd-down");
     assert_eq!(current_index(cx, &view), 2);
-    assert_eq!(cursor(cx, &view), (960, 40), "Cmd+↓은 음높이를 바꾸지 않는다");
+    assert_eq!(
+        cursor(cx, &view),
+        (960, 40),
+        "Cmd+↓은 음높이를 바꾸지 않는다"
+    );
     click(cx, handle, "track-row-1");
     assert_eq!(current_index(cx, &view), 1);
     assert_eq!(cursor(cx, &view), (960, 40), "트랙 목록 클릭도 그대로");
@@ -449,9 +504,15 @@ fn vim_parens_are_tab_aliases(cx: &mut TestAppContext) {
     assert_eq!(notes(cx, &view, 0), vec![(BAR, 960, 73)], "조옮김(전제)");
     set_cursor(cx, &view, 480, 50);
     press(cx, handle, ")");
-    assert_eq!((current_index(cx, &view), cursor(cx, &view)), (1, (480, C4)));
+    assert_eq!(
+        (current_index(cx, &view), cursor(cx, &view)),
+        (1, (480, C4))
+    );
     press(cx, handle, "(");
-    assert_eq!((current_index(cx, &view), cursor(cx, &view)), (0, (480, 73)));
+    assert_eq!(
+        (current_index(cx, &view), cursor(cx, &view)),
+        (0, (480, 73))
+    );
 }
 
 #[gpui_kit::test]
@@ -467,7 +528,11 @@ fn tab_in_arrangement_moves_pitch_too(cx: &mut TestAppContext) {
     let tick = cursor(cx, &view).0;
     press(cx, handle, "shift-tab");
     assert_eq!(current_index(cx, &view), 0);
-    assert_eq!(cursor(cx, &view), (tick, 73), "배치 뷰에서도 시간 그대로, 음높이 옮김");
+    assert_eq!(
+        cursor(cx, &view),
+        (tick, 73),
+        "배치 뷰에서도 시간 그대로, 음높이 옮김"
+    );
     press(cx, handle, "v");
     assert_eq!(view_of(cx, &view), View::PianoRoll);
     assert_eq!(cursor(cx, &view).1, 73);
@@ -491,10 +556,7 @@ fn tab_to_track_without_clip_stays_in_view_and_step_creates_clip(cx: &mut TestAp
     assert_eq!(cursor(cx, &view), (960, C4));
     // Step 입력을 시작하면 마디 단위 클립이 생긴다(5.10)
     press(cx, handle, "enter");
-    assert_eq!(
-        cx.read(|cx| view.read(cx).mode_state().mode()),
-        Mode::Step
-    );
+    assert_eq!(cx.read(|cx| view.read(cx).mode_state().mode()), Mode::Step);
     press(cx, handle, "a");
     wait(cx, handle);
     press(cx, handle, "escape");
@@ -582,7 +644,11 @@ fn vim_o_and_shift_o_insert_below_and_above(cx: &mut TestAppContext) {
     press(cx, handle, "o");
     assert_eq!(current_index(cx, &view), 2, "아래에 새 트랙");
     assert_eq!(names(cx, &view)[0..2], ["T0", "T1"]);
-    assert_eq!(channels(cx, &view), [1, 2, 4, 3], "비어 있는 가장 낮은 채널");
+    assert_eq!(
+        channels(cx, &view),
+        [1, 2, 4, 3],
+        "비어 있는 가장 낮은 채널"
+    );
     press(cx, handle, "shift-o");
     assert_eq!(current_index(cx, &view), 2, "위에 새 트랙");
     assert_eq!(channels(cx, &view), [1, 2, 5, 4, 3]);

@@ -10,7 +10,12 @@ use keyscore_core::{
 /// 템포 필드가 받는 범위(BPM의 10배). 너무 느리거나 빠른 값은 입력 실수로 본다.
 const TEMPO_TENTHS: std::ops::RangeInclusive<u32> = 100..=9999;
 
-/// 그 포트에서 비어 있는 가장 낮은 채널(SEQ-7). 16채널이 다 찼으면 `None`.
+/// 드럼 채널(SEQ-7: 10번 채널은 드럼 트랙으로 표시한다).
+pub const DRUM_CHANNEL: u8 = 10;
+
+/// 그 포트에서 비어 있는 가장 낮은 채널(SEQ-7). 드럼 자리인 10번은 고르지 않는다. 멜로디 트랙이 10번을 받으면
+/// GM 신디에서 드럼 소리가 나기 때문이다(결정 `2026-12-11-s4-t3-track-management.md` 1절). 10번을 뺀 15채널이
+/// 다 찼으면 `None`.
 #[must_use]
 pub fn lowest_free_channel(project: &Project, port: &OutputPort) -> Option<Channel> {
     let used: BTreeSet<u8> = project
@@ -20,6 +25,7 @@ pub fn lowest_free_channel(project: &Project, port: &OutputPort) -> Option<Chann
         .map(|t| t.channel().get())
         .collect();
     (1..=16)
+        .filter(|c| *c != DRUM_CHANNEL)
         .find(|c| !used.contains(c))
         .and_then(|c| Channel::new(c).ok())
 }
