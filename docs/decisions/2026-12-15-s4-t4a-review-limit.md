@@ -1,7 +1,7 @@
 # 결정 요청: S4-T4a 재리뷰 상한 도달 뒤의 진행
 
 - 날짜: 2026-12-15
-- 상태: 결정 대기
+- 상태: 결정됨(A, YoungTaek, 2026-12-15)
 - 관련 Task: S4-T4a, 관련 문서: `docs/reports/s4-t4a/review-1.md`·`review-2.md`·`review-3.md`, `docs/reports/s4-t4a/report.md`
 
 ## 상황
@@ -16,4 +16,4 @@ S4-T4a 재리뷰가 3회에 닿았다(`plan/01-protocol.md` [8]). 세 회차 모
 
 ## 결정
 
-(사람이 적는다)
+A. 3회차 수정 범위만 보는 좁은 확인 리뷰 1회. 「병합 가능」이면 병합한다.
