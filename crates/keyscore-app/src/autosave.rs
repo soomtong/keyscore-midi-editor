@@ -729,7 +729,13 @@ fn recover(good: Vec<Recoverable>, host: &Entity<ProjectWindow>, cx: &mut App) {
                 );
             }
             let host_open = cx.windows().contains(&host.read(cx).window_handle());
-            if restored && host_open && host.read(cx).document().read(cx).is_pristine() {
+            // 창이 열리는 사이 시트 창에서 저장 같은 흐름이 시작됐으면(대화상자가 떠 있다) 닫지 않는다. 닫으면
+            // 대화상자의 답이 보이지 않는 창의 문서를 쓴다(파일 열기의 `settle_opened`와 같다, maint 리뷰 3 지적 1).
+            if restored
+                && host_open
+                && !host.read(cx).file_flow
+                && host.read(cx).document().read(cx).is_pristine()
+            {
                 crate::files::close_now_sync(&host, cx);
             }
         });
