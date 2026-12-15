@@ -34,6 +34,15 @@ pub fn open_project_window(project: Project, cx: &mut App)
 pub fn open_project_window_with_history_limit(project: Project, limit_bytes: usize, cx: &mut App)
     -> Task<Result<(AnyWindowHandle, Entity<ProjectWindow>), OpenError>>;
 // 문서 생성 오류(`ProjectDocument::with_limit`)는 창을 요청하기 전에 동기로 검사해 `Task::ready(Err)`.
+pub type OpenWindowTask = Task<Result<(AnyWindowHandle, Entity<ProjectWindow>), OpenError>>;
+
+// settings_window.rs(구현 중 추가: 열고 나서 그 창에 할 일이 있는 곳)
+pub fn open_then(cx: &mut App, section: Option<SettingsSection>,
+    then: impl FnOnce(AnyWindowHandle, Entity<SettingsWindow>, &mut App) + 'static);
+
+// files.rs(crate 안): 경로 예약. 파일 열기와 자동 저장 복구가 함께 쓴다.
+pub(crate) fn reserve(path: PathBuf, cx: &mut App) -> Reservation;
+pub(crate) fn is_opening(path: &Path, cx: &App) -> bool;
 
 // files.rs
 pub fn open_path(path: &Path, cx: &mut App)
@@ -42,7 +51,7 @@ pub fn open_path(path: &Path, cx: &mut App)
 
 흐름별 설계
 
-- 같은 파일 두 창 막기: 경로로 여는 중인 요청을 전역 `PendingOpens`(정규화 경로 → 공유 Task)에 둔다. `window_with_path`·`is_open_anywhere`는 열린 창과 여는 중인 요청을 함께 본다. 여는 중인 경로를 다시 열면 같은 Task의 결과(같은 창)를 받는다. 창이 열리거나 실패하면 항목을 지운다.
+- 같은 파일 두 창 막기: 경로로 여는 중인 요청을 전역 `PendingOpens`(정규화 경로 → 끝남 신호 `Shared<oneshot::Receiver<()>>`)에 둔다. `window_with_path`·`is_open_anywhere`는 열린 창과 여는 중인 요청을 함께 본다. 여는 중인 경로를 다시 열면 앞 요청이 끝나기를 기다렸다가 다시 열어 같은 창을 받는다. 창이 열리거나 실패하면 항목을 지운다.
 - 자동 저장 복구(`autosave::recover`): 저장본 잠금(`claim`)은 지금처럼 창 요청 전에 동기로 잡는다. 창이 열린 뒤 할 일(`mark_recovered`, 키 이전, 첫 자동 저장, 포트 매핑 시트)은 Task 완료 뒤로 옮긴다. 창 열기가 실패하면 잡은 잠금을 놓는다(지금은 잠금을 잡은 뒤 실패하면 `continue`로 잠금이 함께 버려진다. 동작을 바꾸지 않도록 이 경로를 시험으로 먼저 고정한다).
 - 시작(`run`): 첫 창 Task가 끝난 뒤 `offer_recovery`를 부른다. 복구 시트가 그 창을 호스트로 찾는 순서를 지킨다.
 - 가져오기: 이미 async 문맥이므로 Task를 기다린다.

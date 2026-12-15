@@ -1,0 +1,85 @@
+# Task 보고: 정비 gpui-kit 1.0(공식 GPUI 0.3)으로 올리기
+
+- PR: 로컬 브랜치 `maint/gpui-kit-1.0`
+- 계획 파일: `docs/reports/maint/gpui-kit-1.0/plan.md`
+- 결정: `docs/decisions/2026-12-15-gpui-official-0.3.md`(결정됨: 이전, BSL-1.0 B, Ely A)
+- 계획 대비 달라진 점:
+  - 설정 창에 `open_then`을 더했다. 설정 창을 열고 그 창에 알리거나 Action을 넘기던 세 곳(보정, 키맵 내보내기·가져오기 전달, 포트 지우기 안내)이 창이 즉시 생긴다고 가정했다. 계획에 없던 회귀라 전체 시험이 드러냈다.
+  - 겹 바깥 포커스 처리기(`focus_document_on_press`)를 고쳤다. gpui-component 1.0의 `Button`이 왼쪽뿐 아니라 모든 마우스 버튼에서 `prevent_default`를 하게 바뀌어, 「막혔고 입력란에 포커스가 있으면 입력란 안을 누른 것」이라는 판정이 오른쪽·가운데 누름에서 틀렸다.
+  - 계획의 시험 4(창 열기 실패 시 잠금 처리)와 5(`run`의 순서)는 쓰지 않았다(아래 「쓰지 않은 시험」).
+  - 계획 파일의 인터페이스 블록을 구현에 맞게 고쳤다.
+
+## 구현 요약
+
+- `Cargo.toml`: `gpui-kit =1.0.0`, `futures 0.3.34`(이미 gpui의 전이 의존, `Shared`·`oneshot`). `cargo tree -p keyscore-app`에 `gpui-pre`·`gpui-fast`가 없다.
+- `deny.toml`·`NOTICE`: 사라진 권고 무시 5건 삭제, `xxhash-rust`만 BSL-1.0 예외, GPUI 0.3.0·gpui-kit 1.0.0 고지, Ely 항목 삭제.
+- `src/lib.rs`: `open_project_window`·`open_project_window_with_history_limit`가 `OpenWindowTask`를 돌려준다. `New`는 `detach`, `run`은 첫 창이 열린 뒤 `offer_recovery`.
+- `src/files.rs`: `open_path`가 `OpenPathTask`. 경로 예약 `PendingOpens`·`reserve`·`Reservation::release`·`is_opening`. 여는 중인 같은 파일 요청은 앞 요청을 기다렸다 다시 열어 같은 창을 받는다. `is_open_anywhere`와 다른 이름으로 저장의 「다른 창이 연 파일」 검사가 여는 중인 경로도 본다. `open_paths`(열기 대화상자·최근 파일)는 요청을 모두 낸 뒤 결과를 모아 원래 창 닫기·실패 시트를 정한다(`settle_opened`).
+- `src/autosave.rs`: `offer_recovery`는 띄울 창이 없으면 창을 연 뒤 묻는다(`ask_recovery`). `recover`는 저장본 잠금과 경로 예약을 창 요청 전에 동기로 잡고, 창이 열린 뒤 복구 표시·키 이전·첫 자동 저장·포트 매핑을 한다.
+- `src/import_export.rs`: SMF 가져오기가 창 열기를 기다린다.
+- `src/settings_window.rs`: 여는 중 다시 부르면 창을 하나 더 열지 않고 마지막 구역을 기억한다. `open_then`.
+- `src/window.rs`·`transport_bar.rs`·`inspector.rs`·`search_bar.rs`: 입력란 감싸개가 누름 위치를 남기고(`mark_field_press`), 겹 바깥 처리기는 왼쪽 누름이거나 같은 위치의 누름일 때만 입력란 포커스를 둔다.
+- 기계적 수정: Element의 `IntoElement` 자동 구현·`paint_layer` 인수, `ScrollEvent`, `Keystroke::parse_with_os`·`unparse(os)`·`KeyContext::new_with_defaults(os)`(`keymap::KEY_TEXT_OS = Mac`), `KeyBinding::load(…, cx)`.
+- 시험: `tests/support/mod.rs`의 `OpenNow::open_now`(요청 → `run_until_parked` → 결과). 238곳을 `.update(|cx| open_…(` → `.open_now(|cx| open_…(`로 기계 치환했다. 단언은 바꾸지 않았다. 새 시험 `tests/maint_gpui_open_window.rs`.
+
+## 테스트 결과
+
+~~~
+cargo test --workspace --no-fail-fast(9db2e2d 직전, 샌드박스 밖): 3093 passed, 25 failed
+  실패 25 = CoreMIDI -304(MIDIClientCreate) 바이너리 + 시간 시험 + 아래 두 회귀(이후 고침)
+  -304 바이너리를 따로 다시 돌림: port_mapping 20/20, review_s2_t5c_r2 15/15, transport_bar 6/6,
+    keyscore-midi review_s1_t2_r2 9/9 통과
+  keyscore-midi(이 Task가 건드리지 않음)는 main worktree에서도 같은 -304로 9개 실패했다(환경)
+  review_s3_t8_r3 pause_just_before_loop_end_can_return_loop_end: main에서도 실패, 3회 중 1회 통과(알려진 시간 시험, HANDOFF)
+고친 회귀 두 바이너리: review_s2_t5c_r4 8/8, review_s2_t6a_r2 13/13
+새 시험 maint_gpui_open_window 5/5. 가드를 끄면 4개가 실패하는 것을 확인했다(실패 시 오류 시험은 가드와 무관)
+
+release 프레임(SP-2 예산, paint_layer 의미 변경 확인)
+  frame_with_10k_notes: 중앙값 1.20 ms, 최대 1.79 ms(S3-T1 1.52 / 1.88)
+  frame_with_64x200_clips: 중앙값 1.68 ms, 최대 2.13 ms(S4-T1 3.57 / 4.09)
+
+criterion(scripts/bench-check.py), 세 번째 실행에서 전부 10% 안
+  arrangement/scene_64x200 +2.4%, scene_labels_5x36 +7.7%, ksq read +4.0%, write +5.7%,
+  pianoroll/scene_10k_notes +2.2%, tempo_map +1.4% / +1.7%
+  앞 두 실행은 부하(load 5–7) 아래 한 항목씩 넘었다(ksq write +12.2%, 그다음 arrangement +14.6%·+10.1%).
+  같은 시간대 main의 scene_labels_5x36도 10.6–10.7 µs(기준 +7%)라 이 Task와 무관한 흔들림으로 본다.
+~~~
+
+| 계획의 테스트 # | 실제 테스트 이름 | 상태 |
+| --- | --- | --- |
+| 1 | `open_path_같은_경로를_첫_요청이_끝나기_전에_다시_열면_창이_하나다` | 통과 |
+| 1 보강 | `open_path_여는_중인_파일을_다른_모양의_경로로_열어도_창이_하나다`(링크, `.` 경로) | 통과 |
+| 1 보강 | `open_path_첫_요청이_실패하면_기다린_요청도_제_오류를_낸다` | 통과 |
+| 2·3 | `recover_같은_파일의_저장본_둘이면_경로는_한_창에만_붙는다`(예약이 복구 항목끼리, 복구 뒤 파일 열기와 맞물리는지) | 통과 |
+| (추가) | `settings_open_창이_열리기_전에_다시_부르면_창이_하나이고_마지막_구역이다` | 통과 |
+| 6 | 기존 `keymap_*`·`settings_keymap` | 통과 |
+| 7 | release 프레임 두 시험 + criterion | 통과(위) |
+
+쓰지 않은 시험과 이유:
+
+- 4(창 열기 실패 시 잠금): 시험 플랫폼에서 창 열기를 실패시킬 방법이 없다. 코드상 실패하면 `claim`(파일 잠금)과 예약이 drop돼 풀린다. 이전 코드의 `continue`와 같다.
+- 5(`run`의 순서): `run`은 실제 플랫폼 진입점이라 시험에서 부를 수 없다. 기존 시험의 `launch_with_recovery`처럼 「창을 연 뒤 `offer_recovery`」 순서는 `run`의 `spawn` 안에 그대로 있다.
+- 「요청을 놓으면 창이 열리지 않는다」를 시험으로 썼다가 지웠다. GPUI 문서는 「pending task를 놓으면 요청이 취소된다」고 하지만 시험 플랫폼에서는 창이 열렸다. 앱은 이 성질에 기대지 않는다(모든 요청을 `detach`하거나 기다린다).
+
+## 자동 게이트
+
+- [x] fmt
+- [x] clippy -D warnings(워크스페이스, 경고 0)
+- [x] test(위: 실패는 모두 CoreMIDI -304와 알려진 시간 시험이고, 따로 돌리면 통과하거나 main에서도 실패)
+- [x] deny: advisories ok, bans ok, licenses ok, sources ok
+- [x] 단계별 추가 게이트: `scripts/check-deps.sh` ok, criterion 10%(세 번째 실행 통과, 위), release 프레임 예산
+
+## 알려진 한계
+
+- SP-1(키 타임스탬프)은 공식 GPUI 0.3으로 다시 확인하지 않았다. 앱 코드가 아직 쓰지 않으며 S5 착수 전에 확인한다.
+- 창 열기가 비동기라 「New」나 파일 열기 직후 같은 틱에는 창이 없다. 그 사이의 사용자 입력은 다음 틱에 처리된다.
+- `PendingOpens`의 같은 파일 판정은 `same_file`(정규 경로 또는 inode)이다. 여는 중인 파일을 그 사이 바깥에서 옮기면 기존 `window_with_path`의 「옮긴 파일」 판정(문서가 기억한 정체)은 아직 문서가 없어 쓸 수 없다.
+- REQ 본문(1, 8.4, 9.1, 9.4, 12절, 참고 문헌)은 결정 문서의 제안표대로 사람이 고친다.
+
+## 리뷰어에게
+
+- 동작 의미가 바뀐 곳은 창 열기의 비동기화뿐이다. `files::open_path`의 예약·대기·재시도, `autosave::recover`의 잠금·예약·창이 열린 뒤 처리 순서, `open_paths`의 원래 창 닫기 조건(요청이 끝날 때 원래 창이 아직 열려 있는지 확인을 더했다)을 깨뜨려 보기 바란다.
+- `Reservation`은 `release`를 부르지 않고 drop되면 등록부에 항목이 남지만 끝남 신호가 이미 끝나 `find`가 건너뛰고, 다음 `reserve`가 치운다.
+- `focus_document_on_press`의 새 판정(왼쪽 누름이거나 감싸개가 같은 위치를 남김)은 입력란 가운데 누름의 동작을 바꾼다. 0.7에서는 가운데 누름이 입력란 포커스를 풀었을 것이고, 지금은 입력란에 남는다. 기존 시험은 이 경우를 다루지 않는다.
+- 시험 238곳 치환은 기계적이다. `open_now`는 `run_until_parked` 뒤 결과를 꺼내므로, 이전에 창을 연 직후 같은 틱에서 보던 상태를 한 번 더 돈 뒤 본다. 기존 단언이 모두 통과했다.
+- MIDI 시험을 돌릴 때는 `-304`가 나면 그 바이너리를 따로 다시 돌린다(HANDOFF 148줄).
