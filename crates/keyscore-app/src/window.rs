@@ -503,6 +503,8 @@ impl ProjectWindow {
             if self.in_arrangement() {
                 let cell = self.arrangement_cell(cx);
                 self.arrangement.ensure_visible(cell);
+                // 세로로 스크롤했으면 끄는 중인 러버밴드도 다시 계산한다(S4-T4a 리뷰 3 지적 2)
+                self.arrangement_view_changed(cx);
             }
             cx.notify();
         }
