@@ -271,6 +271,9 @@ pub(crate) struct Inner {
     visual_pinned: bool,
     /// 진행 중인 마우스 조작(S4-T4a). 누름 하나에 하나다.
     pub(crate) gesture: Option<mouse::Gesture>,
+    /// 조작을 시작할 때의 문서 `revision`. 문서가 바뀐 뒤에는 러버밴드를 다시 계산하지 않는다: 문서 관찰자가 조작을
+    /// 취소하기 전에 키 처리기 안의 커서 이동이 다시 계산하면 바뀐 문서에 맞춘 선택을 덮는다(S4-T4a 리뷰 3 지적 1).
+    pub(crate) gesture_revision: Option<u64>,
     /// 「마지막 선택」: 클릭·`Cmd+클릭`으로 마지막에 선택에 넣은 클립(`Shift+클릭`의 기준, 결정
     /// `2026-12-15-s4-t4-clip-mouse.md` 3절 4).
     pub(crate) last_clicked: Option<keyscore_core::arrange::ClipRef>,
@@ -426,6 +429,7 @@ impl ArrangementState {
                 visual: None,
                 visual_pinned: false,
                 gesture: None,
+                gesture_revision: None,
                 last_clicked: None,
             })),
         }

@@ -39,6 +39,12 @@ impl ProjectWindow {
         self.arrangement.inner().borrow_mut().gesture = gesture;
     }
 
+    /// 새 조작이 시작되는 문서 판을 기억한다(누름마다).
+    fn mark_gesture_revision(&self, cx: &Context<Self>) {
+        let revision = self.document.read(cx).revision();
+        self.arrangement.inner().borrow_mut().gesture_revision = Some(revision);
+    }
+
     /// 진행 중 마우스 조작을 취소한다. `restore`면 러버밴드가 누르기 전 선택으로 돌아간다(`Esc`). 문서가 바뀌어
     /// 취소할 때는 바뀐 문서에 맞춘 선택을 그대로 둔다. 취소했으면 참.
     pub(crate) fn cancel_arrangement_gesture(
@@ -78,6 +84,7 @@ impl ProjectWindow {
     ) {
         // 새 누름은 남은 조작을 버린다(뗌을 놓친 경우)
         self.set_clip_gesture(None);
+        self.mark_gesture_revision(cx);
         let vp = self.arrangement.viewport();
         let inside = (0.0..vp.width).contains(&press.x) && (0.0..vp.height).contains(&press.y);
         if !inside {
@@ -289,6 +296,13 @@ impl ProjectWindow {
         before: ClipSelection,
         cx: &mut Context<Self>,
     ) {
+        // 문서가 바뀌었으면 다시 계산하지 않고 취소한다(선택은 바뀐 문서에 맞춘 그대로, 결정 3절 5). 문서 관찰자보다
+        // 키 처리기 안의 커서 이동이 먼저 여기 올 수 있다(리뷰 3 지적 1).
+        let revision = self.document.read(cx).revision();
+        if self.arrangement.inner().borrow().gesture_revision != Some(revision) {
+            self.cancel_arrangement_gesture(false, cx);
+            return;
+        }
         let vp = self.arrangement.viewport();
         // 그리기 전(크기 0)에는 지금 점의 내용 위치를 알 수 없다
         if vp.width <= 0.0 || vp.height <= 0.0 || vp.row_height <= 0.0 {
