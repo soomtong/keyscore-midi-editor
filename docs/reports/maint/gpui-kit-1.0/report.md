@@ -96,3 +96,12 @@ criterion(scripts/bench-check.py), 세 번째 실행에서 전부 10% 안
 지적 1·2는 같은 `Pending` 항목을 고치므로 한 커밋으로 냈다(「지적마다 커밋 하나」의 예외). 시험 3의 단언 가운데 「복구한 저장본을 이 실행이 잠근다」는 첫 자동 저장이 내용 파일을 rename으로 바꿔 성립하지 않으므로 넣지 않고, 복구 대상에서 빠졌는지로 본다.
 
 재리뷰 전 게이트: fmt, 워크스페이스 clippy 경고 0, `cargo deny check` ok, `maint_gpui_open_window` 7/7, `review_maint_gpui_r1` 4/4, 파일·복구 관련 바이너리(아래) 통과.
+
+## 리뷰 2 답변(판정 「수정 후 재리뷰」)
+
+| # | 처리 | 커밋 |
+| --- | --- | --- |
+| 1 | 수정. 복구가 경로를 예약할 때 잡은 원래 파일 정체를 `ProjectDocument::mark_recovered`에 넘긴다(`files::reserve_with_id`를 복구도 쓴다). 리뷰 시험 `review_recover_여는_중_옮긴_원래_파일을_새_이름으로_열면_복구_창을_받는다` 통과 | `bae1949` |
+| 2 | 받아들임. `OpenPathTask`·`OpenWindowTask` 주석을 「놓아도 취소가 보장되지 않는다, 호출자는 늘 `detach`하거나 기다린다」로 고쳤다. 알려진 한계에도 같은 내용이 있다(「쓰지 않은 시험」 셋째 항목) | `58e23a8` |
+
+재리뷰 전 게이트: fmt, 워크스페이스 clippy 경고 0, `cargo deny check` ok, `review_maint_gpui_r2` 4/4, `review_maint_gpui_r1` 4/4, `maint_gpui_open_window` 7/7, `autosave` 26/26, `t7e_autosave` 8/8, `files` 30/30.
