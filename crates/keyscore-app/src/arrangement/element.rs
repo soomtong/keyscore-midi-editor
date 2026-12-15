@@ -9,7 +9,7 @@ use std::rc::Rc;
 use gpui_kit::{
     App, BorderStyle, Bounds, ContentMask, DispatchPhase, Element, ElementId, GlobalElementId,
     Hitbox, HitboxBehavior, Hsla, InspectorElementId, IntoElement, LayoutId, Modifiers,
-    MouseButton, MouseDownEvent, MouseUpEvent, PinchEvent, Pixels, ScrollDelta, ScrollWheelEvent,
+    MouseButton, MouseDownEvent, MouseUpEvent, PinchEvent, Pixels, ScrollDelta, ScrollEvent,
     SharedString, Style, TextAlign, TextRun, Window, fill, point, px, quad, relative, size,
 };
 use keyscore_core::{Tick, TrackId};
@@ -158,14 +158,6 @@ impl ArrangementElement {
     }
 }
 
-impl IntoElement for ArrangementElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
 impl Element for ArrangementElement {
     type RequestLayoutState = ();
     type PrepaintState = Hitbox;
@@ -250,7 +242,7 @@ impl Element for ArrangementElement {
             let inner = state.inner().borrow();
             let scene = &inner.scene;
             window.with_content_mask(Some(ContentMask { bounds }), |window| {
-                window.paint_layer(bounds, |window| self.paint_scene(scene, bounds, window, cx))
+                window.paint_layer(|window| self.paint_scene(scene, bounds, window, cx))
             })
         };
         state.inner().borrow_mut().painted = painted;
@@ -488,7 +480,7 @@ impl ArrangementElement {
             window.refresh();
         });
         // `is_hovered`는 마지막 입력이 키보드면 거짓이므로 휠은 `should_handle_scroll`로 본다(S3-T1 리뷰 1 지적 2).
-        window.on_mouse_event(move |event: &ScrollWheelEvent, phase, window, cx| {
+        window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
             if phase != DispatchPhase::Bubble || !wheel_hit.should_handle_scroll(window) {
                 return;
             }

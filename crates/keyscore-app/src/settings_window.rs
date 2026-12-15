@@ -131,7 +131,7 @@ pub fn open(cx: &mut App, section: Option<SettingsSection>) {
         });
         return;
     }
-    let opened = gpui_kit::open_window(window_options(), cx, |window, cx| {
+    let opened = gpui_kit::open_window(window_options(), cx, move |window, cx| {
         cx.new(|cx| {
             let mut this = SettingsWindow::new(window, cx);
             this.set_section(section.unwrap_or(SettingsSection::Keymap), window, cx);
@@ -504,7 +504,7 @@ impl SettingsWindow {
             self.cancel_capture(cx);
             return true;
         }
-        let stroke = canonical_keys(&k.unparse());
+        let stroke = canonical_keys(&k.unparse(crate::keymap::KEY_TEXT_OS));
         let settle = cx.spawn_in(window, async move |this, cx| {
             cx.background_executor().timer(CAPTURE_SETTLE).await;
             let _ = this.update_in(cx, Self::finish_capture);

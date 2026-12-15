@@ -24,7 +24,8 @@ use std::rc::Rc;
 use std::time::{Duration, SystemTime};
 
 use gpui_kit::{
-    App, Global, KeyBinding, KeyBindingContextPredicate, Keystroke, NoAction, Task, Window,
+    App, Global, KeyBinding, KeyBindingContextPredicate, Keystroke, NoAction, OperatingSystem,
+    Task, Window,
 };
 use serde::{Deserialize, Serialize};
 
@@ -133,12 +134,19 @@ pub fn load_layers(preset: Preset, user_text: Option<&str>) -> (LayerSet, Vec<Ke
     )
 }
 
+/// 키 문자열의 수식키 표기 기준. 앱은 macOS 전용이라(REQ 2절) 실행 환경과 무관하게 고정해, 키맵 JSON과
+/// 화면 표기가 테스트에서도 같게 나오게 한다. GPUI의 macOS 메뉴 코드도 같은 값을 쓴다.
+pub(crate) const KEY_TEXT_OS: OperatingSystem = OperatingSystem::Mac;
+
 /// 키 시퀀스를 GPUI 키 입력 단위로 정규화한다(수식키 별칭 `super`·`win`, 대소문자, 순서를 맞춘다).
 /// 읽을 수 없는 토큰은 그대로 둔다(그 오류는 `build`가 위치와 함께 낸다).
 #[must_use]
 pub fn canonical_keys(keys: &str) -> String {
     keys.split_whitespace()
-        .map(|stroke| Keystroke::parse(stroke).map_or_else(|_| stroke.to_string(), |k| k.unparse()))
+        .map(|stroke| {
+            Keystroke::parse_with_os(stroke, KEY_TEXT_OS)
+                .map_or_else(|_| stroke.to_string(), |k| k.unparse(KEY_TEXT_OS))
+        })
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -147,13 +155,15 @@ pub fn canonical_keys(keys: &str) -> String {
 #[must_use]
 pub fn swap_alt_cmd(keys: &str) -> String {
     keys.split_whitespace()
-        .map(|stroke| match Keystroke::parse(stroke) {
-            Ok(mut k) => {
-                std::mem::swap(&mut k.modifiers.alt, &mut k.modifiers.platform);
-                k.unparse()
-            }
-            Err(_) => stroke.to_string(),
-        })
+        .map(
+            |stroke| match Keystroke::parse_with_os(stroke, KEY_TEXT_OS) {
+                Ok(mut k) => {
+                    std::mem::swap(&mut k.modifiers.alt, &mut k.modifiers.platform);
+                    k.unparse(KEY_TEXT_OS)
+                }
+                Err(_) => stroke.to_string(),
+            },
+        )
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -232,14 +242,7 @@ pub fn build(
             )));
             continue;
         }
-        match KeyBinding::load(
-            &keys,
-            action,
-            predicate,
-            false,
-            None,
-            cx.keyboard_mapper().as_ref(),
-        ) {
+        match KeyBinding::load(&keys, action, predicate, false, None, cx) {
             Ok(binding) => out.push(binding),
             Err(e) => errors.push(error(format!("키 '{keys}'가 잘못됐다: {e}"))),
         }
@@ -256,7 +259,7 @@ pub(crate) const FLUSH_KEY: &str = "f20";
 /// 프로젝트 창 엔티티를 빌리지 않은 자리(`window.defer`)에서만 부른다. 디스패치가 그 창의 처리기와 대기 입력
 /// 관찰자(`observe_pending_input`, S3-T3c)를 동기로 부르므로, 빌린 채 부르면 재진입한다(리뷰 4 제안 3).
 pub(crate) fn flush_pending_keystrokes(window: &mut Window, cx: &mut App) {
-    if let Ok(flush) = Keystroke::parse(FLUSH_KEY) {
+    if let Ok(flush) = Keystroke::parse_with_os(FLUSH_KEY, KEY_TEXT_OS) {
         window.dispatch_keystroke(flush, cx);
     }
 }
@@ -264,7 +267,7 @@ pub(crate) fn flush_pending_keystrokes(window: &mut Window, cx: &mut App) {
 /// 키 시퀀스가 예약 키를 쓰는가. 토큰은 GPUI가 읽는 대로(이름 키는 소문자로) 비교한다(`F20`도 잡는다, 리뷰 2 지적 5).
 fn uses_reserved_key(keys: &str) -> bool {
     keys.split_whitespace()
-        .any(|k| Keystroke::parse(k).is_ok_and(|ks| ks.key == FLUSH_KEY))
+        .any(|k| Keystroke::parse_with_os(k, KEY_TEXT_OS).is_ok_and(|ks| ks.key == FLUSH_KEY))
 }
 
 /// 창의 루트 뷰가 프로젝트 창인가.

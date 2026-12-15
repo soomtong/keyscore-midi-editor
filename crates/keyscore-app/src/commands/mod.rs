@@ -7,7 +7,7 @@ pub mod ex;
 mod table;
 
 use gpui_kit::component::kbd::Kbd;
-use gpui_kit::{Action, App, KeyContext, Keystroke, Menu, MenuItem, SharedString};
+use gpui_kit::{Action, App, KeyContext, Keystroke, Menu, MenuItem, OperatingSystem, SharedString};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -594,11 +594,11 @@ pub fn native_key_equivalent(action: &dyn Action, cx: &App) -> Option<Keystroke>
     let keymap = cx.key_bindings();
     let keymap = keymap.borrow();
     let default_context = {
-        let mut workspace = KeyContext::new_with_defaults();
+        let mut workspace = KeyContext::new_with_defaults(OperatingSystem::Mac);
         workspace.add("Workspace");
-        let mut pane = KeyContext::new_with_defaults();
+        let mut pane = KeyContext::new_with_defaults(OperatingSystem::Mac);
         pane.add("Pane");
-        let mut editor = KeyContext::new_with_defaults();
+        let mut editor = KeyContext::new_with_defaults(OperatingSystem::Mac);
         editor.add("Editor");
         pane.extend(&editor);
         workspace.extend(&pane);

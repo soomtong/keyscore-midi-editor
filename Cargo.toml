@@ -46,7 +46,7 @@ proptest = "1"
 # 그래프(plotters)·병렬(rayon)을 빼서 의존 트리를 줄인다. 수치 비교만 쓴다.
 criterion = { version = "0.7", default-features = false, features = ["cargo_bench_support"] }
 # 앱 UI(S2-T1). GPUI는 gpui-kit이 고정한 gpui-pre 스냅샷을 따른다(REQ 9.1, SP-1). gpui를 따로 적지 않는다.
-gpui-kit = "=0.7.1"
+gpui-kit = "=1.0.0"
 # 시스템 클립보드에 SMF 바이트와 텍스트를 함께 쓴다(S3-T3a, KM-15). GPUI 클립보드는 문자열·이미지만 쓴다.
 # gpui-kit이 이미 같은 판을 쓰므로 의존 트리에 새 crate가 들지 않는다.
 objc2 = { version = "0.6.5", default-features = false, features = ["std"] }

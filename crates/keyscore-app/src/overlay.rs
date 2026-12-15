@@ -48,7 +48,7 @@ impl Line {
             .iter()
             .map(|seq| {
                 seq.iter()
-                    .map(Keystroke::unparse)
+                    .map(|k| k.unparse(crate::keymap::KEY_TEXT_OS))
                     .collect::<Vec<_>>()
                     .join(" ")
             })
