@@ -280,6 +280,9 @@ fn export_from_project_window_opens_settings_and_prompts(cx: &mut TestAppContext
         window.dispatch_action(Box::new(km::Export), cx);
     })
     .unwrap();
+    // GPUI 0.3은 설정 창을 다음 틱에 연다. 창이 열리고 넘긴 Action이 대화상자를 띄울 때까지 돌린다(정비
+    // gpui-kit 1.0, 단언은 그대로).
+    cx.run_until_parked();
     let out = dir.join("out.json");
     cx.simulate_new_path_selection(|_| Some(out.clone()));
     cx.run_until_parked();

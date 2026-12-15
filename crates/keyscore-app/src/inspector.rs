@@ -503,6 +503,7 @@ impl ProjectWindow {
         let field = |this: &Self, id: &'static str, f: Field, cx: &mut Context<Self>| {
             div()
                 .flex_1()
+                .on_any_mouse_down(Self::mark_field_press(cx))
                 .capture_key_down(cx.listener(move |this, e: &KeyDownEvent, window, cx| {
                     this.field_key_down(f, e, window, cx);
                 }))

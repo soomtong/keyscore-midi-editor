@@ -109,6 +109,9 @@ pub struct ProjectWindow {
     handle: gpui_kit::AnyWindowHandle,
     /// 저장·닫기 흐름이 돌고 있다(시트가 떠 있을 수 있다). 그동안 새 흐름을 시작하지 않는다(S2-T7a).
     pub(crate) file_flow: bool,
+    /// 입력란 감싸개가 받은 마지막 누름의 위치([`Self::mark_field_press`]). 겹 바깥 처리기가 같은 위치의 누름이면
+    /// 입력란 안을 누른 것으로 본다.
+    field_press: Option<gpui_kit::Point<gpui_kit::Pixels>>,
     /// 자동 저장본 상태(S2-T7b).
     pub(crate) autosave: crate::autosave::WindowAutosave,
     /// 피아노롤 커서·뷰포트·선택(S3-T1).
@@ -218,6 +221,7 @@ impl ProjectWindow {
             _pending_input: pending_input,
             handle: window.window_handle(),
             file_flow: false,
+            field_press: None,
             autosave: crate::autosave::WindowAutosave::new(),
             pianoroll: crate::pianoroll::PianoRollState::new(),
             arrangement: crate::arrangement::ArrangementState::new(),
@@ -1088,20 +1092,34 @@ impl ProjectWindow {
             .on_click(cx.listener(|this, _, window, cx| this.open_mode_menu(window, cx)))
     }
 
+    /// 입력란 감싸개의 누름 처리기. 겹 바깥 처리기보다 먼저(안쪽에서) 불려 누름 위치를 남긴다.
+    pub(crate) fn mark_field_press(
+        cx: &mut Context<Self>,
+    ) -> impl Fn(&gpui_kit::MouseDownEvent, &mut Window, &mut App) + 'static {
+        cx.listener(|this, event: &gpui_kit::MouseDownEvent, _, _| {
+            this.field_press = Some(event.position);
+        })
+    }
+
     /// 겹 바깥 자리(트랜스포트 바·패널·상태줄)를 누르면(어느 버튼이든) 문서로 포커스를 옮기는 처리기. 겹이
     /// 창 전체를 감쌀 때 GPUI 포커스 요소(`track_focus`, 모든 버튼)가 하던 일이다(S2-T5c 리뷰 1 지적 1, 리뷰 2
     /// 지적 1·2).
     /// - 아무도 누름을 받지 않았으면(빈 자리) 문서로 옮긴다.
-    /// - 안쪽이 받았고 포커스가 텍스트 입력란에 있으면 그대로 둔다. 입력란을 누른 것이다. 버튼의 왼쪽 누름도
-    ///   여기에 든다(gpui-component 버튼은 포커스를 받지 않고 `prevent_default`만 한다). 그 뒤는 버튼의 클릭
-    ///   처리기가 문서로 돌린다.
+    /// - 안쪽이 받았고 포커스가 텍스트 입력란에 있으면, 왼쪽 누름이거나 입력란 안의 누름이면 그대로 둔다.
+    ///   버튼의 왼쪽 누름은 그 뒤 버튼의 클릭 처리기가 문서로 돌린다(gpui-component 버튼은 포커스를 받지 않고
+    ///   `prevent_default`만 한다). gpui-component 1.0부터 버튼이 오른쪽·가운데 누름에도 `prevent_default`를
+    ///   하므로, 그 누름은 입력란 감싸개의 표시([`Self::mark_field_press`])로 입력란 안인지 가린다.
     /// - 안쪽이 받았는데 포커스가 입력란이 아니면 문서로 되돌린다. 오른쪽 누름에서는 버튼·토글이 포커스를
     ///   가져가고, 겹 바깥 버튼에 포커스가 남으면 모드 키가 모두 끊긴다(리뷰 3 지적 1).
     fn focus_document_on_press(
         cx: &mut Context<Self>,
     ) -> impl Fn(&gpui_kit::MouseDownEvent, &mut Window, &mut App) + 'static {
-        cx.listener(|this, _, window, cx| {
-            if window.default_prevented() && Self::text_input_focused(window) {
+        cx.listener(|this, event: &gpui_kit::MouseDownEvent, window, cx| {
+            let in_field = this.field_press.take() == Some(event.position);
+            if window.default_prevented()
+                && Self::text_input_focused(window)
+                && (event.button == gpui_kit::MouseButton::Left || in_field)
+            {
                 return;
             }
             this.focus_document(window, cx);

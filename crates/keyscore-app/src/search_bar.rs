@@ -343,6 +343,7 @@ impl ProjectWindow {
                 .child(
                     div()
                         .flex_1()
+                        .on_any_mouse_down(Self::mark_field_press(cx))
                         .child(Input::new(&bar.input).id("search-input")),
                 )
                 .child(
