@@ -105,8 +105,9 @@ pub(crate) fn check_writable(path: &Path) -> Result<(), FileError> {
     }
 }
 
-/// 파일 열기 요청. 창은 작업이 끝날 때 생긴다(GPUI 0.3). 놓으면 요청이 취소되므로 결과가 필요 없으면
-/// `detach`한다.
+/// 파일 열기 요청. 창은 작업이 끝날 때 생긴다(GPUI 0.3). 놓으면(drop) GPUI 문서는 요청이 취소된다고 하지만
+/// 시험 플랫폼에서는 창이 열렸다. 놓은 뒤 창이 열리면 경로가 붙지 않은 채 남으므로, 호출자는 늘 `detach`하거나
+/// 기다린다(maint 리뷰 2 지적 2).
 pub type OpenPathTask = Task<Result<(AnyWindowHandle, Entity<ProjectWindow>), FileError>>;
 
 /// 파일을 새 창으로 연다. 이미 열린 파일이면 그 창을 앞으로 가져온다. 최근 파일에 넣는다.

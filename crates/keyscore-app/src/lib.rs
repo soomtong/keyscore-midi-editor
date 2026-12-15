@@ -211,8 +211,8 @@ pub fn fail_next_window_opens(cx: &mut App, count: usize) {
     cx.default_global::<FailWindowOpens>().0 = count;
 }
 
-/// 창 열기 요청. GPUI 0.3은 창을 다음 틱에 연다(`App::open_window`가 `Task`를 돌려준다). 놓으면(drop) 요청이
-/// 취소되므로, 결과가 필요 없으면 `detach`한다.
+/// 창 열기 요청. GPUI 0.3은 창을 다음 틱에 연다(`App::open_window`가 `Task`를 돌려준다). 놓아도(drop) 취소가
+/// 보장되지 않으므로(시험 플랫폼에서는 창이 열렸다) 결과가 필요 없으면 `detach`한다.
 pub type OpenWindowTask = Task<Result<(AnyWindowHandle, Entity<ProjectWindow>), OpenError>>;
 
 /// 프로젝트 하나로 새 창을 연다. 창은 돌려준 작업이 끝날 때 생긴다.
