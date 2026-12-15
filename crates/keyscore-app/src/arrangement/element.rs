@@ -9,8 +9,8 @@ use std::rc::Rc;
 use gpui_kit::{
     App, BorderStyle, Bounds, ContentMask, DispatchPhase, Element, ElementId, GlobalElementId,
     Hitbox, HitboxBehavior, Hsla, InspectorElementId, LayoutId, Modifiers, MouseButton,
-    MouseDownEvent, MouseUpEvent, PinchEvent, Pixels, ScrollDelta, ScrollEvent, SharedString,
-    Style, TextAlign, TextRun, Window, fill, point, px, quad, relative, size,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, PinchEvent, Pixels, ScrollDelta, ScrollEvent,
+    SharedString, Style, TextAlign, TextRun, Window, fill, point, px, quad, relative, size,
 };
 use keyscore_core::{Tick, TrackId};
 
@@ -63,6 +63,8 @@ pub struct Press {
 
 /// 누름 콜백.
 pub type PressHandler = Rc<dyn Fn(&Press, &mut Window, &mut App)>;
+/// 누른 채 움직임·뗌 콜백: 뷰 기준 좌표와 수식키.
+pub type PointerHandler = Rc<dyn Fn((f32, f32), Modifiers, &mut Window, &mut App)>;
 /// 휠·핀치로 뷰포트(스크롤·배율)가 바뀐 뒤의 콜백.
 pub type ViewChangeHandler = Rc<dyn Fn(&mut Window, &mut App)>;
 /// 우클릭 콜백: 눌린 칸과 창 좌표(메뉴를 띄울 자리).
@@ -82,6 +84,8 @@ pub struct ArrangementElement {
     pub(crate) animating: bool,
     pub(crate) palette: Palette,
     pub(crate) on_press: Option<PressHandler>,
+    pub(crate) on_drag: Option<PointerHandler>,
+    pub(crate) on_release: Option<PointerHandler>,
     pub(crate) on_view_change: Option<ViewChangeHandler>,
     pub(crate) on_right_click: Option<RightClickHandler>,
 }
@@ -107,6 +111,8 @@ impl ArrangementElement {
             animating: false,
             palette,
             on_press: None,
+            on_drag: None,
+            on_release: None,
             on_view_change: None,
             on_right_click: None,
         }
@@ -130,6 +136,26 @@ impl ArrangementElement {
     #[must_use]
     pub fn on_press(mut self, handler: impl Fn(&Press, &mut Window, &mut App) + 'static) -> Self {
         self.on_press = Some(Rc::new(handler));
+        self
+    }
+
+    /// 왼쪽 단추를 누른 채 움직임(배치 뷰 밖까지 따른다, S4-T4a).
+    #[must_use]
+    pub fn on_drag(
+        mut self,
+        handler: impl Fn((f32, f32), Modifiers, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_drag = Some(Rc::new(handler));
+        self
+    }
+
+    /// 왼쪽 단추 뗌(배치 뷰 밖에서 떼도 온다).
+    #[must_use]
+    pub fn on_release(
+        mut self,
+        handler: impl Fn((f32, f32), Modifiers, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.on_release = Some(Rc::new(handler));
         self
     }
 
@@ -224,6 +250,8 @@ impl Element for ArrangementElement {
             },
             scene,
         );
+        // 러버밴드는 장면 입력이 아니라 진행 중 조작에서 온다(S4-T4a)
+        scene.band = inner.gesture.as_ref().and_then(|g| g.band_rect(&viewport));
         window.insert_hitbox(bounds, HitboxBehavior::Normal)
     }
 
@@ -335,6 +363,16 @@ impl ArrangementElement {
                 BorderStyle::Solid,
             ));
         }
+        if let Some(band) = scene.band {
+            window.paint_quad(quad(
+                Self::rect(origin, band),
+                px(0.),
+                palette.selected.opacity(0.15),
+                px(1.),
+                palette.selected,
+                BorderStyle::Solid,
+            ));
+        }
         if let Some(x) = scene.playhead {
             let r = Rect {
                 x,
@@ -423,6 +461,34 @@ impl ArrangementElement {
                     click_count: event.click_count,
                 };
                 on_press(&press, window, cx);
+            });
+        }
+        if let Some(on_drag) = self.on_drag.clone() {
+            window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
+                if phase != DispatchPhase::Bubble || !event.dragging() {
+                    return;
+                }
+                let local = event.position - origin;
+                on_drag(
+                    (f32::from(local.x), f32::from(local.y)),
+                    event.modifiers,
+                    window,
+                    cx,
+                );
+            });
+        }
+        if let Some(on_release) = self.on_release.clone() {
+            window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
+                if phase != DispatchPhase::Bubble || event.button != MouseButton::Left {
+                    return;
+                }
+                let local = event.position - origin;
+                on_release(
+                    (f32::from(local.x), f32::from(local.y)),
+                    event.modifiers,
+                    window,
+                    cx,
+                );
             });
         }
         // 우클릭은 뗄 때 연다(피아노롤과 같은 이유: 누를 때 열면 겹 바깥 누름 처리기가 포커스를 돌려 메뉴가

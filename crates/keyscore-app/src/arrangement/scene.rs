@@ -60,6 +60,8 @@ pub struct Scene {
     pub ghost: Option<Ghost>,
     /// 재생 헤드의 x. 뷰포트 밖이면 `None`.
     pub playhead: Option<f32>,
+    /// 러버밴드 직사각형(S4-T4a). 장면 입력이 아니라 진행 중 마우스 조작에서 오므로 `build` 뒤 `Element`가 채운다.
+    pub band: Option<Rect>,
 }
 
 /// 장면 입력.

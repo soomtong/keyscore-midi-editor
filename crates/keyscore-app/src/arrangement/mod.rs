@@ -7,6 +7,7 @@
 //! 분기 A).
 
 pub mod element;
+pub mod mouse;
 pub mod scene;
 pub mod vim;
 
@@ -124,6 +125,18 @@ impl ClipSelection {
 
     pub fn insert(&mut self, track: TrackId, clip: ClipId) {
         self.clips.entry(track).or_default().insert(clip);
+    }
+
+    /// 클립 하나를 뺀다. 있었으면 참.
+    pub fn remove(&mut self, track: TrackId, clip: ClipId) -> bool {
+        let Some(ids) = self.clips.get_mut(&track) else {
+            return false;
+        };
+        let removed = ids.remove(&clip);
+        if ids.is_empty() {
+            self.clips.remove(&track);
+        }
+        removed
     }
 
     /// 트랙 `rows`(번호 범위) × 틱 `[lo, hi)`와 겹치는 클립 전부. `lo == hi`면 그 틱을 품은 클립
@@ -256,6 +269,14 @@ pub(crate) struct Inner {
     /// 비주얼 중 텍스트 객체(`a c`·`i b`)가 고른 선택. 커서가 움직이기 전까지 문서 변경이 이 선택을 기준 칸 ↔
     /// 커서 칸 범위로 덮지 않는다(S4-T2d 리뷰 2 지적 1).
     visual_pinned: bool,
+    /// 진행 중인 마우스 조작(S4-T4a). 누름 하나에 하나다.
+    pub(crate) gesture: Option<mouse::Gesture>,
+    /// 조작을 시작할 때의 문서 `revision`. 문서가 바뀐 뒤에는 러버밴드를 다시 계산하지 않는다: 문서 관찰자가 조작을
+    /// 취소하기 전에 키 처리기 안의 커서 이동이 다시 계산하면 바뀐 문서에 맞춘 선택을 덮는다(S4-T4a 리뷰 3 지적 1).
+    pub(crate) gesture_revision: Option<u64>,
+    /// 「마지막 선택」: 클릭·`Cmd+클릭`으로 마지막에 선택에 넣은 클립(`Shift+클릭`의 기준, 결정
+    /// `2026-12-15-s4-t4-clip-mouse.md` 3절 4).
+    pub(crate) last_clicked: Option<keyscore_core::arrange::ClipRef>,
 }
 
 /// 배치 뷰의 칸: (트랙, 틱).
@@ -407,6 +428,9 @@ impl ArrangementState {
                 extend: None,
                 visual: None,
                 visual_pinned: false,
+                gesture: None,
+                gesture_revision: None,
+                last_clicked: None,
             })),
         }
     }
@@ -535,6 +559,24 @@ impl ArrangementState {
         inner.first_tick = (inner.first_tick + f64::from(dx) / inner.px_per_tick).max(0.0);
         inner.first_row += dy / inner.row_height;
         inner.clamp_rows();
+    }
+
+    /// 스크롤 자리(왼쪽 끝 틱, 위쪽 끝 행). 마우스 누름이 뷰포트를 움직이지 않게 되돌릴 때 쓴다(S4-T4a 리뷰 2 지적 1).
+    pub(crate) fn scroll_position(&self) -> (f64, f32) {
+        let inner = self.inner.borrow();
+        (inner.first_tick, inner.first_row)
+    }
+
+    pub(crate) fn set_scroll_position(&self, (first_tick, first_row): (f64, f32)) {
+        let mut inner = self.inner.borrow_mut();
+        inner.first_tick = first_tick;
+        inner.first_row = first_row;
+        inner.clamp_rows();
+    }
+
+    /// 진행 중 마우스 조작을 버린다(모드·뷰 전환, S4-T4a). 그 뒤 끌기·뗌은 아무 일도 하지 않는다.
+    pub fn drop_gesture(&self) {
+        self.inner.borrow_mut().gesture = None;
     }
 
     pub(crate) fn inner(&self) -> &Rc<RefCell<Inner>> {

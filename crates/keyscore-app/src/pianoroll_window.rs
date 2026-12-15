@@ -236,7 +236,8 @@ impl ProjectWindow {
         if self.in_arrangement() {
             self.arrangement
                 .zoom(ZOOM_FACTOR, self.arrangement_cell(cx));
-            cx.notify();
+            // 누른 채 줌 키를 쳐도 러버밴드를 다시 계산한다(S4-T4a 리뷰 2 지적 2)
+            self.arrangement_view_changed(cx);
             return;
         }
         self.pianoroll.zoom(ZOOM_FACTOR);
@@ -253,7 +254,8 @@ impl ProjectWindow {
         if self.in_arrangement() {
             self.arrangement
                 .zoom(1.0 / ZOOM_FACTOR, self.arrangement_cell(cx));
-            cx.notify();
+            // 누른 채 줌 키를 쳐도 러버밴드를 다시 계산한다(S4-T4a 리뷰 2 지적 2)
+            self.arrangement_view_changed(cx);
             return;
         }
         self.pianoroll.zoom(1.0 / ZOOM_FACTOR);
@@ -269,7 +271,8 @@ impl ProjectWindow {
     ) {
         if self.in_arrangement() {
             self.arrangement.zoom_reset(self.arrangement_cell(cx));
-            cx.notify();
+            // 누른 채 줌 키를 쳐도 러버밴드를 다시 계산한다(S4-T4a 리뷰 2 지적 2)
+            self.arrangement_view_changed(cx);
             return;
         }
         self.pianoroll.zoom_reset();
@@ -285,7 +288,8 @@ impl ProjectWindow {
     ) {
         if self.in_arrangement() {
             self.arrangement.center(self.arrangement_cell(cx));
-            cx.notify();
+            // 누른 채 줌 키를 쳐도 러버밴드를 다시 계산한다(S4-T4a 리뷰 2 지적 2)
+            self.arrangement_view_changed(cx);
             return;
         }
         self.pianoroll.center_cursor();
