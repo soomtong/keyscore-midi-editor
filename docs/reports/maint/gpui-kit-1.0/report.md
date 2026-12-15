@@ -114,3 +114,9 @@ criterion(scripts/bench-check.py), 세 번째 실행에서 전부 10% 안
 | 2 | 범위 밖으로 둠. 검색 막대 입력란의 오른쪽 누름이 주 뷰의 맥락 메뉴를 열고 막대를 닫는 동작은 main(gpui-kit 0.7)에서도 같다(리뷰어 확인). HANDOFF 후속 항목으로 넘긴다 | — |
 
 재리뷰 전 게이트: fmt, 워크스페이스 clippy 경고 0, `review_maint_gpui_r3` 5/5, `r2` 4/4, `r1` 4/4, `maint_gpui_open_window` 7/7, `autosave` 26/26, `t7e_autosave` 8/8.
+
+## 리뷰 4와 병합
+
+4회차 판정 「병합 가능」(`review-4.md`). 제안 1(키맵 내보내기 forward 고리로 앱 멈춤, main에도 있음)과 3회차 제안 2는 HANDOFF 후속 항목으로 적었다(4회차 제안 2).
+
+병합 전 전체 시험(`cargo test --workspace --no-fail-fast`, 샌드박스 밖): 3115 통과, 22 실패. 실패는 모두 CoreMIDI `MIDIClientCreate` `-304`(`port_mapping`, `review_s1_t2_r2`, `review_s2_t6d`, `transport_bar`)이고, 네 바이너리를 따로 돌리면 모두 통과한다(HANDOFF의 알려진 환경 문제).

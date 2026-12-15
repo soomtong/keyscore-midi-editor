@@ -1,13 +1,13 @@
 # HANDOFF: KeyScore S4-T3 병합 — 다음은 S4-T4 클립 뷰에서의 마우스
 
 
-## 끼어든 정비: 공식 GPUI 0.3 이전(2026-12-15, 진행 중)
+## 끼어든 정비: 공식 GPUI 0.3 이전(2026-12-15, 병합)
 
-- 브랜치 `maint/gpui-kit-1.0`. 계획 `docs/reports/maint/gpui-kit-1.0/plan.md`, 결정 `docs/decisions/2026-12-15-gpui-official-0.3.md`.
-- 끝난 것: gpui-kit `=1.0.0`(공식 `gpui`·`gpui_platform` 0.3.0), Element·Keystroke·KeyBinding API 기계적 수정, 규약·CLAUDE.md의 GPUI 기준 문서 교체.
-- 남은 것: 창 열기 비동기화(`open_project_window`·`open_path`가 `Task`, 계획의 「흐름별 설계」), 시험 약 395곳 도우미 치환, 시험 컴파일 오류 7개, `deny.toml` 권고 무시 5건 삭제, `NOTICE` 갱신, 벤치·release 프레임 예산 재측정, 보고·적대적 리뷰.
-- 막힌 것: 결정 대기 두 건(BSL-1.0, Ely). BSL-1.0이 정해지기 전에는 `cargo deny`가 실패해 병합하지 않는다.
-- S4-T4는 이 정비 병합 뒤에 시작한다.
+- 브랜치 `maint/gpui-kit-1.0`을 `main`에 `--no-ff` 병합했다. 리뷰 4회, 4회차 「병합 가능」. 계획·보고·리뷰는 `docs/reports/maint/gpui-kit-1.0/`, 결정은 `docs/decisions/2026-12-15-gpui-official-0.3.md`(BSL-1.0은 `xxhash-rust` crate 예외, Ely는 디자인 참고만).
+- gpui-kit `=1.0.0`(공식 `gpui`·`gpui_platform` 0.3.0, 문서 https://gpui.rs/docs/). 창 열기는 비동기다. `open_project_window`·`files::open_path`가 `Task`를 돌려주고, 시험은 `tests/support`의 `OpenNow::open_now`로 연다. 같은 파일 두 창 금지는 `files.rs`의 `PendingOpens`(Rc/Weak 생존, 요청 때의 `FileId`)가 지킨다.
+- 전체 시험 3115 통과, 실패 22는 모두 CoreMIDI `-304`(따로 돌리면 통과). `deny.toml`의 권고 무시는 모두 지웠다.
+- REQ 문구 제안(1절, 9.1, 9.4, 12절, 8.4, 참고문헌)은 결정 문서의 표에 있다. REQ는 사람이 고친다.
+- 다음은 S4-T4.
 
 ## 목표
 
@@ -145,7 +145,9 @@
 - [ ] 후속(S4-T2b 리뷰 2 제안 1, 결정 요청 거리): 짧은 마디(SMF 가져오기에서만 생김)와 다음 마디를 함께 복제하면 사본이 마디선 밖에 놓인다. 「박자표 맵으로 마디를 세어 폭 이상이 되는 첫 마디 수만큼」 규칙으로 바꾸려면 결정 4절 5를 고쳐야 한다(`review_s4_t2b_r2.rs`의 `obs_` 시험이 지금 동작을 고정)
 - [ ] 후속(S4-T2a 리뷰 1 범위 밖): keyscore-text `project.rs` `CLIP_KEYS`에 `hidden_*`가 없어 텍스트 내보내기가 숨긴 노트를 「모르는 키」 손실로 보고함(이름을 「숨긴 노트」로). keyscore-midi `smf/report.rs`가 트림으로 숨긴 노트를 손실로 세지 않음. T2a 리뷰 제안 4(proptest에 ReplaceNotes 등)는 T2b 속성 시험과 함께
 - [x] S4-T1 마무리(2026-12-11, 사람 Mac, Rust 1.100.1): 리뷰 1 대응 시험 통과, `cargo deny` 통과, release 프레임 시험 중앙값 3.57 ms, 벤치 기준값 7개 다시 잡음(8eed6a7). 재리뷰 2회차 「수정 후 재리뷰」(지적 2: 트랙 순서 바꾸기 뒤 따라가기, 밀기 확장 고스트) → 브랜치 `s4/t1-review-2-fixes`에서 고침 → 3회차 「병합 가능」, 병합 32b85e6. 제안 2(접근성 글)는 S8-T4 이월
-- [ ] 후속(2026-12-11 발견, S4-T1 밖): 사람 Mac(macOS 27.0.1)에서 `cargo test --workspace` 전체 실행 때 MIDI 시험 12–20개가 `MIDIClientCreate` `-304`로 실패한다(실행마다 다른 바이너리: `os_ports`, `review_s3_t3d_r3`, `virtual_port_shared`, `review_s1_t2_r2`, `review_s2_t6d_r3` 등). 따로 돌리면 모두 통과한다. 부하 아래 시간 시험 1개(`review_s1_t6_r4` 20 s 상한, `review_s3_t8_r3` 루프 끝 0/24)도 가끔 실패. 원인(동시 클라이언트 수, macOS 27 MIDI 서버)을 찾고 MIDI 시험 바이너리를 직렬로 돌리거나 재시도하는 Task를 연다. `deny.toml`의 `RUSTSEC-2026-0543` ignore는 이제 맞는 crate가 없다는 경고만 낸다(정리 대상)
+- [ ] 후속(maint 리뷰 4 제안 1, 앱 멈춤): 설정 창이 키맵이 아닌 구역(메트로놈, MIDI 출력 등)에 열려 있을 때 프로젝트 창에서 키맵 내보내기·가져오기를 내면 앱이 멈춘다. `settings_window::forward`가 구역을 바꾼 뒤 다시 그리기 전에 Action을 넘겨 전역 `forward`로 되돌아오는 고리다. main(0.7)에도 있었다. 재현은 `docs/reports/maint/gpui-kit-1.0/review-4.md`
+- [ ] 후속(maint 리뷰 3 제안 2): 검색 막대 입력란을 오른쪽 버튼으로 누르면 주 뷰의 맥락 메뉴가 열리고 막대가 닫힌다(main에도 있음)
+- [ ] 후속(2026-12-11 발견, S4-T1 밖): 사람 Mac(macOS 27.0.1)에서 `cargo test --workspace` 전체 실행 때 MIDI 시험 12–20개가 `MIDIClientCreate` `-304`로 실패한다(실행마다 다른 바이너리: `os_ports`, `review_s3_t3d_r3`, `virtual_port_shared`, `review_s1_t2_r2`, `review_s2_t6d_r3` 등). 따로 돌리면 모두 통과한다. 부하 아래 시간 시험 1개(`review_s1_t6_r4` 20 s 상한, `review_s3_t8_r3` 루프 끝 0/24)도 가끔 실패. 원인(동시 클라이언트 수, macOS 27 MIDI 서버)을 찾고 MIDI 시험 바이너리를 직렬로 돌리거나 재시도하는 Task를 연다. `deny.toml`의 권고 무시는 GPUI 0.3 정비에서 모두 지웠다
 - [ ] 원격 CI: PR 4의 실행 29가 두 번 15분 만에 취소됐다(로그 없음). macOS 러너 Actions 사용 한도로 추정. 사람이 Settings → Billing → Actions를 본다.
 - [x] 사람(S3 출구): `docs/reports/stage-3-exit.md`의 수동 항목 — M1 「반짝반짝 작은 별」 8마디 Step 입력·수정·저장과 외부 신디 청취, 노트 10,000개 실제 창 줌·스크롤(UI-3, `assets/perf/notes-10k.ksq`) — 과 서명(YoungTaek, 2026-11-04, 이슈 3). S4를 시작할 수 있다
 - [ ] 사람 확인(S3-T7): 결정 `2026-11-01-s3-t7-search-and-note-info.md`의 에이전트 해석(검색어 문법 `c#4`·`"a"`, 결과 순서와 돎, 기본 프리셋 `Cmd+G`, 노트 없는 트랙 결과, 정보 팝업 내용). 실제 창에서 한글 IME 조합 중 막대의 `Enter`(조합 확정만 하고 검색하지 않아야 함)
