@@ -509,10 +509,10 @@ fn obs_escape_while_pressing_selected_clip_cancels_collapse(cx: &mut TestAppCont
     assert_eq!(selected(cx, &view), want(&[Blk::A, Blk::B, Blk::C, Blk::D]));
 }
 
-/// 결정 3절 6은 더블클릭을 `click_count` 2로만 정한다. `Cmd+클릭`으로 같은 클립을 빠르게 넣었다 빼려 하면 두 번째
-/// 누름이 `clip::Open`이 되어 피아노롤로 간다. 지금 동작을 고정한다.
+/// `Cmd+클릭`으로 같은 클립을 빠르게 넣었다 빼면 두 번째 누름도 빼기다(제안 4 수용 뒤 결정 3절 6). 처음에는
+/// `clip::Open`이 되는 동작을 관찰로 고정했다.
 #[gpui_kit::test]
-fn obs_cmd_double_click_opens_clip_instead_of_second_toggle(cx: &mut TestAppContext) {
+fn cmd_double_click_toggles_twice(cx: &mut TestAppContext) {
     let (h, view) = setup(cx, "cmd-dbl", Preset::Default);
     let a = on(cx, h, &view, Blk::A);
     let c = on(cx, h, &view, Blk::C);
@@ -520,27 +520,28 @@ fn obs_cmd_double_click_opens_clip_instead_of_second_toggle(cx: &mut TestAppCont
     click(cx, h, c, cmd());
     down_n(cx, h, c, cmd(), 2);
     up_n(cx, h, c, cmd(), 2);
-    assert_eq!(view_of(cx, &view), View::PianoRoll);
+    assert_eq!(view_of(cx, &view), View::Arrangement);
+    assert_eq!(selected(cx, &view), want(&[Blk::A]));
 }
 
-/// `Shift+누름`(빈 곳, 그 트랙에 선택 없음)은 누를 때 선택을 비우고 러버밴드를 시작하지 않는다. 보통 빈 곳 누름은
-/// 끌면 러버밴드다. 지금 동작을 고정한다.
+/// `Shift+누름`(빈 곳, 그 트랙에 선택 없음)은 보통 빈 곳 누름이다: 누를 때 선택을 그대로 두고 끌면 러버밴드
+/// (제안 5 수용 뒤 결정 3절 4). 처음에는 누를 때 비우고 러버밴드가 없는 동작을 관찰로 고정했다.
 #[gpui_kit::test]
-fn obs_shift_press_on_empty_without_base_clears_and_never_bands(cx: &mut TestAppContext) {
+fn shift_press_on_empty_without_base_is_a_plain_empty_press(cx: &mut TestAppContext) {
     let (h, view) = setup(cx, "shift-empty", Preset::Default);
     let d = on(cx, h, &view, Blk::D);
     click(cx, h, d, none());
     let from = at(cx, h, &view, 0.0, 3 * BAR + QUARTER);
     let to = at(cx, h, &view, 1.0, BAR);
     down(cx, h, from, shift());
-    assert_eq!(
-        selected(cx, &view),
-        Vec::<(usize, usize)>::new(),
-        "누를 때 비움"
-    );
+    assert_eq!(selected(cx, &view), want(&[Blk::D]), "누를 때는 그대로");
     drag_to(cx, h, to, shift());
-    assert!(!band_rect(cx, &view));
+    assert!(band_rect(cx, &view), "끌면 러버밴드");
     up(cx, h, to, shift());
+    assert_eq!(selected(cx, &view), want(&[Blk::B, Blk::C]));
+    // 선택 클립이 없는 트랙(T2)의 빈 곳에서 끌지 않고 떼면 보통 빈 곳 클릭: 선택을 비운다
+    let empty = at(cx, h, &view, 2.0, QUARTER);
+    click(cx, h, empty, shift());
     assert_eq!(selected(cx, &view), Vec::<(usize, usize)>::new());
 }
 

@@ -131,7 +131,8 @@ impl ProjectWindow {
                 self.put_cursor(start, cx);
             }
         }
-        if press.click_count == 2 {
+        // `Cmd`·`Shift`를 쥔 빠른 두 번째 누름은 넣기·빼기·넓히기다(S4-T4a 리뷰 1 제안 4)
+        if press.click_count == 2 && !mods.platform && !mods.shift {
             match hit {
                 // 커서는 이미 그 클립 안이다. 뷰 전환은 키 `Enter`처럼 선택을 비운다(결정 3절 6).
                 Some(_) => {
@@ -159,10 +160,8 @@ impl ProjectWindow {
                 }
                 Some(Gesture::Clip { origin, collapse })
             }
-            None if mods.shift => {
-                self.extend_clips(track, None, tick, cx);
-                None
-            }
+            // 넓힐 기준이 그 트랙에 없으면 보통 빈 곳 누름이다: 뗄 때 비우고 끌면 러버밴드(리뷰 1 제안 5)
+            None if mods.shift && self.extend_clips(track, None, tick, cx) => None,
             None => Some(Gesture::Empty {
                 origin,
                 anchor,
@@ -332,20 +331,21 @@ impl ProjectWindow {
     }
 
     /// `Shift+클릭`: 같은 트랙에서 기준 클립부터 누른 클립(빈 곳이면 누른 틱 한 틱)까지 걸치는 클립을 더한다
-    /// (결정 3절 4).
+    /// (결정 3절 4). 기준이 없으면 클립 위는 보통 클릭을 하고, 빈 곳은 아무것도 하지 않고 거짓을 돌려준다(호출자가
+    /// 보통 빈 곳 누름으로 다룬다).
     fn extend_clips(
         &mut self,
         track: TrackId,
         clicked: Option<ClipId>,
         tick: Tick,
         cx: &mut Context<Self>,
-    ) {
+    ) -> bool {
         let mut selection = self.arrangement.selection();
         let last = self.arrangement.inner().borrow().last_clicked;
         let added = {
             let project = self.document.read(cx).project();
             let Some(t) = project.track(track) else {
-                return;
+                return false;
             };
             let span = |id: ClipId| t.clip(id).map(|c| (c.start().get(), c.end()));
             let base = last
@@ -370,16 +370,17 @@ impl ProjectWindow {
         };
         let Some(added) = added else {
             // 기준이 없으면 보통 클릭과 같다
-            match clicked {
-                Some(id) => self.click_clip((track, id), cx),
-                None => self.set_clip_selection(ClipSelection::default(), cx),
+            if let Some(id) = clicked {
+                self.click_clip((track, id), cx);
+                return true;
             }
-            return;
+            return false;
         };
         for id in added {
             selection.insert(track, id);
         }
         self.set_clip_selection(selection, cx);
+        true
     }
 
     /// 더블클릭(빈 곳): 누른 틱이 든 마디(이웃이 걸치면 그 안의 빈 구간)에 빈 클립을 만든다(결정 3절 6).
