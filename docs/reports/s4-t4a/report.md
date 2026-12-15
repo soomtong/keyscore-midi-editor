@@ -92,8 +92,8 @@
 
 | # | 심각도 | 대응 | 커밋 |
 | --- | --- | --- | --- |
-| 1 | 차단 | 고침. 마우스 누름은 배치 뷰 뷰포트를 움직이지 않는다(누름 처리 전 스크롤 자리를 되돌림, `ArrangementState::scroll_position`). 결정 2절 3 보완 |  |
-| 2 | 수정 | 고침. 배치 뷰 `view::ZoomIn/ZoomOut/ZoomReset/CenterCursor`와 커서 따라가기(`cursor_moved_quietly`)가 `arrangement_view_changed`를 부른다. 결정 3절 5 문구 보완 | 9f269c5 |
-| 3 | 수정 | 고침. 두 점이 모두 트랙 아래면 `band_between`이 `None`(아무것도 고르지 않음). 순수 시험 1과 속성 시험이 이 경우를 본다. 결정 3절 5 보완 | 17e9b3c |
+| 1 | 차단 | 고침. 마우스 누름은 배치 뷰 뷰포트를 움직이지 않는다(누름 처리 전 스크롤 자리를 되돌림, `ArrangementState::scroll_position`). 결정 2절 3 보완 | 9f269c5 |
+| 2 | 수정 | 고침. 배치 뷰 `view::ZoomIn/ZoomOut/ZoomReset/CenterCursor`와 커서 따라가기(`cursor_moved_quietly`)가 `arrangement_view_changed`를 부른다. 결정 3절 5 문구 보완 | 17e9b3c |
+| 3 | 수정 | 고침. 두 점이 모두 트랙 아래면 `band_between`이 `None`(아무것도 고르지 않음). 순수 시험 1과 속성 시험이 이 경우를 본다. 결정 3절 5 보완 | 6ac346f |
 
 리뷰 2 대응 뒤: review_s4_t4a_r2 11/11, review_s4_t4a_r1 13/13, arrangement_mouse_select 17/17, arrangement_mouse_pure 6/6, arrangement 23/23, arrangement_clip_keys 14/14, arrangement_vim 17/17, mouse_select 26/26. clippy·fmt 통과.
