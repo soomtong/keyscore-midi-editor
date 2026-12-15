@@ -273,7 +273,8 @@ impl ProjectWindow {
         cx.notify();
     }
 
-    /// 휠·핀치로 뷰포트가 바뀐 뒤: 러버밴드면 포인터 자리(`now`)의 새 내용 위치로 선택을 다시 계산한다.
+    /// 뷰포트가 바뀐 뒤(휠·핀치, 줌·가운데 키, 커서 따라가기, 트랙 바꾸기 스크롤): 러버밴드면 포인터 자리(`now`)의
+    /// 새 내용 위치로 선택을 다시 계산한다. 누른 뒤 문서가 바뀌었으면 다시 계산하지 않고 취소한다(`update_clip_band`).
     pub(crate) fn arrangement_view_changed(&mut self, cx: &mut Context<Self>) {
         if let Some(Gesture::Band {
             anchor,
