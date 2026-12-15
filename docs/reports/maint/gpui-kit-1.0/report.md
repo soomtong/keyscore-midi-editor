@@ -105,3 +105,12 @@ criterion(scripts/bench-check.py), 세 번째 실행에서 전부 10% 안
 | 2 | 받아들임. `OpenPathTask`·`OpenWindowTask` 주석을 「놓아도 취소가 보장되지 않는다, 호출자는 늘 `detach`하거나 기다린다」로 고쳤다. 알려진 한계에도 같은 내용이 있다(「쓰지 않은 시험」 셋째 항목) | `58e23a8` |
 
 재리뷰 전 게이트: fmt, 워크스페이스 clippy 경고 0, `cargo deny check` ok, `review_maint_gpui_r2` 4/4, `review_maint_gpui_r1` 4/4, `maint_gpui_open_window` 7/7, `autosave` 26/26, `t7e_autosave` 8/8, `files` 30/30.
+
+## 리뷰 3 답변(판정 「수정 후 재리뷰」)
+
+| # | 처리 | 커밋 |
+| --- | --- | --- |
+| 1 | 수정. 복구가 끝나 손대지 않은 시트 창을 닫을 때 `file_flow`도 본다(`settle_opened`와 같은 조건). 리뷰 시험 `review_recover_복구_창이_열리는_사이_시트_창에_흐름이_돌면_그_창을_닫지_않는다` 통과 | `6cffa62` |
+| 2 | 범위 밖으로 둠. 검색 막대 입력란의 오른쪽 누름이 주 뷰의 맥락 메뉴를 열고 막대를 닫는 동작은 main(gpui-kit 0.7)에서도 같다(리뷰어 확인). HANDOFF 후속 항목으로 넘긴다 | — |
+
+재리뷰 전 게이트: fmt, 워크스페이스 clippy 경고 0, `review_maint_gpui_r3` 5/5, `r2` 4/4, `r1` 4/4, `maint_gpui_open_window` 7/7, `autosave` 26/26, `t7e_autosave` 8/8.
