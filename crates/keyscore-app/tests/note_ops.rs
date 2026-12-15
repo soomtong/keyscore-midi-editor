@@ -1,6 +1,9 @@
 //! S3-T3b 노트 편집(REQ 5.8, 5.8.1, 5.7, 5.6). 헤드리스 창에서 키를 눌러 문서·선택·커서·상태줄을 본다. 규칙은
 //! `docs/reports/s3-t3b/plan.md` 「끝의 정의」.
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -37,7 +40,7 @@ fn start(cx: &mut TestAppContext, name: &str) {
 }
 
 fn open(cx: &mut TestAppContext, project: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();
@@ -525,7 +528,7 @@ fn vim_shift_k_is_show_info_and_g_digits_are_lengths(cx: &mut TestAppContext) {
     let winner = |keys: &str, cx: &mut TestAppContext| -> Option<String> {
         let strokes: Vec<Keystroke> = keys
             .split(' ')
-            .map(|k| Keystroke::parse(k).unwrap())
+            .map(|k| Keystroke::parse_with_os(k, gpui_kit::OperatingSystem::Mac).unwrap())
             .collect();
         cx.read(|cx| {
             let keymap = cx.key_bindings();
@@ -540,8 +543,8 @@ fn vim_shift_k_is_show_info_and_g_digits_are_lengths(cx: &mut TestAppContext) {
     assert_eq!(winner("g 0", cx).as_deref(), Some("note::ResetLength"));
     let g5 = cx.read(|cx| {
         let strokes = [
-            Keystroke::parse("g").unwrap(),
-            Keystroke::parse("5").unwrap(),
+            Keystroke::parse_with_os("g", gpui_kit::OperatingSystem::Mac).unwrap(),
+            Keystroke::parse_with_os("5", gpui_kit::OperatingSystem::Mac).unwrap(),
         ];
         let keymap = cx.key_bindings();
         let keymap = keymap.borrow();

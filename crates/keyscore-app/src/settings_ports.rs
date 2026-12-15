@@ -466,8 +466,12 @@ pub(crate) fn register(cx: &mut App) {
     });
     cx.on_action(|_: &midi::RemoveVirtualPort, cx| {
         let Some(target) = selected_in_settings(cx) else {
-            settings_window::open(cx, Some(crate::actions::args::SettingsSection::MidiOutput));
-            report(cx, "설정 > MIDI 출력에서 지울 포트를 고른다".to_owned());
+            // 창이 열린 뒤 그 창에 알린다(GPUI 0.3은 창을 다음 틱에 연다).
+            settings_window::open_then(
+                cx,
+                Some(crate::actions::args::SettingsSection::MidiOutput),
+                |_, _, cx| report(cx, "설정 > MIDI 출력에서 지울 포트를 고른다".to_owned()),
+            );
             return;
         };
         match engine::remove_virtual_port(cx, &target) {

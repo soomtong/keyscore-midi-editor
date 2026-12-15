@@ -1,5 +1,8 @@
 //! S2-T6c 적대적 리뷰 1회차. 도우미는 `tests/settings_tabs.rs`에서 복사했다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -59,7 +62,9 @@ fn project() -> Project {
 }
 
 fn open_project(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(project(), cx))
+        .unwrap();
     activate(cx, handle);
     (handle, view)
 }
@@ -427,7 +432,7 @@ fn brk_metronome_leaves_shared_track_port(cx: &mut TestAppContext) {
     let dc = Receiver::destination(&c);
     let da = Receiver::destination(&a);
     let (handle, _) = cx
-        .update(|cx| open_project_window(project_on(&c), cx))
+        .open_now(|cx| open_project_window(project_on(&c), cx))
         .unwrap();
     activate(cx, handle);
     let (sh, _) = open_settings(cx, handle, SettingsSection::Metronome);

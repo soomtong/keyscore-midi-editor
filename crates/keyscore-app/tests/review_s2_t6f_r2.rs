@@ -1,6 +1,9 @@
 //! S2-T6f 적대적 리뷰 2회차. 리뷰 1 지적 1 대응(`fit_side_panels`, `requested`, `record_sizes`가 요청한
 //! 너비보다 더 많이 바뀐 패널만 저장)을 깨뜨리려는 시도.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -45,7 +48,7 @@ fn draw(cx: &mut TestAppContext, handle: AnyWindowHandle) {
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(one_track(), cx))
+        .open_now(|cx| open_project_window(one_track(), cx))
         .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();

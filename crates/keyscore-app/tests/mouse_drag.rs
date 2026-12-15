@@ -7,11 +7,14 @@
     clippy::cast_sign_loss
 )]
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{
     Action, AnyWindowHandle, AppContext as _, Capslock, Entity, Modifiers, ModifiersChangedEvent,
     MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollDelta,
-    ScrollWheelEvent, TestAppContext, TouchPhase, VisualTestContext, point, px,
+    ScrollEvent, TestAppContext, TouchPhase, VisualTestContext, point, px,
 };
 use keyscore_app::actions::args::{LengthCode, MouseSnap, Opt, SettingsSection};
 use keyscore_app::actions::settings;
@@ -107,7 +110,9 @@ fn run(cx: &mut TestAppContext, handle: AnyWindowHandle, action: impl Action) {
 /// 피아노롤에 들어가 가로 배율을 0.05 px/틱(4분 = 48 px, 8분 = 24 px)으로 줄인다.
 fn setup(cx: &mut TestAppContext, name: &str) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(project(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(project(), cx))
+        .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();
@@ -670,11 +675,12 @@ fn wheel_during_drag_recomputes_ghost(cx: &mut TestAppContext) {
     assert_eq!(ghosts(cx, &view), vec![(1920, 62)]);
     let before = viewport(cx, &view);
     // 내용을 왼쪽으로 48 px(뷰포트는 960틱 오른쪽으로)
-    VisualTestContext::from_window(handle, cx).simulate_event(ScrollWheelEvent {
+    VisualTestContext::from_window(handle, cx).simulate_event(ScrollEvent {
         position: to,
         delta: ScrollDelta::Pixels(point(px(-48.0), px(0.0))),
         modifiers: none(),
         touch_phase: TouchPhase::Moved,
+        source: gpui_kit::ScrollSource::Pointer,
     });
     cx.run_until_parked();
     render(cx, handle);

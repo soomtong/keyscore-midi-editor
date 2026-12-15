@@ -1,5 +1,8 @@
 //! S2-T6b `?` 키맵 오버레이(UI-6, KM-10).
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -24,7 +27,7 @@ fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let p = ksq::from_str(r#"{"tracks": [{"name": "A", "channel": 1}]}"#)
         .unwrap()
         .0;
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

@@ -3,6 +3,9 @@
 //! 이 파일에는 통과하는(깨뜨리지 못한) 시도만 회귀 방지로 남긴다. 실패하는 시도(지적 사항)는
 //! `docs/reports/s2-t3/review-2.md` 부록에 코드로 있다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -29,7 +32,7 @@ fn start(cx: &mut TestAppContext, name: &str, user_keymap: Option<&str>) -> Path
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(Project::new(), cx))
+        .open_now(|cx| open_project_window(Project::new(), cx))
         .unwrap();
     render(cx, handle);
     (handle, view)
@@ -272,7 +275,7 @@ fn install_twice_keeps_one_copy_of_each_layer(cx: &mut TestAppContext) {
                     b.action().name() == name
                         && b.keystrokes()
                             .iter()
-                            .map(gpui_kit::KeybindingKeystroke::unparse)
+                            .map(|k| k.unparse(gpui_kit::OperatingSystem::Mac))
                             .collect::<Vec<_>>()
                             .join(" ")
                             == keys

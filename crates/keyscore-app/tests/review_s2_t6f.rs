@@ -1,6 +1,9 @@
 //! S2-T6f 적대적 리뷰 1회차. 창 크기 변경 때 패널 크기 상태를 새로 만드는 수정, undo 상한 알림, 바탕 레이어
 //! 디버그 키, 오버레이 인자 라벨의 새 매칭을 깨뜨리려는 시도.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -53,7 +56,7 @@ fn draw(cx: &mut TestAppContext, handle: AnyWindowHandle) {
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(one_track(), cx))
+        .open_now(|cx| open_project_window(one_track(), cx))
         .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
@@ -242,7 +245,7 @@ fn window_resize_in_one_window_keeps_other_windows_width(cx: &mut TestAppContext
 fn undo_only_drop_notices_once(cx: &mut TestAppContext) {
     start_with(cx, "undo-drop", None, |_| {});
     let (h, view) = cx
-        .update(|cx| open_project_window_with_history_limit(one_track(), 1500, cx))
+        .open_now(|cx| open_project_window_with_history_limit(one_track(), 1500, cx))
         .unwrap();
     for i in 0..4 {
         run(cx, h, track::Rename(format!("n{i}")));
@@ -272,10 +275,10 @@ fn undo_only_drop_notices_once(cx: &mut TestAppContext) {
 fn undo_limit_notice_is_per_window(cx: &mut TestAppContext) {
     start_with(cx, "undo-two", None, |_| {});
     let (ha, a) = cx
-        .update(|cx| open_project_window_with_history_limit(one_track(), 1500, cx))
+        .open_now(|cx| open_project_window_with_history_limit(one_track(), 1500, cx))
         .unwrap();
     let (hb, b) = cx
-        .update(|cx| open_project_window_with_history_limit(one_track(), 1500, cx))
+        .open_now(|cx| open_project_window_with_history_limit(one_track(), 1500, cx))
         .unwrap();
     for i in 0..30 {
         run(cx, ha, track::Rename(format!("{i:0>100}")));
@@ -356,6 +359,7 @@ mod ports_isolated {
     use keyscore_app::{init, open_project_window, ports};
     use keyscore_core::{Project, Velocity, ksq};
 
+    use super::support::OpenNow as _;
     use super::{dir, messages, run};
 
     const WAIT: Duration = Duration::from_secs(2);
@@ -566,7 +570,7 @@ mod ports_isolated {
         let dest = Destination::new(&y);
         settle(cx);
         let (h, view) = cx
-            .update(|cx| open_project_window(project_on(&y), cx))
+            .open_now(|cx| open_project_window(project_on(&y), cx))
             .unwrap();
         cx.update_window(h, |_, window, _| window.activate_window())
             .unwrap();

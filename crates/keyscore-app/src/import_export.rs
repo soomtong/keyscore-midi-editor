@@ -193,18 +193,19 @@ async fn import_smf(view: &Entity<ProjectWindow>, cx: &mut AsyncApp) {
     let stem = path
         .file_stem()
         .map_or_else(|| name.clone(), |s| s.to_string_lossy().into_owned());
-    let opened = cx.update(|cx| {
-        let (_, imported) = crate::open_project_window(project, cx).ok()?;
-        imported.update(cx, |w, cx| {
-            // 알려 문서 관찰자를 깨운다. 그래야 첫 편집 전에도 자동 저장 타이머가 걸린다(IO-5, 리뷰 1 지적 2).
-            w.document().update(cx, |d, cx| {
-                d.mark_imported(stem);
-                cx.notify();
+    let opening = cx.update(|cx| crate::open_project_window(project, cx));
+    let opened = opening.await.ok().map(|(_, imported)| {
+        cx.update(|cx| {
+            imported.update(cx, |w, cx| {
+                // 알려 문서 관찰자를 깨운다. 그래야 첫 편집 전에도 자동 저장 타이머가 걸린다(IO-5, 리뷰 1 지적 2).
+                w.document().update(cx, |d, cx| {
+                    d.mark_imported(stem);
+                    cx.notify();
+                });
+                w.say(import_summary(&name, &report), cx);
             });
-            w.say(import_summary(&name, &report), cx);
+            files::refresh(&imported, cx);
         });
-        files::refresh(&imported, cx);
-        Some(())
     });
     if opened.is_none() {
         fail(

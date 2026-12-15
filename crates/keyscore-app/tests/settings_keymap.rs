@@ -1,5 +1,8 @@
 //! S2-T6a 설정 창과 키맵 편집기(KM-2·3·4·8·9·11, 7.3). 키는 `simulate_keystrokes`(키 바인딩을 거침).
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -34,7 +37,7 @@ fn one_track() -> Project {
 
 fn open_project(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(one_track(), cx))
+        .open_now(|cx| open_project_window(one_track(), cx))
         .unwrap();
     activate(cx, handle);
     (handle, view)

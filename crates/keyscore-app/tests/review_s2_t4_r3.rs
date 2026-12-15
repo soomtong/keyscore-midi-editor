@@ -1,6 +1,9 @@
 //! S2-T4 적대적 리뷰 3회차의 깨뜨리기 시도 가운데 깨뜨리지 못한 것(통과하는 테스트).
 //! 깨진 시도는 `docs/reports/s2-t4/review-3.md` 부록에 있다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::component::kbd::Kbd;
@@ -26,7 +29,7 @@ fn start(cx: &mut TestAppContext, name: &str) -> PathBuf {
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(Project::new(), cx))
+        .open_now(|cx| open_project_window(Project::new(), cx))
         .unwrap();
     render(cx, handle);
     (handle, view)
@@ -92,7 +95,7 @@ fn runnable_labels(cx: &mut TestAppContext, query: &str) -> Vec<String> {
 }
 
 fn keys(text: &str) -> String {
-    Kbd::format(&Keystroke::parse(text).unwrap())
+    Kbd::format(&Keystroke::parse_with_os(text, gpui_kit::OperatingSystem::Mac).unwrap())
 }
 
 /// 보기 메뉴에서 이름이 `prefix`로 시작하는 항목의 제목과 감쌈 여부.

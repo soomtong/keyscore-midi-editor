@@ -9,6 +9,9 @@
     clippy::cast_sign_loss
 )]
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -143,7 +146,7 @@ fn ids(project: &Project, track: usize) -> (TrackId, Vec<ClipId>) {
 }
 
 fn open(cx: &mut TestAppContext, project: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();
@@ -285,11 +288,12 @@ fn wheel(
     modifiers: Modifiers,
 ) {
     let mut vcx = VisualTestContext::from_window(handle, cx);
-    vcx.simulate_event(gpui_kit::ScrollWheelEvent {
+    vcx.simulate_event(gpui_kit::ScrollEvent {
         position: at,
         delta: gpui_kit::ScrollDelta::Pixels(point(px(0.0), px(dy))),
         modifiers,
         touch_phase: gpui_kit::TouchPhase::Moved,
+        source: gpui_kit::ScrollSource::Pointer,
     });
     cx.run_until_parked();
     render(cx, handle);

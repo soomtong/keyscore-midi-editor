@@ -1,6 +1,9 @@
 //! S3-T4a 적대적 리뷰 3회차(docs/reports/s3-t4a/review-3.md). 픽스처는 `review_s3_t4a_r2.rs`에서 옮겨 왔다.
 #![allow(dead_code, unused_imports)]
 
+mod support;
+use support::OpenNow as _;
+
 use std::time::Duration;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -116,7 +119,7 @@ fn setup(
     p: Project,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

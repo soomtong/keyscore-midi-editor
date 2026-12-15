@@ -4,6 +4,9 @@
 //! 인자 라벨은 엔진이 실제로 그 키에 건 Action과 대조한다. 라벨의 인자로 Action을 다시 만들어 엔진의 승자와
 //! 같은지 본다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -33,7 +36,7 @@ fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let p = ksq::from_str(r#"{"tracks": [{"name": "A", "channel": 1}]}"#)
         .unwrap()
         .0;
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();
@@ -133,7 +136,7 @@ fn arg_mismatches(cx: &mut TestAppContext, view: &Entity<ProjectWindow>) -> Vec<
             let keys = b
                 .keystrokes()
                 .iter()
-                .map(|k| k.as_keystroke().unparse())
+                .map(|k| k.as_keystroke().unparse(gpui_kit::OperatingSystem::Mac))
                 .collect::<Vec<_>>()
                 .join(" ");
             let suffix = format!(" ({name})");

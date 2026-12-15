@@ -47,6 +47,22 @@ struct OpenSettings(Option<(AnyWindowHandle, WeakEntity<SettingsWindow>)>);
 
 impl Global for OpenSettings {}
 
+/// 여는 중인 설정 창 요청(GPUI 0.3은 창을 다음 틱에 연다). 그동안 다시 부르면 창을 하나 더 열지 않고, 마지막에
+/// 고른 구역만 기억했다가 창이 열리면 그 구역으로 바꾼다.
+#[derive(Default)]
+struct OpeningSettings {
+    opening: bool,
+    /// 여는 동안 마지막으로 고른 구역.
+    later: Option<SettingsSection>,
+    /// 창이 열리면 차례로 할 일([`open_then`]).
+    after: Vec<AfterOpen>,
+}
+
+/// 설정 창이 열린 뒤 그 창에 할 일.
+type AfterOpen = Box<dyn FnOnce(AnyWindowHandle, Entity<SettingsWindow>, &mut App)>;
+
+impl Global for OpeningSettings {}
+
 /// 키맵 목록의 한 줄.
 struct Row {
     name: &'static str,
@@ -120,6 +136,16 @@ pub fn window_options() -> WindowOptions {
 
 /// 설정 창을 연다. 이미 있으면 앞으로 가져오고 구역만 바꾼다. 구역이 없으면 키맵이다.
 pub fn open(cx: &mut App, section: Option<SettingsSection>) {
+    open_then(cx, section, |_, _, _| {});
+}
+
+/// 설정 창을 열고, 창이 생긴 뒤 `then`을 부른다. 이미 열려 있으면 바로 부른다. GPUI 0.3은 창을 다음 틱에 열므로
+/// 「열고 나서 그 창에 알리기·넘기기」는 이 함수로 한다. 창을 열지 못하면 `then`은 불리지 않는다.
+pub fn open_then(
+    cx: &mut App,
+    section: Option<SettingsSection>,
+    then: impl FnOnce(AnyWindowHandle, Entity<SettingsWindow>, &mut App) + 'static,
+) {
     if let Some((handle, view)) = current(cx) {
         let _ = handle.update(cx, |_, window, cx| {
             window.activate_window();
@@ -129,18 +155,45 @@ pub fn open(cx: &mut App, section: Option<SettingsSection>) {
                 }
             });
         });
+        then(handle, view, cx);
         return;
     }
-    let opened = gpui_kit::open_window(window_options(), cx, |window, cx| {
+    let pending = cx.default_global::<OpeningSettings>();
+    pending.after.push(Box::new(then));
+    if pending.opening {
+        if section.is_some() {
+            pending.later = section;
+        }
+        return;
+    }
+    pending.opening = true;
+    let opening = gpui_kit::open_window(window_options(), cx, move |window, cx| {
         cx.new(|cx| {
             let mut this = SettingsWindow::new(window, cx);
             this.set_section(section.unwrap_or(SettingsSection::Keymap), window, cx);
             this
         })
     });
-    if let Ok((handle, view)) = opened {
-        cx.set_global(OpenSettings(Some((handle, view.downgrade()))));
-    }
+    cx.spawn(async move |cx| {
+        let opened = opening.await;
+        cx.update(|cx| {
+            let OpeningSettings { later, after, .. } =
+                std::mem::take(cx.default_global::<OpeningSettings>());
+            let Ok((handle, view)) = opened else {
+                return;
+            };
+            cx.set_global(OpenSettings(Some((handle, view.downgrade()))));
+            if let Some(section) = later {
+                let _ = handle.update(cx, |_, window, cx| {
+                    view.update(cx, |this, cx| this.set_section(section, window, cx));
+                });
+            }
+            for then in after {
+                then(handle, view.clone(), cx);
+            }
+        });
+    })
+    .detach();
 }
 
 /// 열린 설정 창.
@@ -200,8 +253,7 @@ pub(crate) fn register(cx: &mut App) {
     });
     // 보정 마법사는 S5-T2가 만든다. 그때까지는 입력 구역을 열고 알린다(7.6 대응표의 자리)
     cx.on_action(|_: &settings::Calibrate, cx| {
-        open(cx, Some(SettingsSection::Input));
-        if let Some((_, view)) = current(cx) {
+        open_then(cx, Some(SettingsSection::Input), |_, view, cx| {
             view.update(cx, |this, cx| {
                 this.message = Some(
                     "보정 마법사는 녹음 단계(S5)에서 들어온다. 지금은 보정 없이 입력한다"
@@ -209,7 +261,7 @@ pub(crate) fn register(cx: &mut App) {
                 );
                 cx.notify();
             });
-        }
+        });
     });
     // 프리셋·수식키 교환은 어느 창에서든(팔레트 포함) 된다(리뷰 1 지적 5)
     cx.on_action(|action: &km::SelectPreset, cx| {
@@ -242,12 +294,11 @@ pub(crate) fn ports_changed(cx: &mut App) {
 
 /// 설정 창(키맵 구역)을 열고 그 창에 Action을 넘긴다.
 fn forward(cx: &mut App, action: Box<dyn gpui_kit::Action>) {
-    open(cx, Some(SettingsSection::Keymap));
-    if let Some((handle, _)) = current(cx) {
+    open_then(cx, Some(SettingsSection::Keymap), move |handle, _, cx| {
         cx.defer(move |cx| {
             let _ = handle.update(cx, |_, window, cx| window.dispatch_action(action, cx));
         });
-    }
+    });
 }
 
 impl SettingsWindow {
@@ -504,7 +555,7 @@ impl SettingsWindow {
             self.cancel_capture(cx);
             return true;
         }
-        let stroke = canonical_keys(&k.unparse());
+        let stroke = canonical_keys(&k.unparse(crate::keymap::KEY_TEXT_OS));
         let settle = cx.spawn_in(window, async move |this, cx| {
             cx.background_executor().timer(CAPTURE_SETTLE).await;
             let _ = this.update_in(cx, Self::finish_capture);

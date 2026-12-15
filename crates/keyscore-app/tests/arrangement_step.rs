@@ -1,6 +1,9 @@
 //! S3-T4c 배치 뷰의 Step 위치 표시(결정 `docs/decisions/2026-10-17-mode-entry-view.md` 이월, REQ 5.10·5.11)와
 //! S3-T4b 넘김(`n n` 표시). 시험 목록은 `docs/reports/s3-t4c/plan.md`.
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 use keyscore_app::actions::args::KeyLayout;
@@ -101,7 +104,7 @@ fn open(
     p: Project,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

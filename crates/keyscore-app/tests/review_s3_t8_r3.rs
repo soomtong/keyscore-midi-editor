@@ -4,6 +4,9 @@
 //! 일시정지 상태에서의 편집, 일시정지 중 MIDI 서버 재시작 복구. 기본 가상 포트를 같은 프로세스의 `coremidi`
 //! 수신기로 받는다. 루프백 시험이라 `--test-threads=1`로 돌린다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -90,7 +93,7 @@ fn notes(first: u8, count: u8, delta: u64) -> Project {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .unwrap();
     (handle, view)

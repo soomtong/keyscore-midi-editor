@@ -2,6 +2,9 @@
 //! 테스트 노트(PRE-3), 설정 화면의 클럭 목록을 깨뜨려 본다. 도우미는 `clock_test_note.rs`·`port_watch.rs`에서
 //! 복사했다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -79,7 +82,7 @@ fn project_on(port: &OutputPort) -> Project {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }
@@ -604,7 +607,8 @@ fn review_clock_checkbox_reachable_by_keyboard(cx: &mut TestAppContext) {
     assert!(reached, "테스트 노트 버튼에 Tab으로 닿지 않는다");
     press(cx, sh, "tab");
     // 체크 상자는 키를 뗄 때 켠다. `simulate_keystrokes`는 키 뗌을 보내지 않아 실제 키 눌림·뗌을 보낸다.
-    let space = gpui_kit::Keystroke::parse("space").unwrap();
+    let space =
+        gpui_kit::Keystroke::parse_with_os("space", gpui_kit::OperatingSystem::Mac).unwrap();
     cx.update_window(sh, |_, window, cx| {
         window.dispatch_event(
             gpui_kit::PlatformInput::KeyDown(gpui_kit::KeyDownEvent {

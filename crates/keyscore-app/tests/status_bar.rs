@@ -1,5 +1,8 @@
 //! S2-T5c 상태줄(UI-5, 7.1 아래, KM-6).
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -20,7 +23,7 @@ fn start(cx: &mut TestAppContext, name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

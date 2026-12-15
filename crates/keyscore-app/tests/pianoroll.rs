@@ -9,6 +9,9 @@
     clippy::cast_sign_loss
 )]
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -39,7 +42,7 @@ fn start(cx: &mut TestAppContext, name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, project: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     render(cx, handle);
     (handle, view)
 }

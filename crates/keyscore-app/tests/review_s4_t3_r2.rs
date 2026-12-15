@@ -2,6 +2,9 @@
 //! 않은 경계 고정. 창 도우미는 `tests/review_s4_t3_r1.rs`를 본떴고, 기억 규칙만 보는 시험은 창 없이
 //! `ProjectDocument`에 편집을 바로 건다.
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 use keyscore_app::app_state::AppSettings;
@@ -114,7 +117,7 @@ fn render(cx: &mut TestAppContext, handle: AnyWindowHandle) {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

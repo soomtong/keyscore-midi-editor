@@ -1,6 +1,9 @@
 //! S2-T7c 적대적 리뷰 1회차 시험. 깨뜨리지 못한 시도만 남긴다. 깨진 재현은
 //! `docs/reports/s2-t7c/review-1.md` 부록에 있다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -35,13 +38,13 @@ fn activate(cx: &mut TestAppContext, handle: AnyWindowHandle) {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }
 
 fn open_file(cx: &mut TestAppContext, path: &Path) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| files::open_path(path, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(path, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }

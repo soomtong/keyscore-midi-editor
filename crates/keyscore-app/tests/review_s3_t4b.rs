@@ -1,6 +1,9 @@
 //! S3-T4b 적대적 리뷰 1회차의 깨뜨리기 시험(`docs/reports/s3-t4b/review-1.md`). 도우미는
 //! `tests/step_vim_mml.rs`에서 옮겼다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::time::Duration;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -116,7 +119,7 @@ fn setup(
     p: Project,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

@@ -2,6 +2,9 @@
 //! (`docs/reports/s3-t3c/review-4.md`). 범위는 리뷰 3 지적 1의 수정(4f2d301)뿐이다. 픽스처는 3회차
 //! `review_s3_t3c_r3.rs`에서 복사했다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::time::Duration;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -86,7 +89,9 @@ fn render(cx: &mut TestAppContext, handle: AnyWindowHandle) {
 
 /// 창을 열고 피아노롤로 들어간다(`enter` = `clip::Open`).
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(fixture(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(fixture(), cx))
+        .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

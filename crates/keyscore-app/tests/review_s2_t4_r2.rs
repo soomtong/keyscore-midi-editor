@@ -1,6 +1,9 @@
 //! S2-T4 적대적 리뷰 2회차의 깨뜨리기 시도 가운데 깨뜨리지 못한 것(통과하는 테스트).
 //! 깨진 시도는 `docs/reports/s2-t4/review-2.md` 부록에 있다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -24,7 +27,7 @@ fn start(cx: &mut TestAppContext, name: &str) -> PathBuf {
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(Project::new(), cx))
+        .open_now(|cx| open_project_window(Project::new(), cx))
         .unwrap();
     render(cx, handle);
     (handle, view)

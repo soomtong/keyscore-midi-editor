@@ -2,6 +2,9 @@
 //! 자리는 이미 넘긴(들린) 박 뒤여야 하고, 이어서 재생하면 그 박이 다시 울리지 않아야 한다.
 //! 기본 가상 포트를 같은 프로세스의 `coremidi` 수신기로 받는다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::{Mutex, MutexGuard, PoisonError, mpsc};
 use std::time::{Duration, Instant};
 
@@ -141,7 +144,7 @@ fn beats() -> Project {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .unwrap();
     (handle, view)

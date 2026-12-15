@@ -1,6 +1,9 @@
 //! S2-T5b: 같은 포트·채널을 나눠 쓰는 트랙의 실효 음색(S2-T5a 이월, SEQ-8·OUT-4).
 //! 실효 음색이 바뀌면(뒤 트랙 삭제, 솔로 이동, 뮤트 변경) 그 채널의 뱅크·프로그램을 다시 보낸다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -106,7 +109,7 @@ fn note_on(pitch: u8) -> impl Fn(&[u8]) -> bool {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .unwrap();
     (handle, view)

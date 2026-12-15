@@ -226,8 +226,16 @@ impl ProjectDocument {
 
     /// 자동 저장본에서 되살린 문서로 표시한다. 원래 파일과 다를 수 있어 「바뀜」이다.
     /// 원래 파일은 읽지 않는다(정체를 위한 메타데이터만 본다, 8.4).
-    pub(crate) fn mark_recovered(&mut self, path: Option<PathBuf>, read_only: Option<ReadOnly>) {
-        self.file_id = path.as_deref().and_then(crate::files::FileId::of);
+    ///
+    /// `file_id`는 복구를 요청한 때(경로를 예약한 때)의 원래 파일 정체다. 창이 열리기 전에 원래 파일이 옮겨져도
+    /// 문서가 그 파일을 알아보게 한다([`Self::set_file`]과 같은 이유, maint 리뷰 2 지적 1).
+    pub(crate) fn mark_recovered(
+        &mut self,
+        path: Option<PathBuf>,
+        file_id: Option<crate::files::FileId>,
+        read_only: Option<ReadOnly>,
+    ) {
+        self.file_id = file_id;
         self.path = path;
         self.read_only = read_only;
         self.dirty = true;
@@ -260,8 +268,16 @@ impl ProjectDocument {
     }
 
     /// 파일에서 읽은 문서로 표시한다.
-    pub(crate) fn set_file(&mut self, path: PathBuf, read_only: Option<ReadOnly>) {
-        self.file_id = crate::files::FileId::of(&path);
+    ///
+    /// `file_id`는 파일을 읽은 때의 정체다. 창은 다음 틱에 열리므로(GPUI 0.3) 그 사이 바깥에서 파일을 옮겨도
+    /// 문서가 옮긴 파일을 알아보게, 붙이는 때가 아니라 읽은 때의 것을 받는다(maint 리뷰 1 지적 2).
+    pub(crate) fn set_file(
+        &mut self,
+        path: PathBuf,
+        file_id: Option<crate::files::FileId>,
+        read_only: Option<ReadOnly>,
+    ) {
+        self.file_id = file_id;
         self.path = Some(path);
         self.read_only = read_only;
     }

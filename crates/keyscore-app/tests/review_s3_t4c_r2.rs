@@ -1,6 +1,9 @@
 //! S3-T4c 적대적 리뷰 2회차의 깨뜨리기 시험(`docs/reports/s3-t4c/review-2.md`). 리뷰 1 뒤 배치 뷰 Step 표시가
 //! `next_step_write`·`plan_step_write`로 실제 확정과 같은 말을 하는지, 리팩터링이 쓰기를 바꾸지 않았는지 본다.
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{Action, AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 use keyscore_app::actions::args::{AccidentalKind, Int, KeyLayout, LengthCode};
@@ -136,7 +139,7 @@ fn open_arrangement_step(
     cursor: u64,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

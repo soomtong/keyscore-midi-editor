@@ -1,6 +1,9 @@
 //! S2-T7c SMF·계이름 텍스트 가져오기·내보내기(IO-2, IO-3, 결정 2026-10-22-s2-t7c-import-export).
 //! 대화상자는 GPUI 시험 플랫폼이 대신 답한다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::{Path, PathBuf};
 
 use gpui_kit::test::TestWindowExt as _;
@@ -21,7 +24,7 @@ fn start(cx: &mut TestAppContext, name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| {
         window.activate_window();
         window.render_frame(cx);

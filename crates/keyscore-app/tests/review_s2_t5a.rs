@@ -2,6 +2,9 @@
 //! 수신기로 받는다. 여기 남은 테스트는 깨뜨리지 못한 시도다. 깨뜨린 시도는
 //! `docs/reports/s2-t5a/review-1.md` 부록에 있다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -169,7 +172,7 @@ fn project(notes: &str) -> Project {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .unwrap();
     (handle, view)

@@ -2,6 +2,9 @@
 //! `docs/reports/s2-t5b/review-3.md` 부록에 있다.
 //! 키는 `simulate_keystrokes`(키 바인딩을 거침), 클릭은 실제 마우스 사건(`window.click`)이다.
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{Action, AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 use keyscore_app::actions::args::{Opt, Real};
@@ -20,7 +23,7 @@ fn start(cx: &mut TestAppContext, name: &str) {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     // 시험 창은 활성이 아니면 포커스·Blur 사건이 나지 않는다(gpui window.rs 3416-3426). 실제 앱처럼
     // 활성으로 둔다.
     cx.update_window(handle, |_, window, _| window.activate_window())

@@ -1,6 +1,9 @@
 //! S4-T3 적대적 리뷰 1회차(`docs/reports/s4-t3/review-1.md`). `brk_`는 결함 재현(지금 실패), `rev_`는 깨지지
 //! 않은 경계 고정. 도우미는 `tests/track_management.rs`를 본떴다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::time::Duration;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -77,7 +80,7 @@ fn open(
     preset: Preset,
     piano_roll: bool,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

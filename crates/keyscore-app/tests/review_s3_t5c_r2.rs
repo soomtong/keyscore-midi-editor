@@ -1,6 +1,9 @@
 //! S3-T5c 적대적 리뷰 2회차 시험(`docs/reports/s3-t5c/review-2.md`). 헤드리스 창, MIDI 없음.
 //! 헬퍼는 `review_s3_t5c.rs`와 같은 꼴이다.
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 use keyscore_app::actions::args::KeyLayout;
@@ -68,7 +71,7 @@ fn step(
     size: Option<(f32, f32)>,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

@@ -1,5 +1,8 @@
 //! S2-T1 앱 창 테스트. GPUI 테스트 컨텍스트에서 실제 창 진입점(`open_project_window`)을 쓴다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -21,7 +24,7 @@ fn temp_settings(name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, project: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .unwrap();
     (handle, view)

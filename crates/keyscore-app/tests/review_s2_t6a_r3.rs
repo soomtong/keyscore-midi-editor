@@ -1,5 +1,8 @@
 //! S2-T6a 적대적 리뷰 3회차: 리뷰 2 대응(18fad47)을 깨뜨리려는 시도. 깨지지 않은 시도만 남긴다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -34,7 +37,7 @@ fn one_track() -> Project {
 
 fn open_project(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(one_track(), cx))
+        .open_now(|cx| open_project_window(one_track(), cx))
         .unwrap();
     activate(cx, handle);
     (handle, view)
@@ -123,7 +126,7 @@ fn effective_of(cx: &mut TestAppContext, name: &str) -> Vec<(Option<String>, Str
 fn dispatched(cx: &mut TestAppContext, handle: AnyWindowHandle, keys: &str) -> Option<String> {
     let strokes: Vec<Keystroke> = keys
         .split_whitespace()
-        .map(|k| Keystroke::parse(k).unwrap())
+        .map(|k| Keystroke::parse_with_os(k, gpui_kit::OperatingSystem::Mac).unwrap())
         .collect();
     cx.update_window(handle, |_, window, cx| {
         let stack = window.context_stack();
@@ -144,7 +147,7 @@ fn menu_keys(cx: &mut TestAppContext, name: &str) -> Option<String> {
         let action = cx.build_action(name, None).unwrap();
         keyscore_app::commands::effective_keys(action.as_ref(), cx).map(|ks| {
             ks.iter()
-                .map(Keystroke::unparse)
+                .map(|k| k.unparse(gpui_kit::OperatingSystem::Mac))
                 .collect::<Vec<_>>()
                 .join(" ")
         })
@@ -169,7 +172,7 @@ fn model_engine_mismatches(cx: &mut TestAppContext) -> Vec<String> {
             let strokes: Vec<Keystroke> = e
                 .keys
                 .split_whitespace()
-                .map(|k| Keystroke::parse(k).unwrap())
+                .map(|k| Keystroke::parse_with_os(k, gpui_kit::OperatingSystem::Mac).unwrap())
                 .collect();
             let (found, _) = keymap.bindings_for_input(&strokes, &stack);
             let first = found.first().map(|b| b.action().name().to_owned());

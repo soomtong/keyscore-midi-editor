@@ -1,6 +1,9 @@
 //! S2-T7b 자동 저장본과 크래시 후 복구(IO-5, 8.4). 시계는 시험 실행기의 `advance_clock`으로 돌린다.
 //! 끝난 세션의 저장본은 모듈 문서(`keyscore_app::autosave`)의 형식대로 시험이 직접 만든다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -29,13 +32,13 @@ fn dir_for(name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }
 
 fn open_file(cx: &mut TestAppContext, path: &Path) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| files::open_path(path, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(path, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }
@@ -621,10 +624,10 @@ fn stale_identity_ignored_when_path_holds_other_file(cx: &mut TestAppContext) {
     let moved = dir.join("old.ksq");
     std::fs::rename(&path, &moved).unwrap();
     write_sample(&path);
-    let (other, _) = cx.update(|cx| files::open_path(&moved, cx)).unwrap();
+    let (other, _) = cx.open_now(|cx| files::open_path(&moved, cx)).unwrap();
     assert_ne!(other, handle);
     // 경로로는 여전히 같은 창이다.
-    let (again, _) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (again, _) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     assert_eq!(again, handle);
 }
 
@@ -636,7 +639,7 @@ fn moved_file_still_matches_remembered_identity(cx: &mut TestAppContext) {
     let (handle, _) = open_file(cx, &path);
     let moved = dir.join("moved.ksq");
     std::fs::rename(&path, &moved).unwrap();
-    let (again, _) = cx.update(|cx| files::open_path(&moved, cx)).unwrap();
+    let (again, _) = cx.open_now(|cx| files::open_path(&moved, cx)).unwrap();
     assert_eq!(again, handle, "옮긴 파일이 두 창에 열렸다");
 }
 
@@ -670,7 +673,7 @@ fn menu_build_uses_cached_recent_labels(cx: &mut TestAppContext) {
     let dir = start(cx, "recent-cache");
     let path = dir.join("a.ksq");
     write_sample(&path);
-    cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     let before = cx.read(files::recent_label_computations);
     for _ in 0..5 {
         let _ = cx.update(|cx| keyscore_app::commands::menus(cx));

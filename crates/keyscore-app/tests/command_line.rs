@@ -1,6 +1,9 @@
 //! S3-T2 명령줄(`:` 접두 ex 명령, 결정 A12), vim 프리셋 키(A2·A8·A10·A11), 시퀀스 대기 중 `Esc`(A13),
 //! `operator::Cancel`, 미리듣기 설정(PRE-1). REQ 5.8, 5.8.1, 7.5, UI-2.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -29,7 +32,7 @@ fn start(cx: &mut TestAppContext, name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, project: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

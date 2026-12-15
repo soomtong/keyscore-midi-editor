@@ -2,6 +2,9 @@
 //! 구성이 같으면 스냅샷을 다시 준비하지 않고, 뱅크·프로그램은 바뀔 때만 보낸다. 시험 목록은
 //! `docs/reports/s3-t4c/plan.md`. 이름 포트는 앱의 추가 가상 포트로 만든다(외부 장치 없이 이름 경로를 탄다).
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -83,7 +86,7 @@ fn event(
 
 /// 피아노롤 Step 모드 창(계이름 레이아웃).
 fn open_step(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

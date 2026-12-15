@@ -2,6 +2,9 @@
 //!
 //! 실패하는 테스트는 리뷰 지적 사항이고, 통과하는 테스트는 회귀 방지로 남긴다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -40,7 +43,7 @@ fn start(cx: &mut TestAppContext, name: &str, user_keymap: Option<&str>) -> Path
 
 fn open(cx: &mut TestAppContext) -> AnyWindowHandle {
     let (handle, _) = cx
-        .update(|cx| open_project_window(Project::new(), cx))
+        .open_now(|cx| open_project_window(Project::new(), cx))
         .unwrap();
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .unwrap();
@@ -105,8 +108,8 @@ fn open_nested(
     inner: &'static str,
 ) -> (AnyWindowHandle, gpui_kit::Entity<Nested>) {
     let (handle, view) = cx
-        .update(|cx| {
-            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, |window, cx| {
+        .open_now(|cx| {
+            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, move |window, cx| {
                 cx.new(|cx| {
                     let focus = cx.focus_handle();
                     window.focus(&focus, cx);
@@ -127,7 +130,10 @@ fn open_nested(
 
 fn strokes(keys: &str) -> Vec<Keystroke> {
     keys.split(' ')
-        .map(|k| Keystroke::parse(k).unwrap_or_else(|e| panic!("{keys}: {e}")))
+        .map(|k| {
+            Keystroke::parse_with_os(k, gpui_kit::OperatingSystem::Mac)
+                .unwrap_or_else(|e| panic!("{keys}: {e}"))
+        })
         .collect()
 }
 
@@ -630,7 +636,10 @@ fn shift_digit_dotted_length_matches_macos_keystroke(cx: &mut TestAppContext) {
     let (handle, _view) = open_nested(cx, "Step", "Dummy");
     // 대조군: 결정 B25 a′(2026-10-24, S3-T3b 반영)로 `shift-N` 표기 바인딩은 지웠다. 실제 입력이 내지 않는
     // `shift-3`은 이제 닿지 않는다.
-    cx.dispatch_keystroke(handle, Keystroke::parse("shift-3").unwrap());
+    cx.dispatch_keystroke(
+        handle,
+        Keystroke::parse_with_os("shift-3", gpui_kit::OperatingSystem::Mac).unwrap(),
+    );
     assert!(!fired.replace(false), "대조군: shift-3 바인딩이 남아 있다");
     cx.dispatch_keystroke(
         handle,

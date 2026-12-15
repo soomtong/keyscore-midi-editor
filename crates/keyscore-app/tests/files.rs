@@ -1,6 +1,9 @@
 //! S2-T7a 새로 만들기·열기·저장·닫기·최근 파일(IO-1, 7.5). 대화상자와 시트는 GPUI 시험 플랫폼이 대신 답한다
 //! (`simulate_new_path_selection`, `simulate_path_prompt_response`, `simulate_prompt_answer`, `simulate_close`).
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::{Path, PathBuf};
 
 use gpui_kit::test::TestWindowExt as _;
@@ -23,7 +26,7 @@ fn start(cx: &mut TestAppContext, name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }
@@ -203,7 +206,7 @@ fn save_existing_path_writes_without_prompt(cx: &mut TestAppContext) {
     let dir = start(cx, "save-existing");
     let path = dir.join("a.ksq");
     write_sample(&path);
-    let (handle, view) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     activate(cx, handle);
     assert!(!dirty(cx, &view));
     touch(cx, handle);
@@ -221,7 +224,7 @@ fn save_as_moves_window_to_new_path(cx: &mut TestAppContext) {
     let first = dir.join("first.ksq");
     write_sample(&first);
     let before = std::fs::read(&first).unwrap();
-    let (handle, view) = cx.update(|cx| files::open_path(&first, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(&first, cx)).unwrap();
     activate(cx, handle);
     touch(cx, handle);
     run(cx, handle, file::SaveAs);
@@ -278,7 +281,7 @@ fn save_write_failure_shows_error_and_stays_dirty(cx: &mut TestAppContext) {
     std::fs::create_dir_all(&sub).unwrap();
     let path = sub.join("a.ksq");
     write_sample(&path);
-    let (handle, view) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     activate(cx, handle);
     touch(cx, handle);
     std::fs::remove_dir_all(&sub).unwrap();
@@ -298,7 +301,7 @@ fn save_as_to_path_open_in_other_window_is_refused(cx: &mut TestAppContext) {
     let taken = dir.join("taken.ksq");
     write_sample(&taken);
     let before = std::fs::read(&taken).unwrap();
-    let (_, _other) = cx.update(|cx| files::open_path(&taken, cx)).unwrap();
+    let (_, _other) = cx.open_now(|cx| files::open_path(&taken, cx)).unwrap();
     let (handle, view) = open(cx, Project::new());
     touch(cx, handle);
     run(cx, handle, file::SaveAs);
@@ -322,7 +325,7 @@ fn newer_version_opens_read_only_and_save_offers_save_as(cx: &mut TestAppContext
     )
     .unwrap();
     let before = std::fs::read(&path).unwrap();
-    let (handle, view) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     activate(cx, handle);
     assert_eq!(read_only(cx, &view), Some(ReadOnly::NewerFormat(7)));
     assert!(
@@ -360,7 +363,7 @@ fn newer_version_save_cancel_keeps_original(cx: &mut TestAppContext) {
     let path = dir.join("future.ksq");
     std::fs::write(&path, r#"{"format_version": 2}"#).unwrap();
     let before = std::fs::read(&path).unwrap();
-    let (handle, view) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     activate(cx, handle);
     touch(cx, handle);
     run(cx, handle, file::Save);
@@ -379,7 +382,7 @@ fn save_read_only_permission_file_refuses_and_keeps_original(cx: &mut TestAppCon
     write_sample(&path);
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o444)).unwrap();
     let before = std::fs::read(&path).unwrap();
-    let (handle, view) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     activate(cx, handle);
     touch(cx, handle);
     run(cx, handle, file::Save);
@@ -481,17 +484,17 @@ fn open_same_path_twice_activates_existing_window(cx: &mut TestAppContext) {
     let dir = start(cx, "open-twice");
     let path = dir.join("tune.ksq");
     write_sample(&path);
-    let (first, _) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (first, _) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     let (other, _) = open(cx, Project::new());
     touch(cx, other);
-    let (again, _) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (again, _) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     cx.run_until_parked();
     assert_eq!(again, first);
     assert_eq!(windows(cx).len(), 2);
     // 다른 이름(상대 경로, `..`)으로 가리켜도 같은 파일이다.
     let roundabout = dir.join("sub/../tune.ksq");
     std::fs::create_dir_all(dir.join("sub")).unwrap();
-    let (third, _) = cx.update(|cx| files::open_path(&roundabout, cx)).unwrap();
+    let (third, _) = cx.open_now(|cx| files::open_path(&roundabout, cx)).unwrap();
     assert_eq!(third, first);
     assert_eq!(windows(cx).len(), 2);
 }
@@ -520,7 +523,7 @@ fn open_recent_missing_file_without_window_shows_error_in_new_window(cx: &mut Te
     let dir = start(cx, "recent-missing");
     let path = dir.join("gone.ksq");
     write_sample(&path);
-    let (handle, _) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (handle, _) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.remove_window())
         .unwrap();
     cx.run_until_parked();
@@ -572,7 +575,7 @@ fn close_dirty_window_dont_save_closes(cx: &mut TestAppContext) {
     let path = dir.join("a.ksq");
     write_sample(&path);
     let before = std::fs::read(&path).unwrap();
-    let (handle, _) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (handle, _) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     activate(cx, handle);
     touch(cx, handle);
     assert!(!simulate_close(cx, handle));
@@ -587,7 +590,7 @@ fn close_dirty_window_save_writes_then_closes(cx: &mut TestAppContext) {
     let dir = start(cx, "close-save");
     let path = dir.join("a.ksq");
     write_sample(&path);
-    let (handle, view) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     activate(cx, handle);
     touch(cx, handle);
     let expected = text_of(cx, &view);
@@ -700,9 +703,9 @@ fn recent_files_are_recorded_deduped_and_capped(cx: &mut TestAppContext) {
         paths.push(p);
     }
     for p in &paths {
-        cx.update(|cx| files::open_path(p, cx)).unwrap();
+        cx.open_now(|cx| files::open_path(p, cx)).unwrap();
     }
-    cx.update(|cx| files::open_path(&paths[3], cx)).unwrap();
+    cx.open_now(|cx| files::open_path(&paths[3], cx)).unwrap();
     let recent = cx.update(|cx| files::recent_files(cx));
     assert_eq!(recent.len(), MAX_RECENT_FILES);
     assert_eq!(recent[0], paths[3].canonicalize().unwrap());
@@ -741,7 +744,7 @@ fn recent_files_menu_and_palette_list_entries(cx: &mut TestAppContext) {
     let c = dir.join("solo.ksq");
     for p in [&a, &b, &c] {
         write_sample(p);
-        cx.update(|cx| files::open_path(p, cx)).unwrap();
+        cx.open_now(|cx| files::open_path(p, cx)).unwrap();
     }
     let menus = cx.update(|cx| keyscore_app::commands::menus(cx));
     let file_menu = menus.iter().find(|m| m.name == "파일").expect("파일 메뉴");

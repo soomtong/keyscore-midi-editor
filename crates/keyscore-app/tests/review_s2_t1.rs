@@ -1,5 +1,8 @@
 //! S2-T1 적대적 리뷰 1회차. 설정 저장·복원, 접힌 패널, 포커스 밖 Action, 디바운스, 팔레트를 깨뜨려 본다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -23,7 +26,7 @@ fn temp_settings(name: &str) -> PathBuf {
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(Project::new(), cx))
+        .open_now(|cx| open_project_window(Project::new(), cx))
         .unwrap();
     draw(cx, handle);
     (handle, view)

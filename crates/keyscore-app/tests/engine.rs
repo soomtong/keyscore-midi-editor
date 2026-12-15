@@ -1,6 +1,9 @@
 //! S2-T5a MIDI 엔진 연결과 트랜스포트 Action. 기본 가상 포트를 같은 프로세스의 `coremidi` 수신기로 받는다
 //! (keyscore-midi 스케줄러 테스트와 같은 루프백).
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -138,7 +141,7 @@ fn project(notes: &str) -> Project {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .unwrap();
     (handle, view)

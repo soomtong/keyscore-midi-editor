@@ -4,6 +4,9 @@
 //! 켰다. 팔레트·상태줄 모드 메뉴·툴바는 실행 함수 `keyscore_app::dispatch::run_action` 하나를 거치고, 그
 //! 함수가 카운트를 먼저 비운다. 메뉴 막대 경로는 결정 C의 한계라 실행 함수 경로로 바꿨다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::any::TypeId;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -91,8 +94,8 @@ fn open_probe(cx: &mut TestAppContext, stack: &[&str]) -> (AnyWindowHandle, Seen
     let seen = Rc::new(RefCell::new(Vec::new()));
     let seen_in = seen.clone();
     let handle = cx
-        .update(|cx| {
-            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, |window, cx| {
+        .open_now(|cx| {
+            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, move |window, cx| {
                 cx.new(|cx| {
                     let focus = cx.focus_handle();
                     window.focus(&focus, cx);

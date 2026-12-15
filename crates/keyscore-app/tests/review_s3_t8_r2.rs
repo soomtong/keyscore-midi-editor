@@ -5,6 +5,9 @@
 //! 한 번의 창 갱신 안에서 스케줄러가 비우는 속도(1 ms에 64개)보다 빨리 거듭 불러 큐를 채운다(메트로놈 토글
 //! Action은 디버그 빌드에서 그보다 느려 채우지 못했다).
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -93,7 +96,7 @@ fn beats() -> Project {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .unwrap();
     (handle, view)

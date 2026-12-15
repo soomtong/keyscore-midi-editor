@@ -1,6 +1,9 @@
 //! S3-T4c 적대적 리뷰 3회차의 확인 시험(`docs/reports/s3-t4c/review-3.md`). 리뷰 2 지적 1의 수정
 //! (`next_step_write`가 다음 음 키의 `step_key` → `step_commit` 차례를 따름)이 세 모습을 서로 겹쳐도 지키는지 본다.
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{Action, AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 use keyscore_app::actions::args::{KeyLayout, LengthCode};
@@ -136,7 +139,7 @@ fn open_arrangement_step(
     cursor: u64,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

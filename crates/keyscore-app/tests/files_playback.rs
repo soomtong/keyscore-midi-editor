@@ -1,6 +1,9 @@
 //! S2-T7a: 창 닫기 훅에서 재생을 멈춘다(S2-T5a 이월). 시험이 뷰의 강한 참조를 쥐고 있어 뷰 해제(`on_release`)는
 //! 일어나지 않는다. 그래도 닫으면 노트가 꺼져야 한다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -104,7 +107,9 @@ fn play(cx: &mut TestAppContext, handle: AnyWindowHandle) {
 #[gpui_kit::test]
 fn closing_playing_window_stops_transport_in_close_hook(cx: &mut TestAppContext) {
     let lb = start(cx, "close-hook");
-    let (handle, view) = cx.update(|cx| open_project_window(project(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(project(), cx))
+        .unwrap();
     play(cx, handle);
     assert!(wait_for(&lb.rx, note_on), "Note On 60");
     assert!(VisualTestContext::from_window(handle, cx).simulate_close());
@@ -119,7 +124,9 @@ fn closing_playing_window_stops_transport_in_close_hook(cx: &mut TestAppContext)
 #[gpui_kit::test]
 fn closing_dirty_playing_window_stops_after_dont_save(cx: &mut TestAppContext) {
     let lb = start(cx, "close-dirty");
-    let (handle, view) = cx.update(|cx| open_project_window(project(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(project(), cx))
+        .unwrap();
     cx.update_window(handle, |_, window, cx| {
         window.activate_window();
         window.dispatch_action(Box::new(keyscore_app::actions::track::New), cx);

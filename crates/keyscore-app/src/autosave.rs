@@ -187,16 +187,24 @@ pub fn offer_recovery(cx: &mut App) {
         remove_dead_locks(&autosave_dir(cx), &cx.global::<Session>().id.clone());
         return;
     }
-    let host = crate::files::active_project_window(cx)
-        .or_else(|| project_windows(cx).into_iter().next())
-        .or_else(|| {
-            crate::open_project_window(Project::new(), cx)
-                .ok()
-                .map(|(_, v)| v)
-        });
-    let Some(host) = host else {
+    let host =
+        crate::files::active_project_window(cx).or_else(|| project_windows(cx).into_iter().next());
+    if let Some(host) = host {
+        ask_recovery(good, corrupt, host, cx);
         return;
-    };
+    }
+    // 띄울 창이 없으면 빈 창을 열고, 열린 뒤 그 창에 묻는다(GPUI 0.3은 창을 다음 틱에 연다).
+    let opening = crate::open_project_window(Project::new(), cx);
+    cx.spawn(async move |cx| {
+        if let Ok((_, host)) = opening.await {
+            cx.update(|cx| ask_recovery(good, corrupt, host, cx));
+        }
+    })
+    .detach();
+}
+
+/// 복구 시트를 `host`에 띄우고 답에 따라 복구하거나 버린다.
+fn ask_recovery(good: Vec<Recoverable>, corrupt: usize, host: Entity<ProjectWindow>, cx: &mut App) {
     let message = format!(
         "KeyScore가 예기치 않게 끝났다. 저장하지 않은 프로젝트 {}개를 복구하겠는가?",
         good.len()
@@ -604,10 +612,26 @@ fn remove_dead_locks(dir: &Path, own: &str) {
     }
 }
 
+/// 복구할 저장본 하나의 창 요청과, 창이 열린 뒤 쓸 것들.
+struct Restoring {
+    opening: crate::OpenWindowTask,
+    key: String,
+    read_only: Option<ReadOnly>,
+    path: Option<PathBuf>,
+    /// 경로를 예약한 때의 원래 파일 정체.
+    file_id: Option<crate::files::FileId>,
+    original_path: Option<PathBuf>,
+    pid: Option<u32>,
+    claim: fs::File,
+    reservation: Option<crate::files::Reservation>,
+}
+
+/// 고른 저장본들을 창으로 연다. 저장본 잠금과 경로 예약은 지금(창 요청 전에) 동기로 잡고, 창에 붙이는 일은 창이
+/// 열린 뒤 한다(GPUI 0.3은 창을 다음 틱에 연다).
 fn recover(good: Vec<Recoverable>, host: &Entity<ProjectWindow>, cx: &mut App) {
     let dir = autosave_dir(cx);
-    let mut restored = false;
     let mut taken = 0usize;
+    let mut requests = Vec::new();
     for item in good {
         // 시트가 떠 있는 동안 다른 실행이 가져갔으면 건드리지 않는다. 창을 열기 전에 내용 파일을 잠가, 같은
         // 저장본을 받은 다른 실행이 같은 순간 [복구]해도 한쪽만 연다(리뷰 4 지적 3).
@@ -622,45 +646,101 @@ fn recover(good: Vec<Recoverable>, host: &Entity<ProjectWindow>, cx: &mut App) {
             taken += 1;
             continue;
         };
-        // 같은 파일을 이미 연 창이 있으면 경로 없이 연다(같은 파일 두 창 금지).
+        // 같은 파일을 이미 연 창이 있거나 여는 중이면 경로 없이 연다(같은 파일 두 창 금지). 창이 열려 경로가 붙기
+        // 전까지 경로를 예약해, 이번 복구의 다른 저장본과 그 사이의 파일 열기가 같은 파일로 창을 하나 더 열지 않게
+        // 한다.
         let path = item
             .path
             .clone()
             .filter(|p| !crate::files::is_open_anywhere(p, cx));
-        let Ok((handle, view)) = crate::open_project_window(item.project, cx) else {
-            continue;
-        };
-        restored = true;
-        view.update(cx, |w, cx| {
-            w.document()
-                .update(cx, |d, _| d.mark_recovered(path.clone(), item.read_only));
-            // 저장본을 이 세션 것으로 가져온다(다시 복구 대상이 되지 않게). 다시 쓰기 전에 내용 파일을 잠가,
-            // 쓰기가 실패해도 다른 실행이 가져가지 않게 한다.
-            w.autosave.key.clone_from(&item.key);
-            remove_generation_temps(&dir, &item.key);
-            w.autosave.claim = Some(claim);
-            if let Some(job) = w.prepare_autosave(cx) {
-                let result = job.write();
-                w.finish_autosave(&job, result, cx);
+        let file_id = path.as_deref().and_then(crate::files::FileId::of);
+        let reservation = path
+            .clone()
+            .map(|p| crate::files::reserve_with_id(p, file_id, cx));
+        let opening = crate::open_project_window(item.project, cx);
+        requests.push(Restoring {
+            opening,
+            key: item.key,
+            read_only: item.read_only,
+            path,
+            file_id,
+            original_path: item.path,
+            pid: item.pid,
+            claim,
+            reservation,
+        });
+    }
+    let host = host.clone();
+    cx.spawn(async move |cx| {
+        let mut restored = false;
+        for request in requests {
+            let Restoring {
+                opening,
+                key,
+                read_only,
+                path,
+                file_id,
+                original_path,
+                pid,
+                claim,
+                reservation,
+            } = request;
+            // 창을 열지 못하면 잠금(`claim`)과 예약은 여기서 놓인다(drop).
+            let Ok((handle, view)) = opening.await else {
+                continue;
+            };
+            restored = true;
+            cx.update(|cx| {
+                let dir = autosave_dir(cx);
+                view.update(cx, |w, cx| {
+                    w.document().update(cx, |d, _| {
+                        d.mark_recovered(path.clone(), file_id, read_only);
+                    });
+                    // 저장본을 이 세션 것으로 가져온다(다시 복구 대상이 되지 않게). 다시 쓰기 전에 내용 파일을
+                    // 잠가, 쓰기가 실패해도 다른 실행이 가져가지 않게 한다.
+                    w.autosave.key.clone_from(&key);
+                    remove_generation_temps(&dir, &key);
+                    w.autosave.claim = Some(claim);
+                    if let Some(job) = w.prepare_autosave(cx) {
+                        let result = job.write();
+                        w.finish_autosave(&job, result, cx);
+                    }
+                });
+                if let Some(reservation) = reservation {
+                    reservation.release(cx);
+                }
+                let _ = handle.update(cx, |_, window, cx| {
+                    view.read(cx).refresh_file_state(window, cx);
+                });
+                crate::port_mapping::offer(&view, cx);
+                remove_stale_temps(original_path.as_deref(), pid);
+            });
+        }
+        cx.update(|cx| {
+            remove_dead_locks(&autosave_dir(cx), &cx.global::<Session>().id.clone());
+            if taken > 0 {
+                // 시트에 이름이 떴는데 창이 열리지 않는 이유를 알린다(리뷰 1 제안 6). 그 실행이 창을 열었으니
+                // 손실은 없다
+                crate::window::say_everywhere(
+                    cx,
+                    &format!(
+                        "다른 KeyScore 실행이 먼저 복구한 프로젝트 {taken}개는 여기서 열지 않았다"
+                    ),
+                );
+            }
+            let host_open = cx.windows().contains(&host.read(cx).window_handle());
+            // 창이 열리는 사이 시트 창에서 저장 같은 흐름이 시작됐으면(대화상자가 떠 있다) 닫지 않는다. 닫으면
+            // 대화상자의 답이 보이지 않는 창의 문서를 쓴다(파일 열기의 `settle_opened`와 같다, maint 리뷰 3 지적 1).
+            if restored
+                && host_open
+                && !host.read(cx).file_flow
+                && host.read(cx).document().read(cx).is_pristine()
+            {
+                crate::files::close_now_sync(&host, cx);
             }
         });
-        let _ = handle.update(cx, |_, window, cx| {
-            view.read(cx).refresh_file_state(window, cx);
-        });
-        crate::port_mapping::offer(&view, cx);
-        remove_stale_temps(item.path.as_deref(), item.pid);
-    }
-    remove_dead_locks(&dir, &cx.global::<Session>().id.clone());
-    if taken > 0 {
-        // 시트에 이름이 떴는데 창이 열리지 않는 이유를 알린다(리뷰 1 제안 6). 그 실행이 창을 열었으니 손실은 없다
-        crate::window::say_everywhere(
-            cx,
-            &format!("다른 KeyScore 실행이 먼저 복구한 프로젝트 {taken}개는 여기서 열지 않았다"),
-        );
-    }
-    if restored && host.read(cx).document().read(cx).is_pristine() {
-        crate::files::close_now_sync(host, cx);
-    }
+    })
+    .detach();
 }
 
 fn discard(good: &[Recoverable], cx: &mut App) {

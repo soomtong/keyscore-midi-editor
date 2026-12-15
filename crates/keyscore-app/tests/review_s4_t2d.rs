@@ -1,6 +1,9 @@
 //! S4-T2d 적대적 리뷰 1회차의 깨뜨리기 시험. `brk_`는 리뷰 시점에 실패하는(결함을 재현하는) 시험, `rev_`는 시도했으나
 //! 깨지지 않은 경계를 고정한다. 헤드리스 창 도우미는 `arrangement_vim.rs`를 본뜬다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::time::Duration;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -81,7 +84,9 @@ fn setup_with(
     preset: Preset,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name, preset);
-    let (handle, view) = cx.update(|cx| open_project_window(fixture(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(fixture(), cx))
+        .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

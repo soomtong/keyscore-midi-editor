@@ -1,6 +1,9 @@
 //! S2-T1 적대적 리뷰 2회차. 리뷰 1 지적 2·3·4의 수정과 받아들인 제안(여러 창 병합, `.bak` 백업,
 //! 필드 단위 기본값, 종료 때 저장)을 주변 변형으로 깨뜨려 본다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -21,7 +24,7 @@ fn temp_settings(name: &str) -> PathBuf {
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(Project::new(), cx))
+        .open_now(|cx| open_project_window(Project::new(), cx))
         .unwrap();
     draw(cx, handle);
     (handle, view)

@@ -1,6 +1,9 @@
 //! S2-T5d 포트 감시와 재연결(OUT-1, OUT-3, UI-5). 같은 프로세스의 `coremidi` 가상 목적지를 다른 앱의 입력
 //! 포트처럼 만들고 지웠다 다시 만든다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -46,7 +49,7 @@ fn start(cx: &mut TestAppContext, tag: &str, monitor: bool) -> String {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

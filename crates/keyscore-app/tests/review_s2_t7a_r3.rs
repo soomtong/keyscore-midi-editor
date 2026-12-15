@@ -1,6 +1,9 @@
 //! S2-T7a 적대적 리뷰 3회차(`docs/reports/s2-t7a/review-3.md`). 깨뜨리지 못한 시도만 남긴다. 깨뜨린 시도는
 //! 리뷰 문서 부록에 있다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::{Path, PathBuf};
 
 use gpui_kit::test::TestWindowExt as _;
@@ -24,13 +27,13 @@ fn start(cx: &mut TestAppContext, name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }
 
 fn open_file(cx: &mut TestAppContext, path: &Path) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| files::open_path(path, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(path, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }
@@ -172,7 +175,7 @@ fn review_r3_rename_after_save_activates_existing_window(cx: &mut TestAppContext
     assert!(!dirty(cx, &view));
     let renamed = dir.join("b.ksq");
     std::fs::rename(&path, &renamed).unwrap();
-    let (again, _) = cx.update(|cx| files::open_path(&renamed, cx)).unwrap();
+    let (again, _) = cx.open_now(|cx| files::open_path(&renamed, cx)).unwrap();
     assert_eq!(again, handle);
 }
 
@@ -188,7 +191,7 @@ fn review_r3_old_file_after_save_as_opens_in_new_window(cx: &mut TestAppContext)
     run(cx, handle, file::SaveAs);
     answer_new_path(cx, Some(copy.clone()));
     assert_eq!(doc_path(cx, &view), Some(copy.canonicalize().unwrap()));
-    let (other, _) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (other, _) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     assert_ne!(other, handle, "옛 파일이 새 파일의 창으로 묶였다");
 }
 
@@ -222,7 +225,7 @@ fn review_r3_copy_made_after_open_opens_separately(cx: &mut TestAppContext) {
     let (handle, _) = open_file(cx, &path);
     let copy = dir.join("copy.ksq");
     std::fs::copy(&path, &copy).unwrap();
-    let (other, _) = cx.update(|cx| files::open_path(&copy, cx)).unwrap();
+    let (other, _) = cx.open_now(|cx| files::open_path(&copy, cx)).unwrap();
     assert_ne!(other, handle);
 }
 
@@ -234,7 +237,7 @@ fn review_r3_atomic_rewrite_same_path_still_activates(cx: &mut TestAppContext) {
     write_sample(&path);
     let (handle, _) = open_file(cx, &path);
     rewrite_atomically(&path, ksq::to_string(&sample()).as_bytes());
-    let (again, _) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (again, _) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     assert_eq!(again, handle);
 }
 

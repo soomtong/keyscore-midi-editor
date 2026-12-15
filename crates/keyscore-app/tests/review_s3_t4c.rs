@@ -1,6 +1,9 @@
 //! S3-T4c 적대적 리뷰 1회차의 깨뜨리기 시험(`docs/reports/s3-t4c/review-1.md`). 배치 뷰 Step 표시가 실제 쓰기와
 //! 같은 말을 하는지, 정지 중 미리듣기의 기억(경로표·음색)이 어긋나지 않는지 본다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -82,7 +85,7 @@ fn set_cursor(
 }
 
 fn open_window(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

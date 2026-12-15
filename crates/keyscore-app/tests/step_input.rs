@@ -1,6 +1,9 @@
 //! S3-T4a Step 입력(REQ 5.1, 5.6, 5.10, 5.11). 헤드리스 창에서 키를 눌러 문서·커서·상태줄을 본다. 규칙은
 //! `docs/decisions/2026-10-29-s3-t4-step-input-details.md`, 시험 목록은 `docs/reports/s3-t4a/plan.md`.
 
+mod support;
+use support::OpenNow as _;
+
 use std::time::Duration;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -116,7 +119,7 @@ fn setup(
     p: Project,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();
@@ -722,7 +725,8 @@ fn status_shows_length_octave_and_composition(cx: &mut TestAppContext) {
 /// Step 경로에서 키 하나가 내는 Action 이름.
 fn action_for(cx: &mut TestAppContext, handle: AnyWindowHandle, key: &str) -> Option<String> {
     cx.update_window(handle, |_, window, cx| {
-        let stroke = gpui_kit::Keystroke::parse(key).unwrap();
+        let stroke =
+            gpui_kit::Keystroke::parse_with_os(key, gpui_kit::OperatingSystem::Mac).unwrap();
         let stack = window.context_stack();
         let (found, _) = cx
             .key_bindings()

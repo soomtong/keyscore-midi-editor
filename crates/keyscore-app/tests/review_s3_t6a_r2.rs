@@ -6,10 +6,13 @@
     dead_code
 )]
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{
     AnyWindowHandle, AppContext as _, Entity, Modifiers, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollDelta, ScrollWheelEvent, TestAppContext,
+    MouseMoveEvent, MouseUpEvent, Pixels, Point, ScrollDelta, ScrollEvent, TestAppContext,
     TouchPhase, VisualTestContext, point, px,
 };
 use keyscore_app::actions::args::LengthCode;
@@ -105,7 +108,9 @@ fn setup(
     preset: Preset,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name, preset);
-    let (handle, view) = cx.update(|cx| open_project_window(project(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(project(), cx))
+        .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();
@@ -345,11 +350,12 @@ fn mode_event(
 }
 
 fn wheel(cx: &mut TestAppContext, handle: AnyWindowHandle, at: Point<Pixels>, dx: f32, dy: f32) {
-    VisualTestContext::from_window(handle, cx).simulate_event(ScrollWheelEvent {
+    VisualTestContext::from_window(handle, cx).simulate_event(ScrollEvent {
         position: at,
         delta: ScrollDelta::Pixels(point(px(dx), px(dy))),
         modifiers: none(),
         touch_phase: TouchPhase::Moved,
+        source: gpui_kit::ScrollSource::Pointer,
     });
     cx.run_until_parked();
     render(cx, handle);
@@ -363,11 +369,12 @@ fn wheel_mods(
     dy: f32,
     modifiers: Modifiers,
 ) {
-    VisualTestContext::from_window(handle, cx).simulate_event(ScrollWheelEvent {
+    VisualTestContext::from_window(handle, cx).simulate_event(ScrollEvent {
         position: at,
         delta: ScrollDelta::Pixels(point(px(dx), px(dy))),
         modifiers,
         touch_phase: TouchPhase::Moved,
+        source: gpui_kit::ScrollSource::Pointer,
     });
     cx.run_until_parked();
     render(cx, handle);

@@ -7,9 +7,9 @@ use std::rc::Rc;
 
 use gpui_kit::{
     App, BorderStyle, Bounds, ContentMask, DispatchPhase, Element, ElementId, GlobalElementId,
-    Hitbox, HitboxBehavior, Hsla, InspectorElementId, IntoElement, LayoutId, Modifiers,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PinchEvent, Pixels, ScrollDelta,
-    ScrollWheelEvent, Style, Window, fill, point, px, quad, relative, size,
+    Hitbox, HitboxBehavior, Hsla, InspectorElementId, LayoutId, Modifiers, MouseButton,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, PinchEvent, Pixels, ScrollDelta, ScrollEvent,
+    Style, Window, fill, point, px, quad, relative, size,
 };
 use keyscore_core::{Tick, TrackId};
 
@@ -155,14 +155,6 @@ impl PianoRollElement {
     }
 }
 
-impl IntoElement for PianoRollElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
 impl Element for PianoRollElement {
     type RequestLayoutState = ();
     type PrepaintState = Hitbox;
@@ -260,7 +252,7 @@ impl Element for PianoRollElement {
             let inner = state.inner().borrow();
             let scene = &inner.scene;
             window.with_content_mask(Some(ContentMask { bounds }), |window| {
-                window.paint_layer(bounds, |window| self.paint_scene(scene, bounds, window))
+                window.paint_layer(|window| self.paint_scene(scene, bounds, window))
             })
         };
         state.inner().borrow_mut().painted = painted;
@@ -489,7 +481,7 @@ impl PianoRollElement {
             }
             window.refresh();
         });
-        window.on_mouse_event(move |event: &ScrollWheelEvent, phase, window, cx| {
+        window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
             if phase != DispatchPhase::Bubble || !wheel_hit.should_handle_scroll(window) {
                 return;
             }

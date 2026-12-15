@@ -1,5 +1,8 @@
 //! S3-T5 적대적 리뷰 2회차의 깨뜨리기 시험. 헬퍼는 `keyboard_view_ui.rs`·`review_s3_t5.rs`와 같다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::time::Duration;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -94,7 +97,7 @@ fn open(
     piano_roll: bool,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

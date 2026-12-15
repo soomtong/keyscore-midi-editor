@@ -1,6 +1,9 @@
 //! S3-T5b 적대적 리뷰 1회차의 깨뜨리기 시험. 헬퍼는 `keyboard_view_ui.rs`와 같다. 결정
 //! `docs/decisions/2026-10-31-keyboard-view-direct-labels.md` 1–3.
 
+mod support;
+use support::OpenNow as _;
+
 use std::time::Duration;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -91,7 +94,7 @@ fn step(
             }
         });
     });
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

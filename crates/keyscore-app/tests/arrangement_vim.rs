@@ -2,6 +2,9 @@
 //! 창에서 vim 프리셋으로 키를 눌러 문서·선택·커서·모드·상태줄을 본다. 시험 목록은 `docs/reports/s4-t2d/plan.md`,
 //! 규칙은 결정 `2026-12-11-s4-t2-clip-operations.md` 6절.
 
+mod support;
+use support::OpenNow as _;
+
 use std::time::Duration;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -79,7 +82,9 @@ fn setup_with(
     preset: Preset,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name, preset);
-    let (handle, view) = cx.update(|cx| open_project_window(fixture(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(fixture(), cx))
+        .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

@@ -1,6 +1,9 @@
 //! S3-T4b vim Step 진입·덮어쓰기·`Shift` 조합, 계이름 MML 호환, 설정 창(REQ 5.1, 5.6, 5.8.1, 5.11). 규칙은
 //! `docs/decisions/2026-10-30-s3-t4b-vim-step-mml.md`, 시험 목록은 `docs/reports/s3-t4b/plan.md`.
 
+mod support;
+use support::OpenNow as _;
+
 use std::time::Duration;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -123,7 +126,7 @@ fn setup(
     p: Project,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();
@@ -226,7 +229,8 @@ fn plain(code: LengthCode) -> StepLength {
 /// 지금 키 컨텍스트에서 키 하나가 내는 Action 이름.
 fn action_for(cx: &mut TestAppContext, handle: AnyWindowHandle, key: &str) -> Option<String> {
     cx.update_window(handle, |_, window, cx| {
-        let stroke = gpui_kit::Keystroke::parse(key).unwrap();
+        let stroke =
+            gpui_kit::Keystroke::parse_with_os(key, gpui_kit::OperatingSystem::Mac).unwrap();
         let stack = window.context_stack();
         let (found, _) = cx
             .key_bindings()
@@ -612,7 +616,7 @@ fn preview_from_bar_leaves_step_and_plays_from_bar_start(cx: &mut TestAppContext
     };
     cx.update(|cx| engine::install(cx, &options)).unwrap();
     let (handle, view) = cx
-        .update(|cx| open_project_window(project(&[(0, 2 * BAR, &[(0, 960, 60)])]), cx))
+        .open_now(|cx| open_project_window(project(&[(0, 2 * BAR, &[(0, 960, 60)])]), cx))
         .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();

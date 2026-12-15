@@ -5,6 +5,9 @@
 //! 보이는 모양 비교의 표시 지우기가 살아 있는 다른 포트의 표시를 지우는 경로. `CoreMIDI`를 쓰는 시험은 자식
 //! 프로세스에서 혼자 돈다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
@@ -34,7 +37,7 @@ fn dir_for(name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| {
         window.activate_window();
         window.render_frame(cx);
@@ -415,7 +418,7 @@ fn live_mapped_mark_survives_adding_and_renaming_other_ports(cx: &mut TestAppCon
     let device = unique("stale dev");
     let path = dir.join("song.ksq");
     std::fs::write(&path, ksq::to_string(&project_on(&device))).unwrap();
-    let (_handle, _view) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (_handle, _view) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     cx.run_until_parked();
     answer(cx, MAP);
     assert_eq!(mapped_ports(cx), vec![device.clone()]);

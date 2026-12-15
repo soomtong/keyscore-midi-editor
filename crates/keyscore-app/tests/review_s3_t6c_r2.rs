@@ -3,6 +3,9 @@
 //! `review_s3_t6c_r1.rs`를 본떴다.
 #![allow(dead_code)]
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{
     Action, AnyWindowHandle, AppContext as _, Bounds, Entity, Modifiers, MouseButton,
@@ -43,7 +46,7 @@ fn open(
     p: Project,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

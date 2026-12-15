@@ -1,6 +1,9 @@
 //! S4-T3 트랙 관리와 `Tab` 트랙 이동(SEQ-7, SEQ-8, 5.8, 5.8.1, 5.11). 규칙은
 //! `docs/decisions/2026-12-11-s4-t3-track-management.md`, 시험 목록은 `docs/reports/s4-t3/plan.md`.
 
+mod support;
+use support::OpenNow as _;
+
 use std::time::Duration;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -78,7 +81,7 @@ fn open(
     preset: Preset,
     piano_roll: bool,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

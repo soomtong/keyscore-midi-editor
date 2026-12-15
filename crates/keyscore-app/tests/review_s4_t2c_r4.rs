@@ -2,6 +2,9 @@
 //! `extend_selection` 기준 트랙 확인뿐이다. `brk_`는 리뷰 시점에 실패하는 시험, `rev_`는 시도했으나 깨지지 않은
 //! 경계를 고정한다. 도우미는 `review_s4_t2c_r3.rs`를 본뜬다.
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{Action, AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 use keyscore_app::actions::{edit, track};
@@ -63,7 +66,7 @@ fn render(cx: &mut TestAppContext, handle: AnyWindowHandle) {
 }
 
 fn open(cx: &mut TestAppContext, project: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

@@ -326,6 +326,7 @@ impl ProjectWindow {
                     .capture_any_mouse_down(cx.listener(|this, e: &MouseDownEvent, window, cx| {
                         this.transport_field_press(Field::Tempo, e, window, cx);
                     }))
+                    .on_any_mouse_down(Self::mark_field_press(cx))
                     .capture_key_down(cx.listener(|this, e: &KeyDownEvent, window, cx| {
                         this.field_key_down(Field::Tempo, e, window, cx);
                     }))
@@ -340,6 +341,7 @@ impl ProjectWindow {
                     .capture_any_mouse_down(cx.listener(|this, e: &MouseDownEvent, window, cx| {
                         this.transport_field_press(Field::Meter, e, window, cx);
                     }))
+                    .on_any_mouse_down(Self::mark_field_press(cx))
                     .capture_key_down(cx.listener(|this, e: &KeyDownEvent, window, cx| {
                         this.field_key_down(Field::Meter, e, window, cx);
                     }))

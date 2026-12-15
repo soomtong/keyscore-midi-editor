@@ -1,6 +1,9 @@
 //! S3-T3d 적대적 리뷰 1회차의 깨뜨리기 시험(`docs/reports/s3-t3d/review-1.md`). 도우미는 `tests/song_end.rs`와
 //! 같다. 감시 작업의 수명(다른 창 재생, 일시정지·재개)을 본다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -135,7 +138,7 @@ fn project(length: u64, notes: &str) -> Project {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .unwrap();
     (handle, view)
