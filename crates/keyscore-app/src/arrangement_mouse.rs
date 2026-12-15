@@ -118,6 +118,20 @@ impl ProjectWindow {
             .track(track)
             .and_then(|t| m::clip_at(t, tick))
             .map(|id| (track, id));
+        // 커서 칸은 스텝으로 내린 틱이라 시작이 스텝에 맞지 않는 클립을 누르면 앞 클립(또는 틈)에 떨어진다. 커서는
+        // 누른 클립 안에 와야 한다(MS-5, 더블클릭이 그 클립을 연다, S4-T4a 리뷰 1 지적 1).
+        if let Some((_, id)) = hit {
+            let start = self
+                .document
+                .read(cx)
+                .project()
+                .track(track)
+                .and_then(|t| t.clip(id))
+                .map(|c| c.start().get());
+            if let Some(start) = start.filter(|&s| s > cell.1.get()) {
+                self.put_cursor(start, cx);
+            }
+        }
         if press.click_count == 2 {
             match hit {
                 // 커서는 이미 그 클립 안이다. 뷰 전환은 키 `Enter`처럼 선택을 비운다(결정 3절 6).

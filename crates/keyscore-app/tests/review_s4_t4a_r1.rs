@@ -416,15 +416,15 @@ fn double_click_on_unaligned_clip_opens_that_clip(cx: &mut TestAppContext) {
     );
 }
 
-/// 같은 자리 한 번 클릭: 고른 클립(Y)과 커서가 가리키는 클립(X)이 다르다. 결정 2절 3이 정한 동작(칸은 스텝으로
-/// 내린 틱)이라 관찰로 고정한다. 이 상태에서 키 `Enter`는 X를 연다.
+/// 같은 자리 한 번 클릭: 커서가 고른 클립(Y)의 시작으로 온다(지적 1 수정 뒤 결정 2절 3). 처음에는 커서가 X 안에
+/// 남는 동작을 관찰로 고정했다.
 #[gpui_kit::test]
-fn obs_click_on_unaligned_clip_leaves_cursor_in_previous_clip(cx: &mut TestAppContext) {
+fn click_on_unaligned_clip_moves_cursor_into_it(cx: &mut TestAppContext) {
     let (h, view) = setup_with(cx, "click-unaligned", Preset::Default, unaligned_project());
     let p = at(cx, h, &view, 0.0, 500);
     click(cx, h, p, none());
     assert_eq!(selected(cx, &view), vec![(0, 1)], "Y 하나");
-    assert_eq!(cursor_tick(cx, &view), 0, "커서는 X 안");
+    assert_eq!(cursor_tick(cx, &view), 300, "커서는 Y 시작");
 }
 
 /// 결정 3절 5: 러버밴드는 「누른 점과 지금 점이 마주 보는 직사각형」이고 트랙 아래 빈 자리에서 시작할 수 있다.
