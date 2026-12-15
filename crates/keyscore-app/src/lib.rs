@@ -187,6 +187,30 @@ pub fn project_window_options(_: &App) -> WindowOptions {
     }
 }
 
+/// 시험이 실패시킬 남은 창 열기 수([`fail_next_window_opens`]).
+#[derive(Default)]
+struct FailWindowOpens(usize);
+
+impl gpui_kit::Global for FailWindowOpens {}
+
+impl FailWindowOpens {
+    fn take(cx: &mut App) -> bool {
+        let left = cx.default_global::<Self>();
+        if left.0 == 0 {
+            return false;
+        }
+        left.0 -= 1;
+        true
+    }
+}
+
+/// 시험용: 다음 `count`번의 프로젝트 창 열기를 실패시킨다. 시험 플랫폼은 창 열기가 실패하지 않으므로, 실패
+/// 뒤 정리(자동 저장 복구의 잠금·경로 예약)를 시험이 볼 수 있게 한다.
+#[doc(hidden)]
+pub fn fail_next_window_opens(cx: &mut App, count: usize) {
+    cx.default_global::<FailWindowOpens>().0 = count;
+}
+
 /// 창 열기 요청. GPUI 0.3은 창을 다음 틱에 연다(`App::open_window`가 `Task`를 돌려준다). 놓으면(drop) 요청이
 /// 취소되므로, 결과가 필요 없으면 `detach`한다.
 pub type OpenWindowTask = Task<Result<(AnyWindowHandle, Entity<ProjectWindow>), OpenError>>;
@@ -206,6 +230,9 @@ pub fn open_project_window_with_history_limit(
     limit_bytes: usize,
     cx: &mut App,
 ) -> OpenWindowTask {
+    if FailWindowOpens::take(cx) {
+        return Task::ready(Err(OpenError::Window("시험이 실패시켰다".to_owned())));
+    }
     let document = match ProjectDocument::with_limit(project, limit_bytes) {
         Ok(document) => document,
         Err(e) => return Task::ready(Err(e.into())),

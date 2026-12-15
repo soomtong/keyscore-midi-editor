@@ -187,3 +187,91 @@ fn settings_open_창이_열리기_전에_다시_부르면_창이_하나이고_�
         SettingsSection::Metronome
     );
 }
+
+/// 끝난 세션(잠금 파일 없음)의 저장본을 만든다.
+fn plant_dead(auto: &Path, key: &str, path: &Path) {
+    std::fs::create_dir_all(auto).unwrap();
+    std::fs::write(auto.join(format!("{key}.ksq")), ksq::to_string(&sample())).unwrap();
+    let meta = serde_json::json!({
+        "path": path.display().to_string(),
+        "read_only": null,
+        "session": format!("dead-{key}"),
+        "pid": 999_999,
+    });
+    std::fs::write(auto.join(format!("{key}.json")), meta.to_string()).unwrap();
+}
+
+/// 빈 창 하나를 연 뒤 복구 시트에 [복구]로 답한다.
+fn recover_into_new_window(cx: &mut TestAppContext) {
+    let (host, _) = cx
+        .open_now(|cx| open_project_window(Project::new(), cx))
+        .unwrap();
+    cx.update_window(host, |_, window, _| window.activate_window())
+        .unwrap();
+    cx.update(autosave::offer_recovery);
+    cx.run_until_parked();
+    assert!(cx.has_pending_prompt(), "복구 시트가 없다");
+    cx.simulate_prompt_answer("복구");
+    cx.run_until_parked();
+}
+
+/// 저장본 내용 파일을 다른 실행이 지금 잠글 수 있는가(이 실행이 쥐고 있지 않은가).
+fn claimable(content: &Path) -> bool {
+    std::fs::File::open(content).is_ok_and(|f| f.try_lock().is_ok())
+}
+
+#[gpui_kit::test]
+fn recover_창이_열린_뒤_복구_표시와_경로가_붙고_저장본을_이_실행이_가져간다(
+    cx: &mut TestAppContext,
+) {
+    let dir = start(cx, "recover-after-open");
+    let path = dir.join("song.ksq");
+    write_sample(&path);
+    let auto = cx.read(autosave::autosave_dir);
+    plant_dead(&auto, "song", &path);
+    recover_into_new_window(cx);
+    let restored: Vec<_> = windows(cx)
+        .into_iter()
+        .filter(|w| cx.read(|cx| w.read(cx).document().read(cx).path() == Some(path.as_path())))
+        .collect();
+    assert_eq!(restored.len(), 1, "복구 창이 경로를 받지 못했다");
+    assert!(cx.read(|cx| restored[0].read(cx).document().read(cx).is_recovered()));
+    // 첫 자동 저장이 저장본을 이 실행 것으로 다시 썼다(내용 파일은 rename으로 바뀌므로 잠금이 아니라 복구 대상
+    // 여부로 본다).
+    assert!(
+        cx.read(autosave::find_recoverable).is_empty(),
+        "복구한 저장본이 다시 복구 대상으로 남았다"
+    );
+}
+
+/// 창을 열지 못하면 잡았던 잠금과 경로 예약이 풀려, 다른 실행이 가져가거나 다음에 다시 복구할 수 있다(계획 시험
+/// 4, 리뷰 1 지적 1·3).
+#[gpui_kit::test]
+fn recover_창을_열지_못하면_잠금과_예약이_풀려_다시_복구하면_경로가_붙는다(
+    cx: &mut TestAppContext,
+) {
+    let dir = start(cx, "recover-fail");
+    let path = dir.join("song.ksq");
+    write_sample(&path);
+    let auto = cx.read(autosave::autosave_dir);
+    plant_dead(&auto, "song", &path);
+    let (host, _) = cx
+        .open_now(|cx| open_project_window(Project::new(), cx))
+        .unwrap();
+    cx.update_window(host, |_, window, _| window.activate_window())
+        .unwrap();
+    cx.update(autosave::offer_recovery);
+    cx.run_until_parked();
+    cx.update(|cx| keyscore_app::fail_next_window_opens(cx, 1));
+    cx.simulate_prompt_answer("복구");
+    cx.run_until_parked();
+    assert_eq!(windows_with_path(cx, &path), 0, "실패한 복구가 창을 열었다");
+    assert!(
+        claimable(&auto.join("song.ksq")),
+        "창을 열지 못했는데 저장본 잠금이 남았다"
+    );
+    assert_eq!(cx.read(autosave::find_recoverable).len(), 1);
+    // 다시 복구하면 경로가 붙는다. 실패한 예약이 남아 있으면 「여는 중」으로 보여 경로 없이 열린다.
+    recover_into_new_window(cx);
+    assert_eq!(windows_with_path(cx, &path), 1, "남은 예약이 경로를 막았다");
+}
