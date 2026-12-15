@@ -8,7 +8,7 @@
 
 ## 끝의 정의 (내 말로)
 
-- `gpui-kit = "=1.0.0"`이고 빌드되는 GPUI는 공식 `gpui` 0.3.0과 `gpui_platform` 0.3.0뿐이다(`gpui-pre`, `gpui-fast`가 `cargo tree -p keyscore-app`에 없다).
+- `gpui-kit = "=1.0.0"`이고 빌드되는 GPUI는 공식 `gpui` 0.3.0과 `gpui_platform` 0.3.0뿐이다(`gpui-pre`, `gpui-fast`가 `cargo tree -p keyscore-app`에 없다. 단 Zed 스냅샷의 proc-macro `gpui-pre-macros` 0.3.16은 gpui-kit 1.0이 아직 쓴다, 리뷰 1 지적 4).
 - 기존 테스트 전부가 지우거나 `#[ignore]` 없이 통과한다. 자동 게이트 넷과 S3의 추가 게이트(criterion 10% 회귀, release 프레임 예산 시험)가 통과한다.
 - 창 열기가 비동기(`Task`)가 된 뒤에도 기존 동작이 같다: 같은 파일은 두 창으로 열리지 않고, 자동 저장 복구는 한 저장본을 한 번만 열고, 가져오기·새 창·시작 시 첫 창 → 복구 시트 순서가 지켜진다.
 - `deny.toml`에서 사라진 권고 5건의 무시를 지우고, BSL-1.0은 결정에 따라 처리한다. `NOTICE`의 GPUI 판을 고친다.
