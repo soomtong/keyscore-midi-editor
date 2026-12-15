@@ -132,6 +132,8 @@ pub fn open_path(path: &Path, cx: &mut App) -> OpenPathTask {
             cx.update(|cx| open_path(&path, cx)).await
         });
     }
+    // 읽기 전에 정체를 잡는다. 읽은 뒤 창이 열리기 전에 파일이 옮겨져도 이 정체로 같은 파일을 알아본다.
+    let file_id = FileId::of(&path);
     let (project, warnings) = match ksq::read_file(&path) {
         Ok(read) => read,
         Err(e) => return Task::ready(Err(FileError::Read(e))),
@@ -141,7 +143,7 @@ pub fn open_path(path: &Path, cx: &mut App) -> OpenPathTask {
         .find_map(ksq::Warning::newer_format_version)
         .map(ReadOnly::NewerFormat);
     let opening = crate::open_project_window(project, cx);
-    let reservation = reserve(path.clone(), cx);
+    let reservation = reserve_with_id(path.clone(), file_id, cx);
     cx.spawn(async move |cx| {
         let opened = opening.await;
         cx.update(|cx| {
@@ -157,7 +159,7 @@ pub fn open_path(path: &Path, cx: &mut App) -> OpenPathTask {
             let name = file_name(&path);
             view.update(cx, |w, cx| {
                 w.document()
-                    .update(cx, |d, _| d.set_file(path.clone(), read_only));
+                    .update(cx, |d, _| d.set_file(path.clone(), file_id, read_only));
                 for warning in &warnings {
                     w.say(format!("{name}: {warning}"), cx);
                 }
@@ -172,56 +174,92 @@ pub fn open_path(path: &Path, cx: &mut App) -> OpenPathTask {
     })
 }
 
-/// 경로로 여는 중인 요청들(정규화 경로, 끝남 신호). 창이 아직 없어 문서 경로로는 찾을 수 없는 동안 같은 파일 두
-/// 창 금지(IO-1)를 지키는 데 쓴다.
+/// 경로로 여는 중인 요청들. 창이 아직 없어 문서 경로로는 찾을 수 없는 동안 같은 파일 두 창 금지(IO-1)를 지키는
+/// 데 쓴다.
 #[derive(Default)]
-struct PendingOpens(std::cell::RefCell<Vec<(PathBuf, Shared<oneshot::Receiver<()>>)>>);
+struct PendingOpens(std::cell::RefCell<Vec<Pending>>);
 
 impl Global for PendingOpens {}
 
+/// 여는 중인 요청 하나.
+struct Pending {
+    /// 정규화 경로.
+    path: PathBuf,
+    /// 예약한 때(읽은 때)의 파일 정체. 그 사이 파일이 옮겨져도 새 이름으로 알아본다.
+    file_id: Option<FileId>,
+    /// 예약([`Reservation`])이 살아 있는가. 예약이 `release` 없이 drop되면(요청 취소, 창 열기 실패) 죽는다.
+    /// `Shared::peek`은 누가 poll하기 전에는 끝남을 모르므로 생존 판정에 쓰지 않는다(maint 리뷰 1 지적 1).
+    alive: std::rc::Weak<()>,
+    /// 예약이 끝나면 깨어나는 신호(기다리는 요청용).
+    done: Shared<oneshot::Receiver<()>>,
+}
+
+impl Pending {
+    fn is_alive(&self) -> bool {
+        self.alive.strong_count() > 0
+    }
+
+    fn matches(&self, path: &Path) -> bool {
+        same_file(&self.path, path) || self.file_id.is_some_and(|id| FileId::of(path) == Some(id))
+    }
+}
+
 impl PendingOpens {
-    /// `path`와 같은 파일을 여는, 아직 끝나지 않은 요청의 끝남 신호. 취소돼 지우지 못한 항목은 신호가 이미
-    /// 끝나 있으므로 건너뛴다.
+    /// `path`와 같은 파일을 여는, 살아 있는 요청의 끝남 신호.
     fn find(path: &Path, cx: &App) -> Option<Shared<oneshot::Receiver<()>>> {
         let pending = cx.try_global::<Self>()?.0.borrow();
         pending
             .iter()
-            .find(|(p, done)| done.peek().is_none() && same_file(p, path))
-            .map(|(_, done)| done.clone())
+            .find(|p| p.is_alive() && p.matches(path))
+            .map(|p| p.done.clone())
+    }
+
+    /// 죽은 예약의 항목을 치운다.
+    fn prune(cx: &mut App) {
+        cx.default_global::<Self>()
+            .0
+            .borrow_mut()
+            .retain(Pending::is_alive);
     }
 }
 
-/// 경로 예약. 창이 열려 문서에 경로가 붙기 전까지 그 경로를 「여는 중」으로 둔다. 놓으면(작업이 끝나거나
-/// 취소돼 drop) 기다리던 요청이 깨어난다.
+/// 경로 예약. 창이 열려 문서에 경로가 붙기 전까지 그 파일을 「여는 중」으로 둔다. 놓으면(작업이 끝나거나
+/// 취소돼 drop) 더는 여는 중이 아니고, 기다리던 요청이 깨어난다.
 pub(crate) struct Reservation {
-    path: PathBuf,
-    done: Shared<oneshot::Receiver<()>>,
+    _alive: std::rc::Rc<()>,
     _sender: oneshot::Sender<()>,
 }
 
 impl Reservation {
-    /// 등록부에서 지우고 기다리던 요청을 깨운다.
+    /// 예약을 끝내고 등록부에서 지운다.
     pub(crate) fn release(self, cx: &mut App) {
-        let done = &self.done;
-        cx.default_global::<PendingOpens>()
-            .0
-            .borrow_mut()
-            .retain(|(p, d)| !(p == &self.path && d.ptr_eq(done)));
+        drop(self);
+        PendingOpens::prune(cx);
     }
 }
 
-/// `path`를 여는 중으로 예약한다(파일 열기, 자동 저장 복구). 취소된 요청이 남긴 항목(신호가 이미 끝났다)은
-/// 여기서 치운다.
+/// `path`를 여는 중으로 예약한다(자동 저장 복구). 정체는 지금 잡는다.
 pub(crate) fn reserve(path: PathBuf, cx: &mut App) -> Reservation {
+    let file_id = FileId::of(&path);
+    reserve_with_id(path, file_id, cx)
+}
+
+/// `path`를 `file_id`(읽은 때의 정체)와 함께 여는 중으로 예약한다. 죽은 예약이 남긴 항목은 여기서 치운다.
+fn reserve_with_id(path: PathBuf, file_id: Option<FileId>, cx: &mut App) -> Reservation {
     let (sender, receiver) = oneshot::channel::<()>();
-    let done = receiver.shared();
-    let pending = cx.default_global::<PendingOpens>();
-    let mut pending = pending.0.borrow_mut();
-    pending.retain(|(_, d)| d.peek().is_none());
-    pending.push((path.clone(), done.clone()));
+    let alive = std::rc::Rc::new(());
+    PendingOpens::prune(cx);
+    cx.default_global::<PendingOpens>()
+        .0
+        .borrow_mut()
+        .push(Pending {
+            path,
+            file_id,
+            alive: std::rc::Rc::downgrade(&alive),
+            done: receiver.shared(),
+        });
     Reservation {
-        path,
-        done,
+        _alive: alive,
         _sender: sender,
     }
 }

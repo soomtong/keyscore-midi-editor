@@ -260,8 +260,16 @@ impl ProjectDocument {
     }
 
     /// 파일에서 읽은 문서로 표시한다.
-    pub(crate) fn set_file(&mut self, path: PathBuf, read_only: Option<ReadOnly>) {
-        self.file_id = crate::files::FileId::of(&path);
+    ///
+    /// `file_id`는 파일을 읽은 때의 정체다. 창은 다음 틱에 열리므로(GPUI 0.3) 그 사이 바깥에서 파일을 옮겨도
+    /// 문서가 옮긴 파일을 알아보게, 붙이는 때가 아니라 읽은 때의 것을 받는다(maint 리뷰 1 지적 2).
+    pub(crate) fn set_file(
+        &mut self,
+        path: PathBuf,
+        file_id: Option<crate::files::FileId>,
+        read_only: Option<ReadOnly>,
+    ) {
+        self.file_id = file_id;
         self.path = Some(path);
         self.read_only = read_only;
     }
