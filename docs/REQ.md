@@ -4,7 +4,7 @@ Oct 11, 2026 · @soomtong
 
 ## 1. 개요
 
-KeyScore는 피아노를 치지 못하는 사람이 **컴퓨터 키보드만으로** 악보를 빠르게 입력하고, 그 결과를 같은 Mac에서 스탠드얼론으로 돌아가는 신디사이저에 MIDI로 보내는 macOS 전용 시퀀서다. UI는 Rust 그래픽 프레임워크 [GPUI](https://www.gpui.rs/)로 작성한다.
+KeyScore는 피아노를 치지 못하는 사람이 **컴퓨터 키보드만으로** 악보를 빠르게 입력하고, 그 결과를 같은 Mac에서 스탠드얼론으로 돌아가는 신디사이저에 MIDI로 보내는 macOS 전용 시퀀서다. UI는 Rust 그래픽 프레임워크 [GPUI](https://gpui.rs/)(저장소 https://github.com/zed-industries/gpui)로 작성한다.
 
 **대상 사용자**
 
@@ -1056,7 +1056,7 @@ macOS 전용으로 두면 CoreMIDI 하나로 가상 포트·예약 송신이 모
 - MIDI 스케줄러 스레드에서는 할당·락·시스템 콜(MIDI 송신 API 제외) 금지. 위반은 디버그 빌드에서 `assert_no_alloc`류 검사로 잡는다.
 - 가상 포트는 앱이 비정상 종료해도 OS에 남지 않아야 한다(등록 해제는 OS가 프로세스 종료 시 처리하지만, 플랫폼별로 확인).
 - 크래시 시 `~/Library/Application Support/KeyScore/autosave/` 복구본에서 복구, 이전 프로젝트 파일은 덮어쓰지 않는다.
-- 라이선스: 앱 소스는 BSD-3-Clause. 의존성은 BSD와 호환되는 허용적 라이선스(Apache-2.0, MIT, BSD, Zlib, ISC, Unicode-3.0, bzip2-1.0.6)와 MPL-2.0만 쓴다. MPL-2.0 crate는 파일 단위 copyleft라 수정 없이 쓴다. gpui-kit·Ely(Apache-2.0)는 NOTICE 고지를 함께 배포한다.
+- 라이선스: 앱 소스는 BSD-3-Clause. 의존성은 BSD와 호환되는 허용적 라이선스(Apache-2.0, MIT, BSD, Zlib, ISC, Unicode-3.0, bzip2-1.0.6)와 MPL-2.0만 쓴다. MPL-2.0 crate는 파일 단위 copyleft라 수정 없이 쓴다. crate별 예외는 gpui-component가 끌어오는 `xxhash-rust`(BSL-1.0) 하나이며, BSL-1.0은 바이너리 배포에 고지를 요구하지 않는다. gpui-kit·GPUI(Apache-2.0)는 NOTICE 고지를 함께 배포한다.
 - 국제화: UI 문자열은 Fluent(.ftl)로 외부화(ko, en). 시스템 언어가 한국어면 한국어, 아니면 영어.
 - 텔레메트리 없음. 앱은 AI 요청 외에 어떤 데이터도 보내지 않는다. 크래시는 macOS 리포트를 사용자가 GitHub 이슈에 붙이는 안내만 둔다.
 - 업데이트: 앱 내 자동 업데이트 없음. GitHub Releases·Homebrew cask로 배포하고 도움말 메뉴에 "새 버전 확인" 링크.
@@ -1074,8 +1074,8 @@ UI는 모델을 바꾸고, 스케줄러는 모델의 스냅샷을 읽어 시각�
 
 | 역할 | 후보 | 비고 |
 | --- | --- | --- |
-| UI 프레임워크 + 컴포넌트 | [gpui-kit](https://gpui-kit.com/) 0.7 (Longbridge, Apache-2.0) | 한 의존성으로 GPUI(`gpui-pre-*` 0.3.x 묶음)와 75개 이상의 컴포넌트를 함께 받는다. crates.io의 `gpui` 0.2와는 다른 스냅샷이므로 GPUI 버전은 gpui-kit이 고정한 것을 따른다 |
-| 컴포넌트 참고 2 | [Ely GPUI Components](https://github.com/ZacharyZhang-NY/Ely-GPUI-Components) (git 의존성) | 라이트·다크 테마, 색을 의미에만 쓰는 절제된 팔레트. gpui-kit과 같은 창에서 함께 쓸 수 있다고 명시. 디자인 참고와 부족한 컴포넌트 보충용 |
+| UI 프레임워크 + 컴포넌트 | [gpui-kit](https://gpui-kit.com/) 1.0 (Longbridge, Apache-2.0) | 한 의존성으로 공식 GPUI(`gpui`·`gpui_platform` 0.3, zed-industries/gpui)와 75개 이상의 컴포넌트를 함께 받는다. GPUI는 gpui-kit이 고정한 판을 쓰고 `gpui`를 따로 의존성으로 적지 않는다 |
+| 컴포넌트 참고 2 | [Ely GPUI Components](https://github.com/ZacharyZhang-NY/Ely-GPUI-Components) (의존성 아님) | 라이트·다크 테마, 색을 의미에만 쓰는 절제된 팔레트. 옛 GPUI 스냅샷에 묶여 있어 의존성으로 쓰지 않고 디자인 참고로만 둔다 |
 | 자체 Element | 피아노롤 뷰, 배치 뷰, 컨트롤러 레인, 건반 뷰, Sequence 레인 | 두 라이브러리 어디에도 없는 시간축 캔버스. GPU 인스턴싱으로 직접 그린다(9.4절) |
 | MIDI 전송·가상 포트 | coremidi 크레이트 (CoreMIDI 바인딩) | 가상 소스 생성, 포트 열거, 타임스탬프 예약 송신. 부족하면 core-midi-sys로 직접 호출 |
 | MIDI 1.0 메시지 인코딩 | 자체 작성 (수십 줄) 또는 midly의 live 이벤트 타입 | 채널 보이스·시스템 리얼타임만 필요 |
@@ -1107,7 +1107,7 @@ GPUI가 플랫폼 키 이벤트의 원본 타임스탬프를 노출하는지는 
 
 ### 9.4 UI 컴포넌트: 가져다 쓰는 것과 직접 그리는 것
 
-화면의 틀과 보조 UI는 [gpui-kit](https://gpui-kit.com/component/)에서 가져오고, 시간축 위에 노트·클립·곡선을 그리는 네 화면만 직접 만든다. 두 라이브러리 모두 GPUI(Zed)와 같은 Apache-2.0이라 라이선스 문제가 없다.
+화면의 틀과 보조 UI는 [gpui-kit](https://gpui-kit.com/component/)에서 가져오고, 시간축 위에 노트·클립·곡선을 그리는 네 화면만 직접 만든다. gpui-kit은 GPUI(Zed)와 같은 Apache-2.0이라 라이선스 문제가 없다.
 
 | 화면 요소 (7.1절) | gpui-kit 컴포넌트 | 비고 |
 | --- | --- | --- |
@@ -1126,7 +1126,7 @@ GPUI가 플랫폼 키 이벤트의 원본 타임스탬프를 노출하는지는 
 | **컨트롤러 레인** | 없음 → 자체 Element | 벨로시티 막대·CC 곡선, 마우스 드래그 그리기 |
 | **건반 뷰·Sequence 레인** | 없음 → 자체 Element | 키 라벨 오버레이, 흐르는 박자 그리드 |
 
-[Ely](https://ely-gpui.zacharyzhang.com/components/)는 gpui-kit과 같은 GPUI 스냅샷 위에서 함께 쓸 수 있으므로, 팔레트와 다크·라이트 대비를 Ely 기준으로 잡고 부족한 컴포넌트를 보충하는 용도로 둔다. 두 라이브러리 모두 `gpui-pre-*` 스냅샷에 묶여 있어, 자체 Element는 그 스냅샷의 `Element` API로 작성하고 GPUI 본가 버전을 따로 추적하지 않는다.
+[Ely](https://ely-gpui.zacharyzhang.com/components/)는 의존성으로 쓰지 않고, 팔레트와 다크·라이트 대비를 잡는 디자인 참고로만 둔다. 자체 Element는 gpui-kit이 고정한 공식 `gpui` 판의 `Element` API로 작성한다(문서 https://gpui.rs/docs/).
 
 ### 9.5 프로젝트 파일 포맷 — 텍스트 vs 바이너리 비교
 
@@ -1208,7 +1208,7 @@ M1(스텝 입력 + 프리뷰 신디 + 저장)을 가장 먼저 쓸 수 있는 �
 ### 12.1 확인이 필요한 질문
 
 - [ ] GPUI가 `NSEvent.timestamp`를 Action까지 전달하는가? 없으면 Sequence 모드 정밀도가 프레임 지연에 묶인다(9.3절)
-- [ ] GPUI(gpui-kit이 고정한 스냅샷)에서 커스텀 Element로 GPU 인스턴싱(노트 10,000개)을 할 수 있는가, 아니면 자체 Metal/`wgpu` 패스를 끼워 넣어야 하는가
+- [ ] GPUI(gpui-kit이 고정한 공식 `gpui` 판)에서 커스텀 Element로 GPU 인스턴싱(노트 10,000개)을 할 수 있는가, 아니면 자체 Metal/`wgpu` 패스를 끼워 넣어야 하는가
 - [ ] coremidi 크레이트로 가상 소스 생성과 타임스탬프 예약 송신이 되는가, 아니면 core-midi-sys로 직접 호출해야 하는가
 - [ ] 가상 포트에 리스너가 붙었는지 CoreMIDI로 확인할 수 있는가(PRE-2). 없으면 테스트 노트 안내만으로 충분한가
 - [ ] 소형 모델이 8마디 멀티트랙 텍스트를 얼마나 안정적으로 내는가 — 실험실(AI-16)로 `gpt-5.6-luna`·`claude-haiku-latest`·로컬 모델 1종을 먼저 비교
@@ -1261,9 +1261,10 @@ M1(스텝 입력 + 프리뷰 신디 + 저장)을 가장 먼저 쓸 수 있는 �
 
 ### 출처
 
-- [gpui — crates.io](https://crates.io/crates/gpui) (0.2, Apache-2.0)
-- [GPUI README — Zed 저장소](https://github.com/zed-industries/zed/blob/main/crates/gpui/README.md)
-- [GPUI Kit 컴포넌트 목록](https://gpui-kit.com/component/) (v0.7.1, Longbridge, Apache-2.0)
-- [Ely GPUI Components](https://github.com/ZacharyZhang-NY/Ely-GPUI-Components) (git, gpui-pre 0.3.8 고정)
+- [GPUI 저장소](https://github.com/zed-industries/gpui) (Apache-2.0)
+- [GPUI 문서](https://gpui.rs/docs/)
+- [gpui — crates.io](https://crates.io/crates/gpui) (0.3, Apache-2.0)
+- [GPUI Kit 컴포넌트 목록](https://gpui-kit.com/component/) (v1.0.0, Longbridge, Apache-2.0)
+- [Ely GPUI Components](https://github.com/ZacharyZhang-NY/Ely-GPUI-Components) (디자인 참고, 의존성 아님)
 - [midi2 — crates.io](https://crates.io/crates/midi2) (0.11)
 - CoreMIDI API 세부(가상 소스, `MIDIEventList`)와 나머지 크레이트 버전은 기억에 기반한 근사치이며 착수 시 재확인한다.
