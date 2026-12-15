@@ -2,6 +2,9 @@
 //! 6절 12: 본체 이동에서 고스트 음높이가 바뀔 때마다 한 번, 설정 「이동 시 미리듣기」를 따른다. CoreMIDI 루프백.
 #![allow(clippy::cast_possible_truncation)]
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -65,7 +68,9 @@ fn project() -> Project {
 }
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(project(), cx))
+        .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

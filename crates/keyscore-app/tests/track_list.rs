@@ -1,5 +1,8 @@
 //! S2-T5b 트랙 목록과 트랙 Action(SEQ-7, SEQ-8, 5.11 `Tab`).
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -22,7 +25,7 @@ fn start(cx: &mut TestAppContext, name: &str, user_keymap: Option<&str>) -> Path
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     render(cx, handle);
     (handle, view)
 }

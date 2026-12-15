@@ -1,6 +1,9 @@
 //! S2-T5c 적대적 리뷰 4(좁은 확인 리뷰). 깨뜨리지 못한 시도를 남긴다. 깨진 시도는
 //! `docs/reports/s2-t5c/review-4.md` 부록에 있다.
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 use keyscore_app::keymap::{self, Preset};
@@ -16,7 +19,7 @@ fn start(cx: &mut TestAppContext, name: &str) {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

@@ -1,6 +1,9 @@
 //! S3-T6c 적대적 리뷰 1회차의 깨뜨리기 시도. 결정 `docs/decisions/2026-10-31-s3-t6-mouse-editing.md` 7절.
 //! 도우미는 `transport_drag.rs`를 본떴다.
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{
     Action, AnyWindowHandle, AppContext as _, Bounds, Entity, Modifiers, MouseButton,
@@ -40,7 +43,7 @@ fn open(
     p: Project,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

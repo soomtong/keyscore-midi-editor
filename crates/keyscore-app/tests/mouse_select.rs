@@ -3,10 +3,13 @@
 //! `docs/reports/s3-t6a/plan.md`. MIDI는 쓰지 않는다.
 #![allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{
     AnyWindowHandle, AppContext as _, Entity, Modifiers, MouseButton, MouseDownEvent,
-    MouseMoveEvent, MouseUpEvent, PinchEvent, Pixels, Point, ScrollDelta, ScrollWheelEvent,
+    MouseMoveEvent, MouseUpEvent, PinchEvent, Pixels, Point, ScrollDelta, ScrollEvent,
     TestAppContext, TouchPhase, VisualTestContext, point, px,
 };
 use keyscore_app::actions::args::LengthCode;
@@ -102,7 +105,9 @@ fn setup(
     preset: Preset,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name, preset);
-    let (handle, view) = cx.update(|cx| open_project_window(project(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(project(), cx))
+        .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();
@@ -713,11 +718,12 @@ fn cmd_wheel_zooms_around_pointer(cx: &mut TestAppContext) {
     let bounds = main_view_bounds(cx, handle);
     let at = bounds.origin + point(px(200.0), px(100.0));
     let tick_under = before.first_tick + 200.0 / before.px_per_tick;
-    VisualTestContext::from_window(handle, cx).simulate_event(ScrollWheelEvent {
+    VisualTestContext::from_window(handle, cx).simulate_event(ScrollEvent {
         position: at,
         delta: ScrollDelta::Pixels(point(px(0.0), px(20.0))),
         modifiers: cmd(),
         touch_phase: TouchPhase::Moved,
+        source: gpui_kit::ScrollSource::Pointer,
     });
     cx.run_until_parked();
     render(cx, handle);
@@ -815,11 +821,12 @@ fn cmd_wheel_zoom_stops_at_bounds(cx: &mut TestAppContext) {
     let (handle, view) = setup(cx, "zoom-bounds", Preset::Default);
     let at = main_view_bounds(cx, handle).origin + point(px(200.0), px(100.0));
     let wheel = |cx: &mut TestAppContext, dy: f32| {
-        VisualTestContext::from_window(handle, cx).simulate_event(ScrollWheelEvent {
+        VisualTestContext::from_window(handle, cx).simulate_event(ScrollEvent {
             position: at,
             delta: ScrollDelta::Pixels(point(px(0.0), px(dy))),
             modifiers: cmd(),
             touch_phase: TouchPhase::Moved,
+            source: gpui_kit::ScrollSource::Pointer,
         });
         cx.run_until_parked();
         render(cx, handle);

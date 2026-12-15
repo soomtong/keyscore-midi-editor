@@ -1,6 +1,9 @@
 //! S3-T6c 트랜스포트 템포·박자표 끌어서 조정(REQ 7.6 「클릭해 입력, 끌어서 조정」). 결정
 //! `docs/decisions/2026-10-31-s3-t6-mouse-editing.md` 7절. 헤드리스 창에 누름·이동·뗌 사건을 보낸다.
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{
     AnyWindowHandle, AppContext as _, Bounds, Entity, Modifiers, MouseButton, MouseDownEvent,
@@ -35,7 +38,9 @@ fn render(cx: &mut TestAppContext, handle: AnyWindowHandle) {
 
 fn setup(cx: &mut TestAppContext, name: &str) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(project(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(project(), cx))
+        .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

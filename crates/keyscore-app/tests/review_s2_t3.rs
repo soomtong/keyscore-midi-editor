@@ -3,6 +3,9 @@
 //! 이 파일에는 통과하는(깨뜨리지 못한) 시도만 회귀 방지로 남긴다. 실패하는 시도(지적 사항)는
 //! `docs/reports/s2-t3/review-1.md` 부록에 코드로 있다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -28,7 +31,7 @@ fn start(cx: &mut TestAppContext, name: &str, user_keymap: Option<&str>) -> Path
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(Project::new(), cx))
+        .open_now(|cx| open_project_window(Project::new(), cx))
         .unwrap();
     render(cx, handle);
     (handle, view)
@@ -205,10 +208,8 @@ fn base_layer_survives_preset_switch_and_hot_reload(cx: &mut TestAppContext) {
             .filter(|b| b.predicate().is_some_and(|p| p.to_string() == "PopupMenu"))
             .count();
         assert!(popup >= 6, "{popup}");
-        assert!(
-            km.bindings()
-                .any(|b| b.action().name() == "mode::Play" && b.keystrokes()[0].unparse() == "f9")
-        );
+        assert!(km.bindings().any(|b| b.action().name() == "mode::Play"
+            && b.keystrokes()[0].unparse(gpui_kit::OperatingSystem::Mac) == "f9"));
     });
 }
 
@@ -309,8 +310,8 @@ fn install_twice_does_not_freeze_user_layer(cx: &mut TestAppContext) {
         let km = cx.key_bindings();
         let km = km.borrow();
         assert!(
-            !km.bindings()
-                .any(|b| b.action().name() == "mode::Play" && b.keystrokes()[0].unparse() == "f9"),
+            !km.bindings().any(|b| b.action().name() == "mode::Play"
+                && b.keystrokes()[0].unparse(gpui_kit::OperatingSystem::Mac) == "f9"),
             "지운 사용자 바인딩이 남았다"
         );
     });

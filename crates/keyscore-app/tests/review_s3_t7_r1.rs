@@ -1,6 +1,9 @@
 //! S3-T7 적대적 리뷰 1회차의 깨뜨리기 시험(`docs/reports/s3-t7/review-1.md`). 픽스처는 `tests/search.rs`를
 //! 베꼈다. 실패하는 시험은 구현자가 고칠 때까지 실패한 채로 둔다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -128,7 +131,7 @@ fn open(
     if preset == Preset::Vim {
         cx.update(|cx| keymap::set_preset(cx, Preset::Vim));
     }
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

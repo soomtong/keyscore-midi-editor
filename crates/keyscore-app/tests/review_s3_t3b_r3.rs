@@ -1,5 +1,8 @@
 //! S3-T3b 적대적 리뷰 3회차의 깨뜨리기 시험(`docs/reports/s3-t3b/review-3.md`). 도우미는 `tests/review_s3_t3b_r2.rs`에서 복사했다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -34,7 +37,7 @@ fn start(cx: &mut TestAppContext, name: &str) {
 }
 
 fn open(cx: &mut TestAppContext, project: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();
@@ -260,7 +263,7 @@ fn no_preset_binds_shift_digit_or_symbol(_cx: &mut TestAppContext) {
         for b in layers.iter() {
             let keys = canonical_keys(&b.keys);
             for stroke in keys.split(' ') {
-                let Ok(k) = Keystroke::parse(stroke) else {
+                let Ok(k) = Keystroke::parse_with_os(stroke, gpui_kit::OperatingSystem::Mac) else {
                     continue;
                 };
                 if k.modifiers.shift && US_SHIFTED_BASES.contains(&k.key.as_str()) {

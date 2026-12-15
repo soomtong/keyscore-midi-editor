@@ -3,6 +3,9 @@
 //! 이 파일에는 통과하는(깨뜨리지 못한) 시도만 회귀 방지로 남긴다. 실패하는 시도(지적 사항)는
 //! `docs/reports/s2-t3/review-3.md` 부록에 코드로 있다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -28,7 +31,7 @@ fn start(cx: &mut TestAppContext, name: &str, user_keymap: Option<&str>) -> Path
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(Project::new(), cx))
+        .open_now(|cx| open_project_window(Project::new(), cx))
         .unwrap();
     render(cx, handle);
     (handle, view)
@@ -179,7 +182,7 @@ fn vim_layer_does_not_change_any_escape_binding(cx: &mut TestAppContext) {
                 .filter(|b| {
                     b.keystrokes()
                         .iter()
-                        .any(|k| gpui_kit::KeybindingKeystroke::unparse(k) == "escape")
+                        .any(|k| k.unparse(gpui_kit::OperatingSystem::Mac) == "escape")
                 })
                 .map(|b| {
                     (

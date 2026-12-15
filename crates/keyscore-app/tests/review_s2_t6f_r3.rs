@@ -1,5 +1,8 @@
 //! S2-T6f 적대적 리뷰 3회차. 리뷰 2 대응(`baseline`, `fit_side_panels`의 패널 최소)을 깨뜨리려는 시도.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -44,7 +47,7 @@ fn draw(cx: &mut TestAppContext, handle: AnyWindowHandle) {
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(one_track(), cx))
+        .open_now(|cx| open_project_window(one_track(), cx))
         .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();

@@ -1,5 +1,8 @@
 //! S2-T6f 이월 줄: undo 상한 알림(결정 2026-10-19 A), 바탕 레이어 디버그 키, 창 최소 크기.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -60,7 +63,7 @@ fn undo_limit_notice_shows_once(cx: &mut TestAppContext) {
     start(cx, "undo-limit");
     // 상한 안: 알림 없음
     let (h, view) = cx
-        .update(|cx| open_project_window_with_history_limit(one_track(), 1 << 20, cx))
+        .open_now(|cx| open_project_window_with_history_limit(one_track(), 1 << 20, cx))
         .unwrap();
     for i in 0..10 {
         run(cx, h, track::Rename(format!("이름 {i:0>100}")));
@@ -69,7 +72,7 @@ fn undo_limit_notice_shows_once(cx: &mut TestAppContext) {
 
     // 작은 상한: 처음 버릴 때 한 번
     let (h, view) = cx
-        .update(|cx| open_project_window_with_history_limit(one_track(), 1500, cx))
+        .open_now(|cx| open_project_window_with_history_limit(one_track(), 1500, cx))
         .unwrap();
     for i in 0..30 {
         run(cx, h, track::Rename(format!("이름 {i:0>100}")));
@@ -101,7 +104,7 @@ fn undo_limit_notice_shows_once(cx: &mut TestAppContext) {
 fn base_debug_key_is_hidden_from_editor_overlay_and_menus(cx: &mut TestAppContext) {
     start(cx, "debug-key");
     let (h, view) = cx
-        .update(|cx| open_project_window(one_track(), cx))
+        .open_now(|cx| open_project_window(one_track(), cx))
         .unwrap();
     let debug = "alt-cmd-i";
     // 바탕 레이어에는 있다(디버그 빌드). 없으면 이 시험은 의미가 없다
@@ -109,7 +112,7 @@ fn base_debug_key_is_hidden_from_editor_overlay_and_menus(cx: &mut TestAppContex
         keymap::base_bindings(cx).iter().any(|b| {
             b.keystrokes()
                 .iter()
-                .map(|k| k.as_keystroke().unparse())
+                .map(|k| k.as_keystroke().unparse(gpui_kit::OperatingSystem::Mac))
                 .collect::<Vec<_>>()
                 .join(" ")
                 == debug
@@ -125,7 +128,7 @@ fn base_debug_key_is_hidden_from_editor_overlay_and_menus(cx: &mut TestAppContex
             .filter_map(|e| e.action())
             .filter_map(|a| keyscore_app::commands::effective_keys(a, cx))
             .flatten()
-            .map(|k| k.unparse())
+            .map(|k| k.unparse(gpui_kit::OperatingSystem::Mac))
             .collect()
     });
     assert!(!shown.iter().any(|k| k == debug), "팔레트·메뉴에 {debug}");

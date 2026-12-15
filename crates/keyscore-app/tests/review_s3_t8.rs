@@ -3,6 +3,9 @@
 //! 스케줄러가 곡 끝에서 스스로 멈춘 뒤, 창의 곡 끝 감시(GPUI 타이머)가 깨기 전에 일시정지하는 경우를 본다.
 //! 시험 시계를 돌리지 않으면 감시는 깨지 않으므로 그 틈을 그대로 재현할 수 있다. 소리는 실제 시간으로 흐른다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -64,7 +67,7 @@ fn project() -> Project {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .unwrap();
     (handle, view)

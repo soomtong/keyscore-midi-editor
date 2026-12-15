@@ -1,6 +1,9 @@
 //! S3-T4c 미리듣기 가벼운 경로의 무효화(리뷰 1 제안 4). 가상 포트는 프로세스마다 16개가 상한이라
 //! (`MAX_VIRTUAL_OUTPUTS`) `preview_light.rs`와 프로세스를 나눈다. 도우미는 그 파일과 같다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -72,7 +75,7 @@ fn event(
 
 /// 피아노롤 Step 모드 창(계이름 레이아웃).
 fn open_step(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

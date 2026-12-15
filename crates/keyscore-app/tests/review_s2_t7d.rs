@@ -1,6 +1,9 @@
 //! S2-T7d 적대적 리뷰 1회차 수용 시험(`docs/reports/s2-t7d/review-1.md`). 가상 포트 개수를 세거나 CoreMIDI
 //! 목적지를 만드는 시험은 프로세스 단위 16개 상한·목적지 목록을 다른 시험과 나누지 않게 자식 프로세스에서 돈다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -74,7 +77,7 @@ fn start(cx: &mut TestAppContext, tag: &str) -> PathBuf {
 }
 
 fn open_file(cx: &mut TestAppContext, path: &Path) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| files::open_path(path, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(path, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| {
         window.activate_window();
         window.render_frame(cx);

@@ -1,6 +1,9 @@
 //! S2-T3 모드 FSM을 창에 붙인 동작(헤드리스). 키 입력이 컨텍스트를 바꾸고, 바뀐 컨텍스트의
 //! 바인딩이 이어서 맞는지 본다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -25,7 +28,7 @@ fn start(cx: &mut TestAppContext, name: &str, user_keymap: Option<&str>) -> Path
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(Project::new(), cx))
+        .open_now(|cx| open_project_window(Project::new(), cx))
         .unwrap();
     render(cx, handle);
     (handle, view)
@@ -279,7 +282,12 @@ fn component_bindings_survive_keymap_apply(cx: &mut TestAppContext) {
         let popup: Vec<_> = keymap
             .bindings()
             .filter(|b| b.predicate().is_some_and(|p| p.to_string() == "PopupMenu"))
-            .map(|b| (b.keystrokes()[0].unparse(), b.action().name()))
+            .map(|b| {
+                (
+                    b.keystrokes()[0].unparse(gpui_kit::OperatingSystem::Mac),
+                    b.action().name(),
+                )
+            })
             .collect();
         assert!(
             popup.contains(&("down".into(), "ui::SelectDown")),

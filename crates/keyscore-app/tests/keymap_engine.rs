@@ -1,5 +1,8 @@
 //! S2-T2 키맵 엔진을 GPUI 위에서(헤드리스).
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -35,7 +38,7 @@ fn start(cx: &mut TestAppContext, name: &str, user_keymap: Option<&str>) -> Path
 
 fn open(cx: &mut TestAppContext) -> AnyWindowHandle {
     let (handle, _) = cx
-        .update(|cx| open_project_window(Project::new(), cx))
+        .open_now(|cx| open_project_window(Project::new(), cx))
         .unwrap();
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .unwrap();
@@ -135,7 +138,7 @@ fn cmd_shortcuts_are_preset_invariant(cx: &mut TestAppContext) {
                 .map(|b| {
                     b.keystrokes()
                         .iter()
-                        .map(|k| k.inner().unparse())
+                        .map(|k| k.inner().unparse(gpui_kit::OperatingSystem::Mac))
                         .collect::<Vec<_>>()
                         .join(" ")
                 })
@@ -228,8 +231,8 @@ fn more_specific_context_wins(cx: &mut TestAppContext) {
         ),
     );
     let (handle, view) = cx
-        .update(|cx| {
-            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, |window, cx| {
+        .open_now(|cx| {
+            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, move |window, cx| {
                 cx.new(|cx| {
                     let focus = cx.focus_handle();
                     window.focus(&focus, cx);

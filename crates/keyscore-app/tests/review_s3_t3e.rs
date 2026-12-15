@@ -1,6 +1,9 @@
 //! S3-T3e 적대적 리뷰 1회차의 깨뜨리기 시험. 픽스처는 `quantize_sheet.rs`에서 복사했다.
 #![allow(dead_code)]
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -116,7 +119,7 @@ fn setup_with(
         cx.update(|cx| keymap::set_preset(cx, Preset::Vim));
     }
     let (handle, view) = cx
-        .update(|cx| open_project_window(project_with(&OFF_GRID), cx))
+        .open_now(|cx| open_project_window(project_with(&OFF_GRID), cx))
         .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
@@ -371,7 +374,7 @@ fn cancel_and_unchanged_confirm_do_not_write_file(cx: &mut TestAppContext) {
 fn two_windows_last_confirm_wins(cx: &mut TestAppContext) {
     let (h1, v1) = setup(cx, "twowin");
     let (h2, v2) = cx
-        .update(|cx| open_project_window(project_with(&OFF_GRID), cx))
+        .open_now(|cx| open_project_window(project_with(&OFF_GRID), cx))
         .unwrap();
     cx.update_window(h2, |_, window, _| window.activate_window())
         .unwrap();
@@ -422,7 +425,7 @@ fn user_keymap_rebinds_sheet_actions(cx: &mut TestAppContext) {
         ),
     );
     let (handle, view) = cx
-        .update(|cx| open_project_window(project_with(&OFF_GRID), cx))
+        .open_now(|cx| open_project_window(project_with(&OFF_GRID), cx))
         .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();

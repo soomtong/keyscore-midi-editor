@@ -4,6 +4,9 @@
 //! 겨냥: 시작 때마다 도는 `remove_dead_locks`가 살아 있는 세션·이 세션·막 생긴 것을 지우는 경로, `recover`의
 //! `claim`이 새는 경로(같은 파일을 연 창이 있어 경로 없이 열 때), 정리가 복구 대상이 아닌 파일을 건드리는 경로.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
@@ -30,7 +33,7 @@ fn dir_for(name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| {
         window.activate_window();
         window.render_frame(cx);
@@ -264,7 +267,7 @@ fn recover_without_path_still_takes_over_autosave(cx: &mut TestAppContext) {
     let auto = autosave_dir(cx);
     let file = dir.join("song.ksq");
     std::fs::write(&file, edited("Saved")).unwrap();
-    let (_handle, opened) = cx.update(|cx| files::open_path(&file, cx)).unwrap();
+    let (_handle, opened) = cx.open_now(|cx| files::open_path(&file, cx)).unwrap();
     cx.run_until_parked();
     let file = file.canonicalize().unwrap();
     plant(&auto, "k", &edited("Recovered"), "dead-k", Some(&file));

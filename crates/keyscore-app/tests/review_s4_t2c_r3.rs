@@ -1,6 +1,9 @@
 //! S4-T2c 적대적 리뷰 3회차의 깨뜨리기 시험. `brk_`는 리뷰 시점에 실패하는(결함을 재현하는) 시험, `rev_`는 시도했으나
 //! 깨지지 않은 경계를 고정한다. 헤드리스 창 도우미는 `arrangement_clip_keys.rs`를 본뜬다.
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 use keyscore_app::window::ProjectWindow;
@@ -61,7 +64,7 @@ fn render(cx: &mut TestAppContext, handle: AnyWindowHandle) {
 }
 
 fn open(cx: &mut TestAppContext, project: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

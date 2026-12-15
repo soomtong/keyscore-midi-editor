@@ -3,6 +3,9 @@
 //! `overlay_lines`는 캐시를 거치지 않고 매번 다시 구한다. 그래서 캐시가 낡는지는 실제로 그린 줄(`overlay-row`의
 //! 접근성 이름)과 머리말로 본다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -32,7 +35,7 @@ fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let p = ksq::from_str(r#"{"tracks": [{"name": "A", "channel": 1}]}"#)
         .unwrap()
         .0;
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

@@ -2,6 +2,9 @@
 //! 때 크기 상태를 새로 만든다, 크기를 펴진 패널 순서로 매핑한다)을 무작위 접기·조절·펴기 순서와 두
 //! 창으로 깨뜨려 본다. 제안 2(UTF-8이 아닌 설정 파일 백업)도 본다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -22,7 +25,7 @@ fn temp_settings(name: &str) -> PathBuf {
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(Project::new(), cx))
+        .open_now(|cx| open_project_window(Project::new(), cx))
         .unwrap();
     draw(cx, handle);
     (handle, view)

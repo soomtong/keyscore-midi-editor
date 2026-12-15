@@ -1,6 +1,9 @@
 //! S3-T7 검색 막대와 결과 이동(REQ 5.8 `Cmd+F`, 5.8.1 `/`·`n`·`N`). 헤드리스 창에서 키를 눌러 막대·커서를
 //! 본다. 규칙은 결정 `docs/decisions/2026-11-01-s3-t7-search-and-note-info.md` 1–5절.
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -113,7 +116,9 @@ fn setup_with(
     if preset == Preset::Vim {
         cx.update(|cx| keymap::set_preset(cx, Preset::Vim));
     }
-    let (handle, view) = cx.update(|cx| open_project_window(project(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(project(), cx))
+        .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

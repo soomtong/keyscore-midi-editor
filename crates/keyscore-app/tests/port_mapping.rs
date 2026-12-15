@@ -2,6 +2,9 @@
 //! 순수 계산(`port_mapping::plan`)과, 실제 CoreMIDI 엔진을 쓰는 열기·복구 시트를 본다. 가상 포트는 프로세스
 //! 단위 16개 상한을 함께 쓰므로 UI 시험은 포트를 하나씩만 만든다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::{Path, PathBuf};
 
 use gpui_kit::test::TestWindowExt as _;
@@ -213,7 +216,7 @@ fn write_project(path: &Path, p: &Project) {
 }
 
 fn open_file(cx: &mut TestAppContext, path: &Path) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| files::open_path(path, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(path, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| {
         window.activate_window();
         window.render_frame(cx);

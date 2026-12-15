@@ -1,6 +1,9 @@
 //! S3-T3e 적대적 리뷰 2회차의 깨뜨리기 시험(커밋 ee86cb0, 포커스 이탈 취소). 픽스처는 `review_s3_t3e.rs`에서 복사했다.
 #![allow(dead_code)]
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -116,7 +119,7 @@ fn setup_with(
         cx.update(|cx| keymap::set_preset(cx, Preset::Vim));
     }
     let (handle, view) = cx
-        .update(|cx| open_project_window(project_with(&OFF_GRID), cx))
+        .open_now(|cx| open_project_window(project_with(&OFF_GRID), cx))
         .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
@@ -279,7 +282,7 @@ fn deactivate_and_reactivate_keeps_sheet_and_draft(cx: &mut TestAppContext) {
     press(cx, h1, "shift-q left tab tab shift-left");
     let before = sheet(cx, &v1);
     let (h2, _v2) = cx
-        .update(|cx| open_project_window(project_with(&OFF_GRID), cx))
+        .open_now(|cx| open_project_window(project_with(&OFF_GRID), cx))
         .unwrap();
     cx.update_window(h2, |_, window, _| window.activate_window())
         .unwrap();

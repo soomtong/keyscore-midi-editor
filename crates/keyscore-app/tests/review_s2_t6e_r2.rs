@@ -3,6 +3,9 @@
 //! 이름이 클럭 목록에 있을 때. 도우미는 `review_s2_t6e.rs`에서 복사했다. 모두 포트 감시를 켜므로 자식
 //! 프로세스에서 혼자 돈다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -76,7 +79,7 @@ fn project_on(port: &OutputPort) -> Project {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }

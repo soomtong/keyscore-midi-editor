@@ -7,6 +7,9 @@
     clippy::cast_possible_truncation
 )]
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -45,7 +48,7 @@ fn no_preview(cx: &mut TestAppContext) {
 }
 
 fn open(cx: &mut TestAppContext, project: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }

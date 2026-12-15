@@ -1,6 +1,9 @@
 //! S3-T3a 적대적 리뷰 1. 깨뜨리기 시도를 남긴다. 실패하는 시험이 지적의 근거다(`docs/reports/s3-t3a/review-1.md`).
 //! 시스템 클립보드는 시험마다 이름 붙은 pasteboard를 쓴다(사람의 클립보드를 덮지 않는다).
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 use std::time::Instant;
 
@@ -38,7 +41,7 @@ fn start(cx: &mut TestAppContext, name: &str) {
 }
 
 fn open(cx: &mut TestAppContext, project: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

@@ -1,5 +1,8 @@
 //! S2-T6a 적대적 리뷰 1회차: 설정 창과 키맵 편집기를 깨뜨리려는 시도. 깨지지 않은 시도만 남긴다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -35,7 +38,7 @@ fn one_track() -> Project {
 
 fn open_project(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(one_track(), cx))
+        .open_now(|cx| open_project_window(one_track(), cx))
         .unwrap();
     activate(cx, handle);
     (handle, view)

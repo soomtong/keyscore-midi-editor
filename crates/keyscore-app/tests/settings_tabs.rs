@@ -1,6 +1,9 @@
 //! S2-T6c 설정 > 입력·메트로놈·AI(MET-1, P3, UI-11, 7.6). 메트로놈 클릭은 같은 프로세스의 `coremidi`
 //! 수신기로 받는다(engine.rs와 같은 루프백).
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -60,7 +63,9 @@ fn project() -> Project {
 }
 
 fn open_project(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(project(), cx))
+        .unwrap();
     activate(cx, handle);
     (handle, view)
 }

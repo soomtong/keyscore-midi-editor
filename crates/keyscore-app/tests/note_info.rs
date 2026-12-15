@@ -1,6 +1,9 @@
 //! S3-T7 노트 정보 팝업(REQ 5.8 `i`, 5.8.1 `K`). 헤드리스 창에서 키를 눌러 팝업을 본다. 규칙은 결정
 //! `docs/decisions/2026-11-01-s3-t7-search-and-note-info.md` 6절.
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{Action, AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 use keyscore_app::actions::{mode, note, palette};
@@ -103,7 +106,9 @@ fn setup_with(
     if preset == Preset::Vim {
         cx.update(|cx| keymap::set_preset(cx, Preset::Vim));
     }
-    let (handle, view) = cx.update(|cx| open_project_window(project(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(project(), cx))
+        .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

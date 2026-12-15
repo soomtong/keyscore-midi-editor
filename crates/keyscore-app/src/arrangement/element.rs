@@ -8,9 +8,9 @@ use std::rc::Rc;
 
 use gpui_kit::{
     App, BorderStyle, Bounds, ContentMask, DispatchPhase, Element, ElementId, GlobalElementId,
-    Hitbox, HitboxBehavior, Hsla, InspectorElementId, IntoElement, LayoutId, Modifiers,
-    MouseButton, MouseDownEvent, MouseUpEvent, PinchEvent, Pixels, ScrollDelta, ScrollEvent,
-    SharedString, Style, TextAlign, TextRun, Window, fill, point, px, quad, relative, size,
+    Hitbox, HitboxBehavior, Hsla, InspectorElementId, LayoutId, Modifiers, MouseButton,
+    MouseDownEvent, MouseUpEvent, PinchEvent, Pixels, ScrollDelta, ScrollEvent, SharedString,
+    Style, TextAlign, TextRun, Window, fill, point, px, quad, relative, size,
 };
 use keyscore_core::{Tick, TrackId};
 

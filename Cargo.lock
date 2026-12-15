@@ -4104,6 +4104,7 @@ version = "0.1.0"
 dependencies = [
  "coremidi",
  "criterion 0.7.0",
+ "futures",
  "gpui-kit",
  "insta",
  "keyscore-ai",

@@ -1,5 +1,8 @@
 //! S2-T4 명령 표, 메뉴바, 명령 팔레트(UI-2, UI-11, KM-13, 7.6).
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -29,7 +32,7 @@ fn start(cx: &mut TestAppContext, name: &str, user_keymap: Option<&str>) -> Path
 
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let (handle, view) = cx
-        .update(|cx| open_project_window(Project::new(), cx))
+        .open_now(|cx| open_project_window(Project::new(), cx))
         .unwrap();
     render(cx, handle);
     (handle, view)
@@ -107,7 +110,7 @@ fn empty_submenus(menus: &[OwnedMenu]) -> Vec<String> {
 }
 
 fn keys(text: &str) -> String {
-    Kbd::format(&Keystroke::parse(text).unwrap())
+    Kbd::format(&Keystroke::parse_with_os(text, gpui_kit::OperatingSystem::Mac).unwrap())
 }
 
 // ---------- 1. 명령 표 ----------

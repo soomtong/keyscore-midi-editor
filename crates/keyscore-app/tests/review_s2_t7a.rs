@@ -1,6 +1,9 @@
 //! S2-T7a 적대적 리뷰 1회차(`docs/reports/s2-t7a/review-1.md`). 깨뜨리지 못한 시도만 남긴다. 깨뜨린 시도는
 //! 리뷰 문서 부록에 있다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::{Path, PathBuf};
 
 use gpui_kit::test::TestWindowExt as _;
@@ -22,7 +25,7 @@ fn start(cx: &mut TestAppContext, name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }
@@ -212,8 +215,8 @@ fn review_open_through_symlink_activates_existing_window(cx: &mut TestAppContext
     write_sample(&path);
     let link = dir.join("alias.ksq");
     std::os::unix::fs::symlink(&path, &link).unwrap();
-    let (first, _) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
-    let (again, _) = cx.update(|cx| files::open_path(&link, cx)).unwrap();
+    let (first, _) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
+    let (again, _) = cx.open_now(|cx| files::open_path(&link, cx)).unwrap();
     assert_eq!(again, first);
     assert_eq!(cx.update(|cx| open_project_windows(cx)).len(), 1);
 }
@@ -226,7 +229,7 @@ fn review_save_as_onto_symlink_to_other_windows_file_is_refused(cx: &mut TestApp
     write_sample(&path);
     let link = dir.join("alias.ksq");
     std::os::unix::fs::symlink(&path, &link).unwrap();
-    cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     let before = std::fs::read(&path).unwrap();
     let (handle, _) = open(cx, Project::new());
     touch(cx, handle);
@@ -265,7 +268,7 @@ fn review_close_save_on_read_only_file_cancel_keeps_window(cx: &mut TestAppConte
     write_sample(&path);
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o444)).unwrap();
     let before = std::fs::read(&path).unwrap();
-    let (handle, view) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     activate(cx, handle);
     touch(cx, handle);
     run(cx, handle, window_actions::Close);
@@ -343,7 +346,7 @@ fn review_open_recent_corrupt_file_drops_entry(cx: &mut TestAppContext) {
     let dir = start(cx, "recent-corrupt");
     let path = dir.join("song.ksq");
     write_sample(&path);
-    let (handle, _) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (handle, _) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     // `simulate_close`는 닫아도 되는지만 묻는다. 실제로 닫으려면 Action을 쓴다.
     run(cx, handle, window_actions::Close);
     assert!(!is_open(cx, handle));
@@ -376,8 +379,8 @@ fn review_open_case_variant_activates_existing_window(cx: &mut TestAppContext) {
     if !upper.exists() {
         return; // 대소문자를 가리는 볼륨
     }
-    let (first, _) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
-    let (again, _) = cx.update(|cx| files::open_path(&upper, cx)).unwrap();
+    let (first, _) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
+    let (again, _) = cx.open_now(|cx| files::open_path(&upper, cx)).unwrap();
     assert_eq!(again, first, "같은 파일이 두 창에 열렸다");
 }
 
@@ -391,7 +394,7 @@ fn review_save_as_case_variant_of_other_window_is_refused(cx: &mut TestAppContex
     if !upper.exists() {
         return;
     }
-    cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     let before = std::fs::read(&path).unwrap();
     let (handle, _) = open(cx, Project::new());
     touch(cx, handle);
@@ -414,8 +417,8 @@ fn review_open_nfd_name_activates_existing_window(cx: &mut TestAppContext) {
     if !nfd.exists() {
         return;
     }
-    let (first, _) = cx.update(|cx| files::open_path(&nfc, cx)).unwrap();
-    let (again, _) = cx.update(|cx| files::open_path(&nfd, cx)).unwrap();
+    let (first, _) = cx.open_now(|cx| files::open_path(&nfc, cx)).unwrap();
+    let (again, _) = cx.open_now(|cx| files::open_path(&nfd, cx)).unwrap();
     assert_eq!(again, first, "같은 파일이 두 창에 열렸다");
 }
 
@@ -432,7 +435,7 @@ fn review_save_as_onto_newer_version_original_keeps_original(cx: &mut TestAppCon
     )
     .unwrap();
     let before = std::fs::read(&path).unwrap();
-    let (handle, _) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    let (handle, _) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     activate(cx, handle);
     touch(cx, handle);
     run(cx, handle, file::Save);
@@ -489,8 +492,8 @@ fn review_open_hard_link_activates_existing_window(cx: &mut TestAppContext) {
     write_sample(&path);
     let other = dir.join("other.ksq");
     std::fs::hard_link(&path, &other).unwrap();
-    let (first, _) = cx.update(|cx| files::open_path(&path, cx)).unwrap();
-    let (again, _) = cx.update(|cx| files::open_path(&other, cx)).unwrap();
+    let (first, _) = cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
+    let (again, _) = cx.open_now(|cx| files::open_path(&other, cx)).unwrap();
     assert_eq!(again, first, "같은 파일(inode)이 두 창에 열렸다");
 }
 
@@ -509,7 +512,7 @@ fn review_recent_noncanonical_settings_entry_is_deduped(cx: &mut TestAppContext)
     )
     .unwrap();
     cx.update(|cx| init(cx, dir.join("settings.json")));
-    cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     let recent = cx.update(|cx| files::recent_files(cx));
     assert_eq!(recent.len(), 1, "같은 파일이 두 번: {recent:?}");
 }
@@ -523,7 +526,7 @@ fn review_recent_labels_distinct_for_same_name_and_parent_name(cx: &mut TestAppC
     for p in [&a, &b] {
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         write_sample(p);
-        cx.update(|cx| files::open_path(p, cx)).unwrap();
+        cx.open_now(|cx| files::open_path(p, cx)).unwrap();
     }
     let labels: Vec<String> = cx.update(|cx| {
         keyscore_app::commands::palette_entries(cx)

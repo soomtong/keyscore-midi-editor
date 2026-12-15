@@ -58,7 +58,8 @@ pub mod window;
 use std::path::PathBuf;
 
 use gpui_kit::{
-    AnyWindowHandle, App, AppContext as _, Focusable as _, TitlebarOptions, WindowOptions,
+    AnyWindowHandle, App, AppContext as _, Entity, Focusable as _, Task, TitlebarOptions,
+    WindowOptions,
 };
 use keyscore_core::Project;
 
@@ -79,7 +80,7 @@ pub fn init(cx: &mut App, settings_path: PathBuf) {
     autosave::init(cx);
     theme::apply(AppSettings::get(cx).theme, cx);
     cx.on_action(|_: &New, cx| {
-        let _ = open_project_window(Project::new(), cx);
+        open_project_window(Project::new(), cx).detach();
     });
     // 프로젝트 창은 자기 처리기(`ProjectWindow::window_close`)가 저장 확인을 거쳐 닫는다. 이것은 그 밖의 창
     // (설정 창)이다.
@@ -186,39 +187,39 @@ pub fn project_window_options(_: &App) -> WindowOptions {
     }
 }
 
-/// 프로젝트 하나로 새 창을 연다.
+/// 창 열기 요청. GPUI 0.3은 창을 다음 틱에 연다(`App::open_window`가 `Task`를 돌려준다). 놓으면(drop) 요청이
+/// 취소되므로, 결과가 필요 없으면 `detach`한다.
+pub type OpenWindowTask = Task<Result<(AnyWindowHandle, Entity<ProjectWindow>), OpenError>>;
+
+/// 프로젝트 하나로 새 창을 연다. 창은 돌려준 작업이 끝날 때 생긴다.
 ///
-/// # Errors
-///
-/// [`OpenError`].
-pub fn open_project_window(
-    project: Project,
-    cx: &mut App,
-) -> Result<(AnyWindowHandle, gpui_kit::Entity<ProjectWindow>), OpenError> {
+/// 작업의 오류는 [`OpenError`].
+pub fn open_project_window(project: Project, cx: &mut App) -> OpenWindowTask {
     open_project_window_with_history_limit(project, document::HISTORY_LIMIT_BYTES, cx)
 }
 
 /// undo 히스토리 상한을 정해 창을 연다(시험이 작은 상한으로 상한 알림을 본다). 앱은 [`open_project_window`]를 쓴다.
 ///
-/// # Errors
-///
-/// [`OpenError`].
+/// 작업의 오류는 [`OpenError`]. 문서를 만들 수 없으면 창을 요청하지 않고 바로 실패한다.
 pub fn open_project_window_with_history_limit(
     project: Project,
     limit_bytes: usize,
     cx: &mut App,
-) -> Result<(AnyWindowHandle, gpui_kit::Entity<ProjectWindow>), OpenError> {
-    let document = ProjectDocument::with_limit(project, limit_bytes)?;
+) -> OpenWindowTask {
+    let document = match ProjectDocument::with_limit(project, limit_bytes) {
+        Ok(document) => document,
+        Err(e) => return Task::ready(Err(e.into())),
+    };
     let options = project_window_options(cx);
-    gpui_kit::open_window(options, cx, |window, cx| {
+    let opening = gpui_kit::open_window(options, cx, move |window, cx| {
         let document = cx.new(|_| document);
         cx.new(|cx| {
             let view = ProjectWindow::new(document, window, cx);
             window.focus(&view.focus_handle(cx), cx);
             view
         })
-    })
-    .map_err(|e| OpenError::Window(e.to_string()))
+    });
+    cx.spawn(async move |_| opening.await.map_err(|e| OpenError::Window(e.to_string())))
 }
 
 /// 앱을 실행한다(바이너리 진입점).
@@ -239,9 +240,14 @@ pub fn run() {
             }
             // 포트 소멸·복귀 감시(OUT-3). 엔진이 없으면 아무 일도 하지 않는다.
             ports::start_monitor(cx);
-            let _ = open_project_window(Project::new(), cx);
+            let first = open_project_window(Project::new(), cx);
             cx.activate(true);
-            // 끝난 세션의 자동 저장본이 있으면 첫 창에서 복구를 묻는다(IO-5, 8.4).
-            autosave::offer_recovery(cx);
+            // 끝난 세션의 자동 저장본이 있으면 첫 창에서 복구를 묻는다(IO-5, 8.4). 창은 다음 틱에 생기므로 그
+            // 창이 열린 뒤 묻는다. 그래야 시트가 첫 창에 뜨고 빈 창을 하나 더 열지 않는다.
+            cx.spawn(async move |cx| {
+                let _ = first.await;
+                cx.update(autosave::offer_recovery);
+            })
+            .detach();
         });
 }

@@ -1,6 +1,9 @@
 //! S3-T3a 삭제·클립보드·반복(REQ 5.8, 5.8.1, 7.5, KM-15, 5.10). 헤드리스 창에서 키를 눌러 문서·선택·클립보드를
 //! 본다. 시스템 클립보드는 시험마다 이름 붙은 pasteboard를 써서 사람의 클립보드를 덮지 않는다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -37,7 +40,7 @@ fn start(cx: &mut TestAppContext, name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, project: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }

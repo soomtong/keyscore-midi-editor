@@ -2,6 +2,9 @@
 //! 키는 `simulate_keystrokes`(키 바인딩을 거침), 클릭은 실제 마우스 사건(`window.click`)이다. 창은 활성으로
 //! 연다. 비활성 시험 창에서는 포커스·Blur 사건이 나지 않는다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -23,7 +26,7 @@ fn start(cx: &mut TestAppContext, name: &str) {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

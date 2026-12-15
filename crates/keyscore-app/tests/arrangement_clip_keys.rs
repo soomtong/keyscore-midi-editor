@@ -1,6 +1,9 @@
 //! S4-T2c 배치 뷰 클립 키(REQ 5.10, 7.5). 키마다 헤드리스 창에서 문서·선택·커서·상태줄을 본다. 시험 목록은
 //! `docs/reports/s4-t2c/plan.md`, 규칙은 결정 `2026-12-11-s4-t2-clip-operations.md` 4·5절.
 
+mod support;
+use support::OpenNow as _;
+
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, TestAppContext};
 use keyscore_app::window::ProjectWindow;
@@ -63,7 +66,7 @@ fn render(cx: &mut TestAppContext, handle: AnyWindowHandle) {
 }
 
 fn open(cx: &mut TestAppContext, project: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

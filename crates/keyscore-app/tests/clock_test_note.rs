@@ -1,6 +1,9 @@
 //! S2-T6e 포트별 MIDI Clock(OUT-5), 테스트 노트(PRE-3), 포트 상태 표시(PRE-2). 앱 포트(소스)는 같은 프로세스의
 //! `coremidi` 수신기로, 이름 포트는 테스트가 만든 목적지로 받는다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -66,7 +69,7 @@ fn project_on(port: &OutputPort) -> Project {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }

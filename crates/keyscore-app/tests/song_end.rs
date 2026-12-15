@@ -3,6 +3,9 @@
 //!
 //! 창의 곡 끝 감시는 GPUI 타이머라 시험 시계(`advance_clock`)를 돌려야 깬다. 소리는 실제 시간으로 흐른다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -141,7 +144,7 @@ fn project(length: u64, notes: &str) -> Project {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| window.render_frame(cx))
         .unwrap();
     (handle, view)

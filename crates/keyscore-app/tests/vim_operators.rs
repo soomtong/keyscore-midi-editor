@@ -2,6 +2,9 @@
 //! 문서·클립보드·선택·커서·모드·상태줄을 본다. 규칙은 `docs/reports/s3-t3c/plan.md` 「끝의 정의」, 결정은
 //! `docs/decisions/2026-10-26-s3-t3c-vim-operators.md`.
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 use std::time::Duration;
 
@@ -87,7 +90,9 @@ fn render(cx: &mut TestAppContext, handle: AnyWindowHandle) {
 
 /// 창을 열고 피아노롤로 들어간다(`enter` = `clip::Open`).
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(fixture(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(fixture(), cx))
+        .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

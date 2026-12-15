@@ -8,9 +8,12 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use futures::FutureExt as _;
+use futures::channel::oneshot;
+use futures::future::Shared;
 use gpui_kit::{
-    AnyWindowHandle, App, AsyncApp, Context, Entity, PathPromptOptions, PromptButton, PromptLevel,
-    Task, Window,
+    AnyWindowHandle, App, AsyncApp, Context, Entity, Global, PathPromptOptions, PromptButton,
+    PromptLevel, Task, Window,
 };
 use keyscore_core::Project;
 use keyscore_core::ksq::{self, Compression, KsqError};
@@ -58,6 +61,7 @@ pub enum FileError {
 /// 파일 작업 Action을 건다(`init`이 부른다). 저장·다른 이름·닫기는 창의 처리기다(`ProjectWindow`).
 pub(crate) fn register(cx: &mut App) {
     cx.set_global(RecentCache(std::cell::RefCell::default()));
+    cx.set_global(PendingOpens::default());
     cx.on_action(|_: &file::Open, cx| open_dialog(cx));
     cx.on_action(|action: &file::OpenRecent, cx| open_recent(PathBuf::from(&action.0), cx));
 }
@@ -101,43 +105,130 @@ pub(crate) fn check_writable(path: &Path) -> Result<(), FileError> {
     }
 }
 
+/// 파일 열기 요청. 창은 작업이 끝날 때 생긴다(GPUI 0.3). 놓으면 요청이 취소되므로 결과가 필요 없으면
+/// `detach`한다.
+pub type OpenPathTask = Task<Result<(AnyWindowHandle, Entity<ProjectWindow>), FileError>>;
+
 /// 파일을 새 창으로 연다. 이미 열린 파일이면 그 창을 앞으로 가져온다. 최근 파일에 넣는다.
 ///
-/// # Errors
+/// 같은 파일을 여는 요청이 아직 끝나지 않았으면 창을 하나 더 열지 않는다. 그 요청이 끝나기를 기다렸다가 다시
+/// 열어, 앞 요청이 연 창을 받는다(앞 요청이 실패했으면 다시 읽어 제 오류를 낸다).
 ///
-/// [`FileError`].
-pub fn open_path(
-    path: &Path,
-    cx: &mut App,
-) -> Result<(AnyWindowHandle, Entity<ProjectWindow>), FileError> {
-    let path = path
-        .canonicalize()
-        .map_err(|e| FileError::Read(KsqError::Io(e)))?;
+/// 작업의 오류는 [`FileError`].
+pub fn open_path(path: &Path, cx: &mut App) -> OpenPathTask {
+    let path = match path.canonicalize() {
+        Ok(path) => path,
+        Err(e) => return Task::ready(Err(FileError::Read(KsqError::Io(e)))),
+    };
     if let Some(view) = window_with_path(&path, None, cx) {
         let handle = view.read(cx).window_handle();
         let _ = handle.update(cx, |_, window, _| window.activate_window());
         add_recent(&path, cx);
-        return Ok((handle, view));
+        return Task::ready(Ok((handle, view)));
     }
-    let (project, warnings) = ksq::read_file(&path).map_err(FileError::Read)?;
+    if let Some(earlier) = PendingOpens::find(&path, cx) {
+        return cx.spawn(async move |cx| {
+            let _ = earlier.await;
+            cx.update(|cx| open_path(&path, cx)).await
+        });
+    }
+    let (project, warnings) = match ksq::read_file(&path) {
+        Ok(read) => read,
+        Err(e) => return Task::ready(Err(FileError::Read(e))),
+    };
     let read_only = warnings
         .iter()
         .find_map(ksq::Warning::newer_format_version)
         .map(ReadOnly::NewerFormat);
-    let (handle, view) = crate::open_project_window(project, cx)?;
-    let name = file_name(&path);
-    view.update(cx, |w, cx| {
-        w.document()
-            .update(cx, |d, _| d.set_file(path.clone(), read_only));
-        for warning in &warnings {
-            w.say(format!("{name}: {warning}"), cx);
-        }
-    });
-    refresh(&view, cx);
-    add_recent(&path, cx);
-    // 다른 Mac에서 만든 프로젝트면 없는 포트의 대체 매핑을 묻는다(OUT-8)
-    crate::port_mapping::offer(&view, cx);
-    Ok((handle, view))
+    let opening = crate::open_project_window(project, cx);
+    let reservation = reserve(path.clone(), cx);
+    cx.spawn(async move |cx| {
+        let opened = opening.await;
+        cx.update(|cx| {
+            // 문서에 경로를 붙인 뒤 놓는다. 그 사이 같은 경로 요청이 창을 못 찾고 하나 더 여는 일이 없게.
+            let reservation = reservation;
+            let (handle, view) = match opened {
+                Ok(opened) => opened,
+                Err(e) => {
+                    reservation.release(cx);
+                    return Err(e.into());
+                }
+            };
+            let name = file_name(&path);
+            view.update(cx, |w, cx| {
+                w.document()
+                    .update(cx, |d, _| d.set_file(path.clone(), read_only));
+                for warning in &warnings {
+                    w.say(format!("{name}: {warning}"), cx);
+                }
+            });
+            refresh(&view, cx);
+            add_recent(&path, cx);
+            // 다른 Mac에서 만든 프로젝트면 없는 포트의 대체 매핑을 묻는다(OUT-8)
+            reservation.release(cx);
+            crate::port_mapping::offer(&view, cx);
+            Ok((handle, view))
+        })
+    })
+}
+
+/// 경로로 여는 중인 요청들(정규화 경로, 끝남 신호). 창이 아직 없어 문서 경로로는 찾을 수 없는 동안 같은 파일 두
+/// 창 금지(IO-1)를 지키는 데 쓴다.
+#[derive(Default)]
+struct PendingOpens(std::cell::RefCell<Vec<(PathBuf, Shared<oneshot::Receiver<()>>)>>);
+
+impl Global for PendingOpens {}
+
+impl PendingOpens {
+    /// `path`와 같은 파일을 여는, 아직 끝나지 않은 요청의 끝남 신호. 취소돼 지우지 못한 항목은 신호가 이미
+    /// 끝나 있으므로 건너뛴다.
+    fn find(path: &Path, cx: &App) -> Option<Shared<oneshot::Receiver<()>>> {
+        let pending = cx.try_global::<Self>()?.0.borrow();
+        pending
+            .iter()
+            .find(|(p, done)| done.peek().is_none() && same_file(p, path))
+            .map(|(_, done)| done.clone())
+    }
+}
+
+/// 경로 예약. 창이 열려 문서에 경로가 붙기 전까지 그 경로를 「여는 중」으로 둔다. 놓으면(작업이 끝나거나
+/// 취소돼 drop) 기다리던 요청이 깨어난다.
+pub(crate) struct Reservation {
+    path: PathBuf,
+    done: Shared<oneshot::Receiver<()>>,
+    _sender: oneshot::Sender<()>,
+}
+
+impl Reservation {
+    /// 등록부에서 지우고 기다리던 요청을 깨운다.
+    pub(crate) fn release(self, cx: &mut App) {
+        let done = &self.done;
+        cx.default_global::<PendingOpens>()
+            .0
+            .borrow_mut()
+            .retain(|(p, d)| !(p == &self.path && d.ptr_eq(done)));
+    }
+}
+
+/// `path`를 여는 중으로 예약한다(파일 열기, 자동 저장 복구). 취소된 요청이 남긴 항목(신호가 이미 끝났다)은
+/// 여기서 치운다.
+pub(crate) fn reserve(path: PathBuf, cx: &mut App) -> Reservation {
+    let (sender, receiver) = oneshot::channel::<()>();
+    let done = receiver.shared();
+    let pending = cx.default_global::<PendingOpens>();
+    let mut pending = pending.0.borrow_mut();
+    pending.retain(|(_, d)| d.peek().is_none());
+    pending.push((path.clone(), done.clone()));
+    Reservation {
+        path,
+        done,
+        _sender: sender,
+    }
+}
+
+/// `path`를 여는 중인가(창이 아직 없는 요청).
+pub(crate) fn is_opening(path: &Path, cx: &App) -> bool {
+    PendingOpens::find(path, cx).is_some()
 }
 
 /// 바뀐 창마다 차례로 닫기 시트를 띄운다. 모두 저장하거나 버렸으면 참, 하나라도 취소하면 거짓이다
@@ -322,11 +413,17 @@ impl ProjectWindow {
         let view = cx.entity();
         // 처리기 안에서는 다른 창을 열지 않는다(디스패치 중). 끝난 뒤에 연다.
         cx.defer(move |cx| {
-            if let Err(e) = open_path(&resolved, cx) {
-                view.update(cx, |w, cx| {
-                    w.say(format!("{}: {e}", resolved.display()), cx);
-                });
-            }
+            let opening = open_path(&resolved, cx);
+            cx.spawn(async move |cx| {
+                if let Err(e) = opening.await {
+                    cx.update(|cx| {
+                        view.update(cx, |w, cx| {
+                            w.say(format!("{}: {e}", resolved.display()), cx);
+                        });
+                    });
+                }
+            })
+            .detach();
         });
     }
 
@@ -481,7 +578,7 @@ async fn save_as_named(
         report_save_error(handle, &name, &FileError::NewerFormatOriginal, cx).await;
         return false;
     }
-    if cx.update(|cx| window_with_path(&path, Some(view), cx).is_some()) {
+    if cx.update(|cx| window_with_path(&path, Some(view), cx).is_some() || is_opening(&path, cx)) {
         let target = normalize_new(&path);
         report_save_error(handle, &name, &FileError::AlreadyOpen(target), cx).await;
         return false;
@@ -613,39 +710,98 @@ fn open_recent(path: PathBuf, cx: &mut App) {
 /// 파일들을 연다. 실패는 시트 하나로 모아 알린다. 하나라도 열었고 `origin`이 손대지 않은 새 창이면 그
 /// 창을 닫는다(macOS 문서 앱 관례). 그 창에 저장 흐름이 돌고 있으면(대화상자가 떠 있다) 닫지 않는다. 닫으면
 /// 대화상자의 답이 보이지 않는 문서를 쓴다(리뷰 1 지적 3). `forget_failed`면 열지 못한 파일을 최근 목록에서 뺀다.
+///
+/// 창은 비동기로 열린다(GPUI 0.3). 요청은 모두 지금 내고, 닫기·시트 판단은 요청이 모두 끝난 뒤 그때의 창
+/// 상태로 한다.
 fn open_paths(
     paths: &[PathBuf],
     origin: Option<&Entity<ProjectWindow>>,
     forget_failed: bool,
     cx: &mut App,
 ) {
-    let mut opened = None;
-    let mut failures = Vec::new();
-    for path in paths {
-        match open_path(path, cx) {
-            Ok((handle, _)) => opened = opened.or(Some(handle)),
-            Err(e) => {
-                if forget_failed {
-                    remove_recent(path, cx);
+    let requests: Vec<(PathBuf, OpenPathTask)> = paths
+        .iter()
+        .map(|path| (path.clone(), open_path(path, cx)))
+        .collect();
+    let origin = origin.cloned();
+    let message = if paths.len() == 1 {
+        format!("“{}”을 열지 못했다", file_name(&paths[0]))
+    } else {
+        "파일을 열지 못했다".to_owned()
+    };
+    cx.spawn(async move |cx| {
+        let mut opened = None;
+        let mut failures = Vec::new();
+        for (path, request) in requests {
+            match request.await {
+                Ok((handle, _)) => opened = opened.or(Some(handle)),
+                Err(e) => {
+                    if forget_failed {
+                        cx.update(|cx| remove_recent(&path, cx));
+                    }
+                    failures.push(format!("{}: {e}", path.display()));
                 }
-                failures.push(format!("{}: {e}", path.display()));
             }
         }
-    }
+        let host = cx.update(|cx| settle_opened(origin.as_ref(), opened, failures.is_empty(), cx));
+        let host = match host {
+            Settled::Done => return,
+            Settled::Host(host) => Some(host),
+            Settled::NeedWindow(request) => request.await.ok().map(|(_, v)| v),
+        };
+        let Some(host) = host else {
+            eprintln!("KeyScore: 파일을 열지 못했다: {}", failures.join("; "));
+            return;
+        };
+        let detail = failures.join("\n");
+        set_busy(&host, true, cx);
+        let handle = cx.update(|cx| host.read(cx).window_handle());
+        ask(
+            handle,
+            PromptLevel::Critical,
+            &message,
+            Some(&detail),
+            &[PromptButton::ok(OK)],
+            cx,
+        )
+        .await;
+        set_busy(&host, false, cx);
+    })
+    .detach();
+}
+
+/// 여러 파일 열기가 끝난 뒤 할 일.
+enum Settled {
+    /// 실패가 없다.
+    Done,
+    /// 실패 시트를 띄울 창.
+    Host(Entity<ProjectWindow>),
+    /// 시트를 띄울 창이 없어 새 창을 여는 중이다.
+    NeedWindow(crate::OpenWindowTask),
+}
+
+/// 손대지 않은 `origin`을 닫고, 실패가 있으면 시트를 띄울 창을 고른다: 연 창, 명령을 낸 창, 그 밖의 창 가운데
+/// 흐름이 돌지 않는 첫 창. 없으면 새 창. 흐름이 도는 창에는 이미 시트가 떠 있을 수 있어 겹치지 않게 피하고,
+/// 띄우는 동안 그 창의 흐름으로 표시한다(리뷰 2 지적 3).
+fn settle_opened(
+    origin: Option<&Entity<ProjectWindow>>,
+    opened: Option<AnyWindowHandle>,
+    no_failures: bool,
+    cx: &mut App,
+) -> Settled {
+    let open = cx.windows();
     let origin_handle = origin.map(|o| o.read(cx).window_handle());
     if let (Some(origin), Some(handle)) = (origin, opened)
         && origin_handle != Some(handle)
+        && origin_handle.is_some_and(|h| open.contains(&h))
         && !origin.read(cx).file_flow
         && origin.read(cx).document().read(cx).is_pristine()
     {
         close_now_sync(origin, cx);
     }
-    if failures.is_empty() {
-        return;
+    if no_failures {
+        return Settled::Done;
     }
-    // 시트를 띄울 창: 연 창, 명령을 낸 창, 그 밖의 창 가운데 흐름이 돌지 않는 첫 창. 없으면 새 창. 흐름이 도는
-    // 창에는 이미 시트가 떠 있을 수 있어 겹치지 않게 피하고, 띄우는 동안 그 창의 흐름으로 표시한다(리뷰 2
-    // 지적 3).
     let views = project_windows(cx);
     let open = cx.windows();
     let free = |handle: AnyWindowHandle, cx: &App| {
@@ -662,37 +818,11 @@ fn open_paths(
             views
                 .iter()
                 .find_map(|v| free(v.read(cx).window_handle(), cx))
-        })
-        .or_else(|| {
-            crate::open_project_window(Project::new(), cx)
-                .ok()
-                .map(|(_, v)| v)
         });
-    let Some(host) = host else {
-        eprintln!("KeyScore: 파일을 열지 못했다: {}", failures.join("; "));
-        return;
-    };
-    let message = if paths.len() == 1 {
-        format!("“{}”을 열지 못했다", file_name(&paths[0]))
-    } else {
-        "파일을 열지 못했다".to_owned()
-    };
-    let detail = failures.join("\n");
-    set_busy_now(&host, true, cx);
-    cx.spawn(async move |cx| {
-        let handle = cx.update(|cx| host.read(cx).window_handle());
-        ask(
-            handle,
-            PromptLevel::Critical,
-            &message,
-            Some(&detail),
-            &[PromptButton::ok(OK)],
-            cx,
-        )
-        .await;
-        set_busy(&host, false, cx);
-    })
-    .detach();
+    match host {
+        Some(host) => Settled::Host(host),
+        None => Settled::NeedWindow(crate::open_project_window(Project::new(), cx)),
+    }
 }
 
 // ---------------------------------------------------------------- 최근 파일
@@ -837,7 +967,7 @@ pub(crate) fn write_bytes_atomic(path: &Path, bytes: &[u8]) -> Result<(), FileEr
 
 /// 어느 창이 `path`의 파일을 열고 있는가(복구가 같은 파일 두 창을 피한다).
 pub(crate) fn is_open_anywhere(path: &Path, cx: &App) -> bool {
-    window_with_path(path, None, cx).is_some()
+    window_with_path(path, None, cx).is_some() || is_opening(path, cx)
 }
 
 /// `path`를 연 창(`except`는 뺀다).
@@ -854,7 +984,7 @@ fn window_with_path(
 
 /// 같은 파일인가: 정규형 경로가 같거나(링크·`..`·대소문자 등은 `canonicalize`가 푼다), 둘 다 있고 같은
 /// 장치의 같은 inode다(하드 링크, 리뷰 1 지적 6).
-fn same_file(a: &Path, b: &Path) -> bool {
+pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
     if a == b || normalize_new(a) == normalize_new(b) {
         return true;
     }

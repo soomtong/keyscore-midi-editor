@@ -1,6 +1,9 @@
 //! S3-T3e 퀀타이즈 설정 시트(REQ 5.8 `Shift+q`, EDT-2, 7.6). 헤드리스 창에서 키를 눌러 시트·설정·문서를 본다.
 //! 규칙은 `docs/reports/s3-t3e/plan.md` 「끝의 정의」.
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -109,7 +112,7 @@ fn setup_with(
         cx.update(|cx| keymap::set_preset(cx, Preset::Vim));
     }
     let (handle, view) = cx
-        .update(|cx| open_project_window(project_with(&OFF_GRID), cx))
+        .open_now(|cx| open_project_window(project_with(&OFF_GRID), cx))
         .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
@@ -573,7 +576,9 @@ fn sheet_actions_are_bound_in_quantize_sheet_context(cx: &mut TestAppContext) {
                 .iter()
                 .map(|c| gpui_kit::KeyContext::parse(c).unwrap())
                 .collect::<Vec<_>>();
-            let keystrokes = vec![gpui_kit::Keystroke::parse(keys).unwrap()];
+            let keystrokes = vec![
+                gpui_kit::Keystroke::parse_with_os(keys, gpui_kit::OperatingSystem::Mac).unwrap(),
+            ];
             let keymap = cx.key_bindings();
             let keymap = keymap.borrow();
             let (bindings, _) = keymap.bindings_for_input(&keystrokes, &stack);

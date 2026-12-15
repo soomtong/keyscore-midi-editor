@@ -1,5 +1,8 @@
 //! S2-T6b 적대적 리뷰 1회차: `?` 키맵 오버레이를 깨뜨리려는 시도.
 
+mod support;
+use support::OpenNow as _;
+
 use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -28,7 +31,7 @@ fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     let p = ksq::from_str(r#"{"tracks": [{"name": "A", "channel": 1}]}"#)
         .unwrap()
         .0;
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }

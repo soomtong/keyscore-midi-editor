@@ -1,6 +1,9 @@
 //! S3-T5 건반 뷰의 창 동작(REQ 5.4 「화면 하단에 2옥타브 건반」, 5.13, 7.1 하단 영역). 헤드리스 창, MIDI 없음.
 //! 시험 목록은 `docs/reports/s3-t5/plan.md`.
 
+mod support;
+use support::OpenNow as _;
+
 use std::time::Duration;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -95,7 +98,7 @@ fn open(
     piano_roll: bool,
 ) -> (AnyWindowHandle, Entity<ProjectWindow>) {
     start(cx, name);
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

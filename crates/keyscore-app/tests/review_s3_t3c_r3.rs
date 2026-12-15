@@ -2,6 +2,9 @@
 //! `review_s3_t3c_r2.rs`에서 복사했다. 실패하는 시험은 리뷰어가 기대한 동작을 단언한 지적의 재현이고, 통과하는 시험은
 //! 「못 깨뜨림」 또는 지금 동작의 기록이다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::time::Duration;
 
 use gpui_kit::test::TestWindowExt as _;
@@ -86,7 +89,9 @@ fn render(cx: &mut TestAppContext, handle: AnyWindowHandle) {
 
 /// 창을 열고 피아노롤로 들어간다(`enter` = `clip::Open`).
 fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(fixture(), cx)).unwrap();
+    let (handle, view) = cx
+        .open_now(|cx| open_project_window(fixture(), cx))
+        .unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

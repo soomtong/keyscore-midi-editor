@@ -1,6 +1,9 @@
 //! S2-T7a 적대적 리뷰 2회차(`docs/reports/s2-t7a/review-2.md`). 깨뜨리지 못한 시도만 남긴다. 깨뜨린 시도는
 //! 리뷰 문서 부록에 있다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::{Path, PathBuf};
 
 use gpui_kit::test::TestWindowExt as _;
@@ -19,13 +22,13 @@ fn start(cx: &mut TestAppContext, name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }
 
 fn open_file(cx: &mut TestAppContext, path: &Path) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| files::open_path(path, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| files::open_path(path, cx)).unwrap();
     activate(cx, handle);
     (handle, view)
 }
@@ -393,7 +396,7 @@ fn review_r2_recent_labels_distinct_three_way(cx: &mut TestAppContext) {
     for p in &paths {
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         write_sample(p);
-        cx.update(|cx| files::open_path(p, cx)).unwrap();
+        cx.open_now(|cx| files::open_path(p, cx)).unwrap();
     }
     let labels: Vec<String> = cx.update(|cx| {
         keyscore_app::commands::palette_entries(cx)
@@ -418,8 +421,8 @@ fn review_r2_recent_hard_link_names_kept_once(cx: &mut TestAppContext) {
     write_sample(&a);
     let b = dir.join("b.ksq");
     std::fs::hard_link(&a, &b).unwrap();
-    cx.update(|cx| files::open_path(&a, cx)).unwrap();
-    cx.update(|cx| files::open_path(&b, cx)).unwrap();
+    cx.open_now(|cx| files::open_path(&a, cx)).unwrap();
+    cx.open_now(|cx| files::open_path(&b, cx)).unwrap();
     assert_eq!(cx.read(files::recent_files).len(), 1);
 }
 
@@ -444,7 +447,7 @@ fn review_r2_file_actions_are_all_in_menus(cx: &mut TestAppContext) {
     let dir = start(cx, "ui11");
     let path = dir.join("song.ksq");
     write_sample(&path);
-    cx.update(|cx| files::open_path(&path, cx)).unwrap();
+    cx.open_now(|cx| files::open_path(&path, cx)).unwrap();
     let names = cx.update(|cx| {
         let mut out = Vec::new();
         for menu in keyscore_app::commands::menus(cx) {
@@ -541,7 +544,7 @@ fn review_r2_open_renamed_file_activates_existing_window(cx: &mut TestAppContext
     let (first, _) = open_file(cx, &path);
     let renamed = dir.join("b.ksq");
     std::fs::rename(&path, &renamed).unwrap();
-    let (again, _) = cx.update(|cx| files::open_path(&renamed, cx)).unwrap();
+    let (again, _) = cx.open_now(|cx| files::open_path(&renamed, cx)).unwrap();
     assert_eq!(again, first, "같은 파일(inode)이 두 창에 열렸다");
 }
 

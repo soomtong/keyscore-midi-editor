@@ -3,6 +3,9 @@
 //!
 //! 실패하는 테스트는 리뷰 3 지적 사항이고, 통과하는 테스트는 회귀 방지로 남긴다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::any::TypeId;
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -102,8 +105,8 @@ fn open_probe(cx: &mut TestAppContext, stack: &[&str]) -> (AnyWindowHandle, Seen
     let seen = Rc::new(RefCell::new(Vec::new()));
     let seen_in = seen.clone();
     let handle = cx
-        .update(|cx| {
-            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, |window, cx| {
+        .open_now(|cx| {
+            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, move |window, cx| {
                 cx.new(|cx| {
                     let focus = cx.focus_handle();
                     window.focus(&focus, cx);

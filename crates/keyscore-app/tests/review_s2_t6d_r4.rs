@@ -1,6 +1,9 @@
 //! S2-T6d 적대적 리뷰 4회차. 가상 포트는 프로세스 전역 16개 상한이 있어 GUI 테스트는 모두 자식 프로세스에서
 //! 돈다(`run_isolated`). 도우미는 `tests/review_s2_t6d_r3.rs`에서 복사했다.
 
+mod support;
+use support::OpenNow as _;
+
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
@@ -81,7 +84,7 @@ fn project_on(ports: &[OutputPort]) -> Project {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();

@@ -1,6 +1,9 @@
 //! S2-T7e: S2-T7b 리뷰 4 이월(`docs/reports/s2-t7b/review-4.md`). 내용 없는 메타, [버리기]와 복구 잠금,
 //! [복구]의 잠금 순서, 시작 때 잠금 파일 정리.
 
+mod support;
+use support::OpenNow as _;
+
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
@@ -28,7 +31,7 @@ fn dir_for(name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, p: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(p, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(p, cx)).unwrap();
     cx.update_window(handle, |_, window, cx| {
         window.activate_window();
         window.render_frame(cx);

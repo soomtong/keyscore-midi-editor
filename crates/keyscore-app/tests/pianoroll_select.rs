@@ -2,6 +2,9 @@
 //! 묶음·노트 단위 이동·마크는 헤드리스 창으로, 미리듣기와 커서부터 재생은 같은 프로세스의 CoreMIDI 수신기로 본다.
 #![allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
 
+mod support;
+use support::OpenNow as _;
+
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::mpsc;
@@ -42,7 +45,7 @@ fn start(cx: &mut TestAppContext, name: &str) -> PathBuf {
 }
 
 fn open(cx: &mut TestAppContext, project: Project) -> (AnyWindowHandle, Entity<ProjectWindow>) {
-    let (handle, view) = cx.update(|cx| open_project_window(project, cx)).unwrap();
+    let (handle, view) = cx.open_now(|cx| open_project_window(project, cx)).unwrap();
     cx.update_window(handle, |_, window, _| window.activate_window())
         .unwrap();
     cx.run_until_parked();
