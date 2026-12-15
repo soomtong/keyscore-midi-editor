@@ -26,10 +26,11 @@ pub struct Band {
     pub hi: Tick,
 }
 
-/// 뷰 기준 점의 내용 위치. 점은 뷰포트 안으로 자르고, 행은 마지막 트랙 행 안으로 자른다(트랙 아래 빈 자리는
-/// 마지막 트랙, 결정 3절 5). 트랙이 없으면 행은 0.
+/// 뷰 기준 점의 내용 위치. 점은 뷰포트 안으로 자른다. 행은 트랙 수로 자르지 않는다: 트랙 아래 빈 자리에서 누른
+/// 러버밴드의 직사각형은 누른 점에서 시작해야 한다(S4-T4a 리뷰 1 지적 2). 트랙 행으로 자르는 것은
+/// [`band_between`]이다.
 #[must_use]
-pub fn anchor_at(viewport: &Viewport, at: (f32, f32), rows: usize) -> Anchor {
+pub fn anchor_at(viewport: &Viewport, at: (f32, f32)) -> Anchor {
     let x = at.0.clamp(0.0, viewport.width.max(0.0));
     let y = at.1.clamp(0.0, viewport.height.max(0.0));
     let row = if viewport.row_height > 0.0 {
@@ -37,13 +38,10 @@ pub fn anchor_at(viewport: &Viewport, at: (f32, f32), rows: usize) -> Anchor {
     } else {
         viewport.first_row
     };
-    // 마지막 행 안의 가장 아래 점. 행 번호는 2^24보다 훨씬 작다.
-    #[allow(clippy::cast_precision_loss)]
-    let last = rows.max(1) as f32 - 0.001;
     let px = viewport.px_per_tick.max(f64::MIN_POSITIVE);
     Anchor {
         tick: (viewport.first_tick + f64::from(x) / px).max(0.0),
-        row: row.clamp(0.0, last),
+        row: row.max(0.0),
     }
 }
 

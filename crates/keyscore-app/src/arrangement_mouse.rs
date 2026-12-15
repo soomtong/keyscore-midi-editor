@@ -91,8 +91,7 @@ impl ProjectWindow {
         }
         let origin = (press.x, press.y);
         let mods = press.modifiers;
-        let rows = self.document.read(cx).project().tracks().len();
-        let anchor = m::anchor_at(&vp, origin, rows);
+        let anchor = m::anchor_at(&vp, origin);
         let Some(cell) = press.cell else {
             // 트랙 아래 빈 자리: 커서는 그대로, 끌면 러버밴드(결정 2절 7)
             self.leave_key_state(cx);
@@ -295,7 +294,7 @@ impl ProjectWindow {
         let mut selection = {
             let project = self.document.read(cx).project();
             let rows = project.tracks().len();
-            let now = m::anchor_at(&vp, at, rows);
+            let now = m::anchor_at(&vp, at);
             m::band_between(anchor, now, rows).map_or_else(ClipSelection::default, |band| {
                 m::band_selection(project, band)
             })

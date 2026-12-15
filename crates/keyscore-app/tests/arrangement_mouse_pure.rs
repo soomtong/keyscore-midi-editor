@@ -50,11 +50,11 @@ fn viewport() -> Viewport {
 fn anchor_at_clamps_to_viewport_and_track_rows() {
     let vp = viewport();
     // 뷰포트 안: x 100 → 틱 10000, y 42 → 행 1.5
-    let a = anchor_at(&vp, (100.0, 42.0), 3);
+    let a = anchor_at(&vp, (100.0, 42.0));
     assert!((a.tick - 10_000.0).abs() < 1e-6, "{a:?}");
     assert!((a.row - 1.5).abs() < 1e-6, "{a:?}");
     // 왼쪽·위 밖은 0
-    let a = anchor_at(&vp, (-50.0, -10.0), 3);
+    let a = anchor_at(&vp, (-50.0, -10.0));
     assert_eq!(
         a,
         Anchor {
@@ -62,17 +62,22 @@ fn anchor_at_clamps_to_viewport_and_track_rows() {
             row: 0.0
         }
     );
-    // 오른쪽 밖은 뷰포트 끝, 트랙 아래(행 8)는 마지막 트랙 행(2) 안
-    let a = anchor_at(&vp, (900.0, 230.0), 3);
+    // 오른쪽 밖은 뷰포트 끝, 트랙 아래(행 8.2)는 자르지 않는다(직사각형은 누른 점에서 시작, 리뷰 1 지적 2)
+    let a = anchor_at(&vp, (900.0, 230.0));
     assert!((a.tick - 80_000.0).abs() < 1e-6, "{a:?}");
-    assert!(a.row >= 2.0 && a.row < 3.0, "{a:?}");
+    assert!((a.row - 230.0 / 28.0).abs() < 1e-4, "{a:?}");
+    // 트랙 행으로 자르는 것은 band_between이다
+    assert_eq!(
+        band_between(a, a, 3).map(|b| (b.top, b.bottom)),
+        Some((2, 2))
+    );
     // 스크롤한 뷰포트: 첫 틱·첫 행을 더한다
     let scrolled = Viewport {
         first_tick: 1000.0,
         first_row: 1.0,
         ..vp
     };
-    let a = anchor_at(&scrolled, (10.0, 14.0), 5);
+    let a = anchor_at(&scrolled, (10.0, 14.0));
     assert!((a.tick - 2000.0).abs() < 1e-6, "{a:?}");
     assert!((a.row - 1.5).abs() < 1e-6, "{a:?}");
 }
@@ -223,8 +228,8 @@ proptest! {
         let p = project(&refs);
         let vp = viewport();
         let rows = p.tracks().len();
-        let a = anchor_at(&vp, (x0, y0), rows);
-        let b = anchor_at(&vp, (x1, y1), rows);
+        let a = anchor_at(&vp, (x0, y0));
+        let b = anchor_at(&vp, (x1, y1));
         let band = band_between(a, b, rows).unwrap();
         let sel = band_selection(&p, band);
         for (row, t) in p.tracks().iter().enumerate() {
