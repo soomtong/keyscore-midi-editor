@@ -6,8 +6,9 @@
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::component::menu::PopupMenuItem;
 use gpui_kit::{
-    App, Context, Div, InteractiveElement as _, IntoElement, ParentElement as _, Pixels, Point,
-    Stateful, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window, div, px,
+    App, Context, Div, InteractiveElement as _, IntoElement, Modifiers, ParentElement as _, Pixels,
+    Point, Stateful, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Window,
+    div, px,
 };
 use keyscore_core::{Tick, TrackColor};
 
@@ -199,11 +200,23 @@ impl ProjectWindow {
         )
         .playhead(playhead, animating)
         .ghost(ghost)
-        .on_press(cx.listener(|this, press: &Press, _, cx| {
-            this.arrangement_press(press, cx);
+        .on_press(cx.listener(|this, press: &Press, window, cx| {
+            this.arrangement_press(press, window, cx);
         }))
+        .on_drag({
+            let listener = cx.listener(|this, (at, mods): &((f32, f32), Modifiers), _, cx| {
+                this.arrangement_drag(*at, *mods, cx);
+            });
+            move |at, mods, window, cx| listener(&(at, mods), window, cx)
+        })
+        .on_release({
+            let listener = cx.listener(|this, (at, mods): &((f32, f32), Modifiers), _, cx| {
+                this.arrangement_release(*at, *mods, cx);
+            });
+            move |at, mods, window, cx| listener(&(at, mods), window, cx)
+        })
         .on_view_change({
-            let listener = cx.listener(|_, (): &(), _, cx| cx.notify());
+            let listener = cx.listener(|this, (): &(), _, cx| this.arrangement_view_changed(cx));
             move |window, cx| listener(&(), window, cx)
         })
         .on_right_click({
@@ -247,24 +260,6 @@ impl ProjectWindow {
                 );
         }
         main
-    }
-
-    /// 배치 뷰 칸을 눌렀을 때: 그 행의 트랙을 현재 트랙으로, 커서 틱을 그 칸으로.
-    pub(crate) fn arrangement_press(&mut self, press: &Press, cx: &mut Context<Self>) {
-        let Some((row, tick)) = press.cell else {
-            return;
-        };
-        // 클릭은 키 입력이 아니므로 되돌리기 묶음을 여기서 끊는다(5.7 「다른 키가 끼면」)
-        self.seal_history(cx);
-        self.clear_operator(cx);
-        // 칸을 누르면 비주얼이 끝난다(결정 6절 6)
-        if self.arrangement.visual().is_some() {
-            self.end_arrangement_visual(cx);
-        }
-        self.select_track_at(row, cx);
-        let cursor = self.pianoroll.cursor();
-        self.pianoroll.set_cursor(Cursor { tick, ..cursor });
-        self.arrangement_cursor_moved(cx);
     }
 
     /// 배치 뷰 우클릭 메뉴(UI-11, 결정 `2026-10-17-vim-marks-visible-ui` a): 마크 설정·마크로 이동. 우클릭한 칸으로

@@ -329,6 +329,7 @@ impl ProjectWindow {
             // 지적 1). 선택만 바뀐 FSM 사건(`Select`)은 러버밴드 자신이 내므로 버리지 않는다.
             if next.mode() != self.mode.mode() || next.view() != self.mode.view() {
                 self.pianoroll.drop_gesture();
+                self.arrangement.drop_gesture();
             }
             let entered_piano_roll =
                 next.view() == View::PianoRoll && self.mode.view() != View::PianoRoll;

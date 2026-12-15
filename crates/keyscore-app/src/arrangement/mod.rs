@@ -7,6 +7,7 @@
 //! 분기 A).
 
 pub mod element;
+pub mod mouse;
 pub mod scene;
 pub mod vim;
 
@@ -124,6 +125,18 @@ impl ClipSelection {
 
     pub fn insert(&mut self, track: TrackId, clip: ClipId) {
         self.clips.entry(track).or_default().insert(clip);
+    }
+
+    /// 클립 하나를 뺀다. 있었으면 참.
+    pub fn remove(&mut self, track: TrackId, clip: ClipId) -> bool {
+        let Some(ids) = self.clips.get_mut(&track) else {
+            return false;
+        };
+        let removed = ids.remove(&clip);
+        if ids.is_empty() {
+            self.clips.remove(&track);
+        }
+        removed
     }
 
     /// 트랙 `rows`(번호 범위) × 틱 `[lo, hi)`와 겹치는 클립 전부. `lo == hi`면 그 틱을 품은 클립
@@ -256,6 +269,11 @@ pub(crate) struct Inner {
     /// 비주얼 중 텍스트 객체(`a c`·`i b`)가 고른 선택. 커서가 움직이기 전까지 문서 변경이 이 선택을 기준 칸 ↔
     /// 커서 칸 범위로 덮지 않는다(S4-T2d 리뷰 2 지적 1).
     visual_pinned: bool,
+    /// 진행 중인 마우스 조작(S4-T4a). 누름 하나에 하나다.
+    pub(crate) gesture: Option<mouse::Gesture>,
+    /// 「마지막 선택」: 클릭·`Cmd+클릭`으로 마지막에 선택에 넣은 클립(`Shift+클릭`의 기준, 결정
+    /// `2026-12-15-s4-t4-clip-mouse.md` 3절 4).
+    pub(crate) last_clicked: Option<keyscore_core::arrange::ClipRef>,
 }
 
 /// 배치 뷰의 칸: (트랙, 틱).
@@ -407,6 +425,8 @@ impl ArrangementState {
                 extend: None,
                 visual: None,
                 visual_pinned: false,
+                gesture: None,
+                last_clicked: None,
             })),
         }
     }
@@ -535,6 +555,11 @@ impl ArrangementState {
         inner.first_tick = (inner.first_tick + f64::from(dx) / inner.px_per_tick).max(0.0);
         inner.first_row += dy / inner.row_height;
         inner.clamp_rows();
+    }
+
+    /// 진행 중 마우스 조작을 버린다(모드·뷰 전환, S4-T4a). 그 뒤 끌기·뗌은 아무 일도 하지 않는다.
+    pub fn drop_gesture(&self) {
+        self.inner.borrow_mut().gesture = None;
     }
 
     pub(crate) fn inner(&self) -> &Rc<RefCell<Inner>> {

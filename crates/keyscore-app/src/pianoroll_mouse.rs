@@ -54,7 +54,9 @@ impl ProjectWindow {
             let taken = me
                 .update(cx, |this, cx| {
                     let gesture = this.cancel_piano_roll_gesture(true, cx);
-                    this.cancel_transport_drag(window, cx) || gesture
+                    // 배치 뷰 마우스 조작(S4-T4a)도 같은 키로 취소한다
+                    let clips = this.cancel_arrangement_gesture(true, cx);
+                    this.cancel_transport_drag(window, cx) || gesture || clips
                 })
                 .unwrap_or(false);
             if taken {
@@ -71,6 +73,7 @@ impl ProjectWindow {
         cx: &mut Context<Self>,
     ) {
         self.cancel_piano_roll_gesture(true, cx);
+        self.cancel_arrangement_gesture(true, cx);
         self.cancel_transport_drag(window, cx);
     }
 
