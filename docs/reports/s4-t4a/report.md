@@ -87,3 +87,13 @@
 | 3 | 수정 | 고침. 이 보고서의 시험 결과·게이트 칸을 채웠다 | 이 커밋 |
 | 4 | 제안 | 받아들임. `Cmd`·`Shift`를 쥔 두 번째 누름은 넣기·빼기·넓히기(결정 3절 6 보완). 관찰 시험을 `cmd_double_click_toggles_twice`로 | f5b20bb |
 | 5 | 제안 | 받아들임. 기준 없는 빈 곳 `Shift+누름`은 보통 빈 곳 누름(결정 3절 4 보완). 관찰 시험을 `shift_press_on_empty_without_base_is_a_plain_empty_press`로 | f5b20bb |
+
+## 리뷰 2 대응
+
+| # | 심각도 | 대응 | 커밋 |
+| --- | --- | --- | --- |
+| 1 | 차단 | 고침. 마우스 누름은 배치 뷰 뷰포트를 움직이지 않는다(누름 처리 전 스크롤 자리를 되돌림, `ArrangementState::scroll_position`). 결정 2절 3 보완 |  |
+| 2 | 수정 | 고침. 배치 뷰 `view::ZoomIn/ZoomOut/ZoomReset/CenterCursor`와 커서 따라가기(`cursor_moved_quietly`)가 `arrangement_view_changed`를 부른다. 결정 3절 5 문구 보완 | 9f269c5 |
+| 3 | 수정 | 고침. 두 점이 모두 트랙 아래면 `band_between`이 `None`(아무것도 고르지 않음). 순수 시험 1과 속성 시험이 이 경우를 본다. 결정 3절 5 보완 | 17e9b3c |
+
+리뷰 2 대응 뒤: review_s4_t4a_r2 11/11, review_s4_t4a_r1 13/13, arrangement_mouse_select 17/17, arrangement_mouse_pure 6/6, arrangement 23/23, arrangement_clip_keys 14/14, arrangement_vim 17/17, mouse_select 26/26. clippy·fmt 통과.
