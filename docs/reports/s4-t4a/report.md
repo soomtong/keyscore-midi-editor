@@ -97,3 +97,14 @@
 | 3 | 수정 | 고침. 두 점이 모두 트랙 아래면 `band_between`이 `None`(아무것도 고르지 않음). 순수 시험 1과 속성 시험이 이 경우를 본다. 결정 3절 5 보완 | 6ac346f |
 
 리뷰 2 대응 뒤: review_s4_t4a_r2 11/11, review_s4_t4a_r1 13/13, arrangement_mouse_select 17/17, arrangement_mouse_pure 6/6, arrangement 23/23, arrangement_clip_keys 14/14, arrangement_vim 17/17, mouse_select 26/26. clippy·fmt 통과.
+
+## 리뷰 3 대응
+
+| # | 심각도 | 대응 | 커밋 |
+| --- | --- | --- | --- |
+| 1 | 수정 | 고침. 누를 때의 문서 `revision`을 기억하고, 러버밴드를 다시 계산하려는 때 문서가 바뀌었으면 다시 계산하지 않고 취소한다(선택은 바뀐 문서에 맞춘 그대로). 키 처리기 안의 `put_cursor`가 문서 관찰자보다 먼저 와도 같다 | d94ca98 |
+| 2 | 수정 | 고침. `set_current_track`이 배치 뷰를 세로로 따라가게 한 뒤 `arrangement_view_changed`를 부른다(`Tab`, `cursor::FirstTrack/LastTrack`, 트랙 목록 클릭) | e838f09 |
+
+리뷰 3 대응 뒤: review_s4_t4a_r3 10/10, r2 11/11, r1 13/13, arrangement_mouse_select 17/17, arrangement_mouse_pure 6/6, arrangement 23/23, arrangement_clip_keys 14/14, arrangement_vim 17/17, mouse_select 26/26, track_management 14/14. clippy·fmt 통과.
+
+재리뷰가 3회에 닿아 결정 요청 `docs/decisions/2026-12-15-s4-t4a-review-limit.md`를 썼다.
