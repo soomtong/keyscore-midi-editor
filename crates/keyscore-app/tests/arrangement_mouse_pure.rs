@@ -66,10 +66,12 @@ fn anchor_at_clamps_to_viewport_and_track_rows() {
     let a = anchor_at(&vp, (900.0, 230.0));
     assert!((a.tick - 80_000.0).abs() < 1e-6, "{a:?}");
     assert!((a.row - 230.0 / 28.0).abs() < 1e-4, "{a:?}");
-    // 트랙 행으로 자르는 것은 band_between이다
+    // 트랙 행으로 자르는 것은 band_between이다. 두 점이 모두 트랙 아래면 어느 트랙에도 닿지 않는다(리뷰 2 지적 3)
+    assert_eq!(band_between(a, a, 3), None);
+    let top = anchor_at(&vp, (100.0, 42.0));
     assert_eq!(
-        band_between(a, a, 3).map(|b| (b.top, b.bottom)),
-        Some((2, 2))
+        band_between(top, a, 3).map(|b| (b.top, b.bottom)),
+        Some((1, 2))
     );
     // 스크롤한 뷰포트: 첫 틱·첫 행을 더한다
     let scrolled = Viewport {
@@ -230,7 +232,11 @@ proptest! {
         let rows = p.tracks().len();
         let a = anchor_at(&vp, (x0, y0));
         let b = anchor_at(&vp, (x1, y1));
-        let band = band_between(a, b, rows).unwrap();
+        // 두 점이 모두 트랙 아래면 직사각형이 어느 트랙에도 닿지 않는다(리뷰 2 지적 3)
+        let Some(band) = band_between(a, b, rows) else {
+            prop_assert!(a.row.min(b.row) >= rows as f32);
+            return Ok(());
+        };
         let sel = band_selection(&p, band);
         for (row, t) in p.tracks().iter().enumerate() {
             for (id, c) in t.clips() {

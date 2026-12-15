@@ -46,7 +46,8 @@ pub fn anchor_at(viewport: &Viewport, at: (f32, f32)) -> Anchor {
 }
 
 /// 두 내용 위치의 러버밴드 범위. 틱은 `[내림, 올림)`이고 폭이 0이면 한 틱으로 넓힌다. 행은 양끝 포함이고
-/// `[0, rows)` 안으로 자른다. 트랙이 없으면 `None`.
+/// `[0, rows)` 안으로 자른다. 트랙이 없거나 두 점이 모두 트랙 아래라 직사각형이 어느 트랙에도 닿지 않으면 `None`
+/// (S4-T4a 리뷰 2 지적 3).
 #[must_use]
 pub fn band_between(a: Anchor, b: Anchor, rows: usize) -> Option<Band> {
     if rows == 0 {
@@ -60,6 +61,16 @@ pub fn band_between(a: Anchor, b: Anchor, rows: usize) -> Option<Band> {
         let r = r.max(0.0).floor() as usize;
         r.min(rows - 1)
     };
+    // 위쪽 점이 마지막 트랙 아래면 직사각형이 트랙에 닿지 않는다
+    let unclamped = |r: f32| -> usize {
+        // 음수는 0으로. 행 번호는 usize 범위 안이다
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let r = r.max(0.0).floor() as usize;
+        r
+    };
+    if unclamped(a.row.min(b.row)) >= rows {
+        return None;
+    }
     let (ra, rb) = (row(a.row), row(b.row));
     Some(Band {
         top: ra.min(rb),
