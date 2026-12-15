@@ -122,8 +122,10 @@ impl ProjectWindow {
             let cell = self.arrangement_cell(cx);
             self.arrangement.ensure_visible(cell);
         }
-        // 커서를 따라 뷰포트가 움직였으면 끄는 중인 러버밴드도 다시 계산한다(S3-T6a 리뷰 3 제안 1)
+        // 커서를 따라 뷰포트가 움직였으면 끄는 중인 러버밴드도 다시 계산한다(S3-T6a 리뷰 3 제안 1, 배치 뷰는
+        // S4-T4a 리뷰 2 지적 2)
         self.piano_roll_view_changed(cx);
+        self.arrangement_view_changed(cx);
         cx.notify();
     }
 
