@@ -21,7 +21,12 @@
 ## 테스트 결과
 
 ~~~
-(전체 시험 결과를 채운다)
+전체 시험(609991f, --no-fail-fast): 3143 통과, 16 실패.
+실패 16은 모두 CoreMIDI -304가 나는 MIDI 바이너리다(알려진 동시 실행 실패, HANDOFF):
+  keyscore-app review_s2_t5a_r5(6), keyscore-app transport_bar(2), keyscore-midi review_s1_t2_r2(7 + 다시 돈 1)
+따로 다시 돌리면 review_s2_t5a_r5 6/6, transport_bar 6/6, review_s1_t2_r2 9/9 통과.
+리뷰 1 대응 뒤(f5b20bb): arrangement_mouse_select 17/17, arrangement_mouse_pure 6/6, review_s4_t4a_r1 13/13.
+관련 시험(arrangement·arrangement_clip_keys·arrangement_vim·mouse_select 등 S4·S3-T6 묶음)은 609991f에서 통과.
 ~~~
 
 | 계획의 테스트 # | 실제 테스트 이름 | 상태 |
@@ -56,9 +61,9 @@
 
 - [x] fmt
 - [x] clippy -D warnings
-- [ ] test (채운다)
+- [x] test(위 MIDI -304 실패는 따로 통과)
 - [x] deny
-- [ ] 단계별 추가 게이트: `scripts/check-deps.sh` ok, `check-deps.test.sh`·`bench-check.test.sh`(채운다)
+- [x] 단계별 추가 게이트: `scripts/check-deps.sh` ok, `check-deps.test.sh` 16/16, `bench-check.test.sh` 8/8. 배치 뷰 장면 계산은 `Scene::band` 대입 하나만 늘어 벤치는 다시 재지 않았다
 
 ## 알려진 한계
 
@@ -72,3 +77,13 @@
 - `arrangement_press`가 칸을 누를 때 `put_cursor`(`arrangement_cursor_moved`)를 거친다. 예전 S4-T1 경로와 같은 뒤처리인지 본다.
 - `cancel_arrangement_gesture`는 피아노롤의 것과 나란히 불린다. 두 뷰 가운데 하나만 조작이 있을 수 있다(조작은 보이는 뷰에서만 시작한다).
 - 러버밴드 중 `set_clip_selection`이 모드 FSM `Select`를 내는데, 이것이 `apply_mode_event`에서 조작을 버리지 않는지(모드·뷰가 그대로면 버리지 않는다).
+
+## 리뷰 1 대응
+
+| # | 심각도 | 대응 | 커밋 |
+| --- | --- | --- | --- |
+| 1 | 차단 | 고침. 클립 위 누름의 칸이 클립 시작보다 앞이면 커서를 클립 시작으로(결정 2절 3 보완). 리뷰 관찰 시험 `obs_click_on_unaligned_clip_leaves_cursor_in_previous_clip`을 `click_on_unaligned_clip_moves_cursor_into_it`로 바꿔 새 동작을 고정 | 423fe07 |
+| 2 | 수정 | 고침. `anchor_at`이 행을 트랙 수로 자르지 않는다(인자 `rows` 없앰). 트랙 행 자르기는 `band_between`만 한다. 순수 시험 1의 기대를 고침 | 90aee8d |
+| 3 | 수정 | 고침. 이 보고서의 시험 결과·게이트 칸을 채웠다 | 이 커밋 |
+| 4 | 제안 | 받아들임. `Cmd`·`Shift`를 쥔 두 번째 누름은 넣기·빼기·넓히기(결정 3절 6 보완). 관찰 시험을 `cmd_double_click_toggles_twice`로 | f5b20bb |
+| 5 | 제안 | 받아들임. 기준 없는 빈 곳 `Shift+누름`은 보통 빈 곳 누름(결정 3절 4 보완). 관찰 시험을 `shift_press_on_empty_without_base_is_a_plain_empty_press`로 | f5b20bb |
