@@ -557,6 +557,19 @@ impl ArrangementState {
         inner.clamp_rows();
     }
 
+    /// 스크롤 자리(왼쪽 끝 틱, 위쪽 끝 행). 마우스 누름이 뷰포트를 움직이지 않게 되돌릴 때 쓴다(S4-T4a 리뷰 2 지적 1).
+    pub(crate) fn scroll_position(&self) -> (f64, f32) {
+        let inner = self.inner.borrow();
+        (inner.first_tick, inner.first_row)
+    }
+
+    pub(crate) fn set_scroll_position(&self, (first_tick, first_row): (f64, f32)) {
+        let mut inner = self.inner.borrow_mut();
+        inner.first_tick = first_tick;
+        inner.first_row = first_row;
+        inner.clamp_rows();
+    }
+
     /// 진행 중 마우스 조작을 버린다(모드·뷰 전환, S4-T4a). 그 뒤 끌기·뗌은 아무 일도 하지 않는다.
     pub fn drop_gesture(&self) {
         self.inner.borrow_mut().gesture = None;

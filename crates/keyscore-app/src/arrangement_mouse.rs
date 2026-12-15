@@ -104,6 +104,9 @@ impl ProjectWindow {
             cx.notify();
             return;
         };
+        // 누름은 뷰포트를 움직이지 않는다: 누른 자리는 보이고 있고, 커서 따라가기가 스크롤하면 포인터 아래 내용이
+        // 바뀌어 더블클릭의 두 번째 누름이 다른 곳에 떨어진다(S4-T4a 리뷰 2 지적 1, 마우스 줌과 같은 태도)
+        let scroll = self.arrangement.scroll_position();
         self.arrangement_move_to_cell(cell, cx);
         let Some(track) = self.current_track() else {
             return;
@@ -131,6 +134,7 @@ impl ProjectWindow {
                 self.put_cursor(start, cx);
             }
         }
+        self.arrangement.set_scroll_position(scroll);
         // `Cmd`·`Shift`를 쥔 빠른 두 번째 누름은 넣기·빼기·넓히기다(S4-T4a 리뷰 1 제안 4)
         if press.click_count == 2 && !mods.platform && !mods.shift {
             match hit {
