@@ -108,3 +108,7 @@
 리뷰 3 대응 뒤: review_s4_t4a_r3 10/10, r2 11/11, r1 13/13, arrangement_mouse_select 17/17, arrangement_mouse_pure 6/6, arrangement 23/23, arrangement_clip_keys 14/14, arrangement_vim 17/17, mouse_select 26/26, track_management 14/14. clippy·fmt 통과.
 
 재리뷰가 3회에 닿아 결정 요청 `docs/decisions/2026-12-15-s4-t4a-review-limit.md`를 썼다.
+
+## 리뷰 4(좁은 확인, 결정 `2026-12-15-s4-t4a-review-limit.md` A) 대응
+
+판정 「병합 가능」. 제안 1(`arrangement_view_changed` 주석이 새 호출 경로를 적지 않음)은 받아들여 주석을 고쳤다. review_s4_t4a_r4 8/8.
