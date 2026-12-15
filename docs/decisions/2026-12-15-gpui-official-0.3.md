@@ -1,7 +1,7 @@
 # 결정 요청: 공식 GPUI 저장소(zed-industries/gpui) 0.3으로 옮기기
 
 - 날짜: 2026-12-15
-- 상태: 이전 방향은 결정됨(2026-12-15, YoungTaek). 아래 「남은 결정」 두 건은 결정 대기
+- 상태: 결정됨(2026-12-15, YoungTaek). 이전 방향, 남은 결정 1은 B, 남은 결정 2는 A
 - 관련: REQ 1절(GPUI), 8.4(라이선스·NOTICE), 9.1(UI 프레임워크 표), 9.4(컴포넌트), 12절(확인 필요 항목), 참고 문헌, `plan/00-conventions.md` 툴체인 절, `deny.toml`, 결정 `2026-10-16-gpui-kit-licenses-and-advisories.md`
 - 관련 Task: `maint/gpui-kit-1.0`(계획 `docs/reports/maint/gpui-kit-1.0/plan.md`)
 
@@ -41,6 +41,8 @@ gpui-kit을 `=1.0.0`으로 올려 공식 GPUI 0.3.0을 쓴다. import 경로(`gp
 - B. `deny.toml`의 crate별 예외(`[[licenses.exceptions]]`)로 `xxhash-rust`만 허용한다. 다른 BSL crate는 계속 `cargo deny`가 잡는다.
 - C. 받지 않는다. gpui-kit 1.0을 쓸 수 없으므로 이전을 미룬다.
 
+결정: B(2026-12-15, YoungTaek). `deny.toml` `[[licenses.exceptions]]`에 `xxhash-rust`만 연다.
+
 권고: B. MPL-2.0 때와 같은 「좁게 열기」 방침이다(결정 `2026-10-11-license-allowlist.md`). REQ 8.4의 허용 목록 문구에는 「crate별 예외: xxhash-rust(BSL-1.0)」를 덧붙이는 안을 제안한다.
 
 ## 남은 결정 2: Ely GPUI Components
@@ -49,6 +51,8 @@ REQ 9.4·참고 문헌은 Ely를 「gpui-kit과 같은 `gpui-pre` 스냅샷이�
 
 - A. Ely를 「디자인 참고(팔레트·대비)」로만 남기고 의존 후보에서 뺀다.
 - B. Ely가 공식 GPUI로 옮길 때까지 보충 컴포넌트가 필요하면 gpui-kit 컴포넌트로 대신한다(A와 같되 REQ에 그 방침을 적는다).
+
+결정: A(2026-12-15, YoungTaek).
 
 권고: A. `NOTICE`의 Ely 항목은 코드에 들지 않으므로 이 Task에서 뺀다.
 
