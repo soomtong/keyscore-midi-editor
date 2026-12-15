@@ -1,5 +1,14 @@
 # HANDOFF: KeyScore S4-T3 병합 — 다음은 S4-T4 클립 뷰에서의 마우스
 
+
+## 끼어든 정비: 공식 GPUI 0.3 이전(2026-12-15, 진행 중)
+
+- 브랜치 `maint/gpui-kit-1.0`. 계획 `docs/reports/maint/gpui-kit-1.0/plan.md`, 결정 `docs/decisions/2026-12-15-gpui-official-0.3.md`.
+- 끝난 것: gpui-kit `=1.0.0`(공식 `gpui`·`gpui_platform` 0.3.0), Element·Keystroke·KeyBinding API 기계적 수정, 규약·CLAUDE.md의 GPUI 기준 문서 교체.
+- 남은 것: 창 열기 비동기화(`open_project_window`·`open_path`가 `Task`, 계획의 「흐름별 설계」), 시험 약 395곳 도우미 치환, 시험 컴파일 오류 7개, `deny.toml` 권고 무시 5건 삭제, `NOTICE` 갱신, 벤치·release 프레임 예산 재측정, 보고·적대적 리뷰.
+- 막힌 것: 결정 대기 두 건(BSL-1.0, Ely). BSL-1.0이 정해지기 전에는 `cargo deny`가 실패해 병합하지 않는다.
+- S4-T4는 이 정비 병합 뒤에 시작한다.
+
 ## 목표
 
 `plan/` 계획(README → 00-conventions → 01-protocol → 02-spikes → stages)에 따라 KeyScore(Rust + GPUI, macOS 키보드 중심 MIDI 시퀀서)를 단계별로 구현한다. Task마다 「계획 → 테스트 먼저(실패 확인) → 구현 → 자동 게이트 → 보고 → 새 에이전트의 적대적 리뷰 → 수정 → `--no-ff` 병합」 루프를 돈다. 규칙은 `CLAUDE.md`와 `plan/01-protocol.md`가 기준이다.
