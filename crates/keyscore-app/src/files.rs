@@ -238,14 +238,9 @@ impl Reservation {
     }
 }
 
-/// `path`를 여는 중으로 예약한다(자동 저장 복구). 정체는 지금 잡는다.
-pub(crate) fn reserve(path: PathBuf, cx: &mut App) -> Reservation {
-    let file_id = FileId::of(&path);
-    reserve_with_id(path, file_id, cx)
-}
-
-/// `path`를 `file_id`(읽은 때의 정체)와 함께 여는 중으로 예약한다. 죽은 예약이 남긴 항목은 여기서 치운다.
-fn reserve_with_id(path: PathBuf, file_id: Option<FileId>, cx: &mut App) -> Reservation {
+/// `path`를 `file_id`(읽은 때·요청한 때의 정체)와 함께 여는 중으로 예약한다(파일 열기, 자동 저장 복구). 죽은
+/// 예약이 남긴 항목은 여기서 치운다.
+pub(crate) fn reserve_with_id(path: PathBuf, file_id: Option<FileId>, cx: &mut App) -> Reservation {
     let (sender, receiver) = oneshot::channel::<()>();
     let alive = std::rc::Rc::new(());
     PendingOpens::prune(cx);

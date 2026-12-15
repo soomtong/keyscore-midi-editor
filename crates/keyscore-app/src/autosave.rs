@@ -618,6 +618,8 @@ struct Restoring {
     key: String,
     read_only: Option<ReadOnly>,
     path: Option<PathBuf>,
+    /// 경로를 예약한 때의 원래 파일 정체.
+    file_id: Option<crate::files::FileId>,
     original_path: Option<PathBuf>,
     pid: Option<u32>,
     claim: fs::File,
@@ -651,13 +653,17 @@ fn recover(good: Vec<Recoverable>, host: &Entity<ProjectWindow>, cx: &mut App) {
             .path
             .clone()
             .filter(|p| !crate::files::is_open_anywhere(p, cx));
-        let reservation = path.clone().map(|p| crate::files::reserve(p, cx));
+        let file_id = path.as_deref().and_then(crate::files::FileId::of);
+        let reservation = path
+            .clone()
+            .map(|p| crate::files::reserve_with_id(p, file_id, cx));
         let opening = crate::open_project_window(item.project, cx);
         requests.push(Restoring {
             opening,
             key: item.key,
             read_only: item.read_only,
             path,
+            file_id,
             original_path: item.path,
             pid: item.pid,
             claim,
@@ -673,6 +679,7 @@ fn recover(good: Vec<Recoverable>, host: &Entity<ProjectWindow>, cx: &mut App) {
                 key,
                 read_only,
                 path,
+                file_id,
                 original_path,
                 pid,
                 claim,
@@ -686,8 +693,9 @@ fn recover(good: Vec<Recoverable>, host: &Entity<ProjectWindow>, cx: &mut App) {
             cx.update(|cx| {
                 let dir = autosave_dir(cx);
                 view.update(cx, |w, cx| {
-                    w.document()
-                        .update(cx, |d, _| d.mark_recovered(path.clone(), read_only));
+                    w.document().update(cx, |d, _| {
+                        d.mark_recovered(path.clone(), file_id, read_only);
+                    });
                     // 저장본을 이 세션 것으로 가져온다(다시 복구 대상이 되지 않게). 다시 쓰기 전에 내용 파일을
                     // 잠가, 쓰기가 실패해도 다른 실행이 가져가지 않게 한다.
                     w.autosave.key.clone_from(&key);
