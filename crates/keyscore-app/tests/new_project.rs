@@ -302,3 +302,34 @@ fn segment_click_outside_normal_matches_menu(cx: &mut TestAppContext) {
     click(cx, h_seg, other);
     assert_eq!((mode_of(cx, &v_seg), view_of(cx, &v_seg)), menu_result);
 }
+
+/// 입력란에 치던 글은 세그먼트를 누를 때도 다른 패널 버튼(`track-add`)을 누를 때와 같게 다뤄진다(리뷰 1 제안 4).
+#[gpui_kit::test]
+fn segment_click_treats_typed_name_like_other_panel_buttons(cx: &mut TestAppContext) {
+    start(cx, "seg-typed");
+    let lead_name = |cx: &mut TestAppContext, view: &Entity<ProjectWindow>| {
+        doc(cx, view).tracks()[0].name().to_owned()
+    };
+    let mut names = Vec::new();
+    for target in [ARRANGEMENT, "track-add"] {
+        let (handle, view) = open_plain(cx);
+        click(cx, handle, "inspector-name");
+        cx.simulate_input(handle, "x");
+        cx.run_until_parked();
+        render(cx, handle);
+        click(cx, handle, target);
+        names.push(lead_name(cx, &view));
+        // 누른 뒤의 `v`는 주 뷰로 간다(입력란에 글자로 들어가지 않는다).
+        let before = view_of(cx, &view);
+        press(cx, handle, "v");
+        assert_ne!(
+            view_of(cx, &view),
+            before,
+            "{target}: `v`가 주 뷰로 가지 않았다"
+        );
+    }
+    assert_eq!(
+        names[0], names[1],
+        "세그먼트와 다른 버튼의 입력 처리가 다르다"
+    );
+}

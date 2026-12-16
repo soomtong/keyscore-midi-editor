@@ -1345,6 +1345,10 @@ impl ProjectWindow {
                     .ghost()
                     .selected(current == target)
                     .on_click(cx.listener(move |this, _, window, cx| {
+                        // 입력란에 포커스가 있을 때의 왼쪽 누름은 `focus_document_on_press`가 포커스를 그대로
+                        // 두고 버튼에 맡긴다. 다른 패널 버튼처럼 여기서 문서로 돌려야 다음 키가 주 뷰로 간다
+                        // (리뷰 1 지적 1). 이미 그 뷰여도 돌린다.
+                        this.focus_document(window, cx);
                         if this.mode.view() != target {
                             window.dispatch_action(Box::new(view::Toggle), cx);
                         }
