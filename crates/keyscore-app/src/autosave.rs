@@ -194,7 +194,7 @@ pub fn offer_recovery(cx: &mut App) {
         return;
     }
     // 띄울 창이 없으면 빈 창을 열고, 열린 뒤 그 창에 묻는다(GPUI 0.3은 창을 다음 틱에 연다).
-    let opening = crate::open_project_window(Project::new(), cx);
+    let opening = crate::open_new_project_window(cx);
     cx.spawn(async move |cx| {
         if let Ok((_, host)) = opening.await {
             cx.update(|cx| ask_recovery(good, corrupt, host, cx));

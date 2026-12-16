@@ -3,11 +3,12 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
 use gpui_kit::component::status_bar::StatusBar;
 use gpui_kit::component::{
-    ActiveTheme as _, ResizablePanelEvent, ResizableState, h_resizable, resizable_panel,
-    v_resizable,
+    ActiveTheme as _, ResizablePanelEvent, ResizableState, Selectable as _, Sizable as _,
+    h_resizable, resizable_panel, v_resizable,
 };
 use gpui_kit::{
     Action, Anchor, AnyElement, App, AppContext as _, Bounds, Context, DismissEvent, Div, Entity,
@@ -93,6 +94,8 @@ pub struct ProjectWindow {
     /// 처음 그릴 때 요청한 너비로 채우고, 조절을 저장할 때마다 그 조절 뒤 너비로 옮긴다. 조절 사건에서 이 값과
     /// 다른 패널만 사람이 끈 패널로 본다. `None`이면 상태를 새로 만들어 아직 그리지 않았다.
     baseline: Option<(f32, f32)>,
+    /// 마지막으로 그린 세그먼트 버튼의 선택 모양(피아노롤, 배치 뷰). 시험이 그려진 모양을 본다.
+    view_segment: (bool, bool),
     /// 창 크기 바뀜 구독(패널 크기 상태를 새로 만든다).
     _window_resized: Subscription,
     /// 키 입력 관찰(되돌리기 묶음 끊기, S3-T2).
@@ -213,6 +216,7 @@ impl ProjectWindow {
             _document_changed: document_changed,
             _released: released,
             baseline: None,
+            view_segment: (false, false),
             _window_resized: window_resized,
             _keystrokes: keystrokes,
             _pitch_keys: pitch_keys,
@@ -295,6 +299,12 @@ impl ProjectWindow {
     #[must_use]
     pub fn window_handle(&self) -> gpui_kit::AnyWindowHandle {
         self.handle
+    }
+
+    /// 시험용: 세그먼트 버튼의 선택 모양(피아노롤, 배치 뷰).
+    #[must_use]
+    pub fn view_segment_selected(&self) -> (bool, bool) {
+        self.view_segment
     }
 
     /// 모드 FSM의 현재 상태.
@@ -1320,6 +1330,66 @@ impl ProjectWindow {
         }
     }
 
+    /// 주 뷰 위의 세그먼트 버튼(REQ 7.6 「피아노롤 ↔ 배치 뷰: 메인 영역 상단의 세그먼트 버튼」). 누르면 메뉴
+    /// 보기 > 배치 뷰·`v`와 같은 `view::Toggle`을 낸다. 이미 그 뷰면 내지 않는다. Normal 밖에서의 결과도 모드
+    /// FSM이 메뉴와 같게 정한다(결정 `2026-12-16-s4-t5-new-project-and-clipboard.md` 3절).
+    fn render_view_segment(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
+        let current = self.mode.view();
+        self.view_segment = (current == View::PianoRoll, current == View::Arrangement);
+        let button =
+            |id: &'static str, label: &'static str, target: View, cx: &mut Context<Self>| {
+                Button::new(id)
+                    .label(label)
+                    .small()
+                    .ghost()
+                    .selected(current == target)
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        // 입력란에 포커스가 있을 때의 왼쪽 누름은 `focus_document_on_press`가 포커스를 그대로
+                        // 두고 버튼에 맡긴다. 다른 패널 버튼처럼 여기서 문서로 돌려야 다음 키가 주 뷰로 간다
+                        // (리뷰 1 지적 1). 이미 그 뷰여도 돌린다.
+                        this.focus_document(window, cx);
+                        if this.mode.view() != target {
+                            window.dispatch_action(Box::new(view::Toggle), cx);
+                        }
+                    }))
+            };
+        div()
+            .id("view-segment")
+            .flex_none()
+            .flex()
+            .flex_row()
+            .gap_1()
+            .px_2()
+            .py_1()
+            .border_b_1()
+            .border_color(cx.theme().border)
+            .child(button(
+                "view-segment-pianoroll",
+                "피아노롤",
+                View::PianoRoll,
+                cx,
+            ))
+            .child(button(
+                "view-segment-arrangement",
+                "배치 뷰",
+                View::Arrangement,
+                cx,
+            ))
+    }
+
+    /// 주 뷰 위에 세그먼트 버튼을 단다. 버튼은 모드 키 컨텍스트 겹 바깥에 둔다(3절 3). 누름은 `content`의
+    /// 처리기가 포커스를 문서로 돌려 준다.
+    fn with_view_segment(&mut self, main_view: AnyElement, cx: &mut Context<Self>) -> AnyElement {
+        let segment = self.render_view_segment(cx).into_any_element();
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(segment)
+            .child(div().flex_1().min_h_0().child(main_view))
+            .into_any_element()
+    }
+
     /// 자리표시자 영역. 내용은 S2-T5 이후 채운다.
     fn region(id: &'static str, label: &'static str, cx: &App) -> impl IntoElement {
         div()
@@ -1366,6 +1436,7 @@ impl Render for ProjectWindow {
         };
         self.release_stale_prefix(window, cx);
         let main_view = self.wrap_in_contexts(main_view, window);
+        let main_view = self.with_view_segment(main_view, cx);
         let top = div()
             .id("top")
             .on_any_mouse_down(Self::focus_document_on_press(cx))

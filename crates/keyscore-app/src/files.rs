@@ -855,7 +855,7 @@ fn settle_opened(
         });
     match host {
         Some(host) => Settled::Host(host),
-        None => Settled::NeedWindow(crate::open_project_window(Project::new(), cx)),
+        None => Settled::NeedWindow(crate::open_new_project_window(cx)),
     }
 }
 
