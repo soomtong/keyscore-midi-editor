@@ -1,9 +1,9 @@
-use crate::{Key, MeterMap, ModelError, TempoMap, Track, TrackId};
+use crate::{Channel, Key, MeterMap, ModelError, TempoMap, Track, TrackColor, TrackId};
 
 /// 곡 하나(REQ SEQ-1): 템포 맵 + 박자표 맵 + 트랙 목록, 그리고 전역 조성.
 ///
-/// 새 프로젝트는 120 BPM, 4/4, 조성 없음이다(REQ 2 「새 프로젝트 기본값」의 모델 부분.
-/// 기본 트랙 2개는 앱이 만든다).
+/// `new`는 120 BPM, 4/4, 조성 없음의 빈 프로젝트다(가져오기·읽기의 시작). 트랙 둘까지 갖춘 REQ 2
+/// 「새 프로젝트 기본값」은 [`Project::starter`].
 ///
 /// 트랙 수에 제한을 두지 않는다(SEQ-1, 실용 상한 64는 UI의 몫).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -22,6 +22,18 @@ impl Project {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// 새 프로젝트 기본값(REQ 2 「새 프로젝트 기본값」): Lead 채널 1, Drums 채널 10, 120 BPM, 4/4, 조성 없음,
+    /// 클립 없음. 색은 트랙 추가와 같은 팔레트 차례다(결정 `2026-12-16-s4-t5-new-project-and-clipboard.md` 2절).
+    #[must_use]
+    pub fn starter() -> Self {
+        let mut project = Self::new();
+        project.tracks = vec![
+            Track::new("Lead", Channel::ONE, TrackColor::FIRST),
+            Track::new("Drums", Channel::DRUMS, TrackColor::SECOND),
+        ];
+        project
     }
 
     pub(crate) fn extra(&self) -> &serde_json::Map<String, serde_json::Value> {
@@ -181,5 +193,46 @@ mod tests {
         assert_eq!(meters, vec![(Tick::ZERO, TimeSignature::COMMON)]);
         assert_eq!(p.key(), Key::None);
         assert_eq!(p.tracks(), []);
+    }
+
+    #[test]
+    fn starter_has_lead_and_drums_tracks() {
+        let p = Project::starter();
+        let tracks = p.tracks();
+        assert_eq!(tracks.len(), 2);
+        assert_eq!(tracks[0].name(), "Lead");
+        assert_eq!(tracks[0].channel(), crate::Channel::new(1).unwrap());
+        assert_eq!(tracks[0].color(), crate::TrackColor::new(0).unwrap());
+        assert_eq!(tracks[1].name(), "Drums");
+        assert_eq!(tracks[1].channel(), crate::Channel::DRUMS);
+        assert_eq!(tracks[1].color(), crate::TrackColor::new(1).unwrap());
+        for t in tracks {
+            assert_eq!(t.port(), &crate::OutputPort::Virtual);
+            assert_eq!(t.clips().count(), 0);
+        }
+        assert_ne!(tracks[0].id(), tracks[1].id());
+        // 부를 때마다 새 트랙 id다(두 창의 트랙이 같은 id를 쓰지 않는다).
+        assert_ne!(Project::starter().tracks()[0].id(), tracks[0].id());
+    }
+
+    #[test]
+    fn starter_has_default_tempo_meter_and_no_key() {
+        let p = Project::starter();
+        let tempos: Vec<_> = p.tempo_map().changes().collect();
+        assert_eq!(tempos, vec![(Tick::ZERO, Tempo::DEFAULT)]);
+        let meters: Vec<_> = p.meter_map().changes().collect();
+        assert_eq!(meters, vec![(Tick::ZERO, TimeSignature::COMMON)]);
+        assert_eq!(p.key(), Key::None);
+    }
+
+    #[test]
+    fn starter_round_trips_through_ksq() {
+        let p = Project::starter();
+        let text = crate::ksq::to_string(&p);
+        let (back, warnings) = crate::ksq::from_str(&text).unwrap();
+        assert!(warnings.is_empty(), "{warnings:?}");
+        // 트랙 id는 파일에 쓰지 않는다(읽을 때 새로 받는다). 다시 쓴 글로 견준다.
+        assert_eq!(crate::ksq::to_string(&back), text);
+        assert_eq!(back.tracks().len(), 2);
     }
 }

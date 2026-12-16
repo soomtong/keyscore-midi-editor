@@ -7,6 +7,8 @@ pub struct Channel(u8);
 impl Channel {
     /// GM 퍼커션 채널. 이 채널의 트랙은 드럼 트랙이다(REQ 5.13, SEQ-7).
     pub const DRUMS: Channel = Channel(10);
+    /// 채널 1(새 프로젝트의 Lead).
+    pub(crate) const ONE: Channel = Channel(1);
 
     /// # Errors
     ///
@@ -36,6 +38,9 @@ pub struct TrackColor(u8);
 
 impl TrackColor {
     pub const PALETTE_LEN: u8 = 12;
+    /// 팔레트 첫째·둘째 색(새 프로젝트의 두 트랙).
+    pub(crate) const FIRST: TrackColor = TrackColor(0);
+    pub(crate) const SECOND: TrackColor = TrackColor(1);
 
     /// # Errors
     ///
