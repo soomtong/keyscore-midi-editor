@@ -437,30 +437,59 @@ impl ProjectWindow {
         true
     }
 
-    /// `targets`의 사본을 클립 클립보드에 둔다(트랙 간격은 가장 위 트랙 기준, 5절 4).
+    /// `targets`의 사본을 클립 클립보드에 두고 시스템 클립보드에 SMF·텍스트를 올린다(트랙 간격은 가장 위 트랙
+    /// 기준, 5절 4. 시스템 클립보드는 결정 `2026-12-16-s4-t5-new-project-and-clipboard.md` 4절 1).
     pub(crate) fn copy_clip_refs(&mut self, targets: &[ClipRef], cx: &mut Context<Self>) {
-        let mut copies: Vec<(usize, keyscore_core::Clip)> = {
+        let (mut copies, text, midi) = {
             let project = self.project_snapshot(cx);
-            targets
+            let mut found: Vec<(usize, &keyscore_core::Track, &keyscore_core::Clip)> = targets
                 .iter()
                 .filter_map(|&(t, c)| {
-                    Some((project.track_index(t)?, project.track(t)?.clip(c)?.clone()))
+                    let track = project.track(t)?;
+                    Some((project.track_index(t)?, track, track.clip(c)?))
                 })
-                .collect()
+                .collect();
+            found.sort_by_key(|(i, _, c)| (*i, c.start()));
+            let export: Vec<_> = found.iter().map(|&(_, t, c)| (t, c)).collect();
+            let (text, midi) = clipboard::export_clips(project, &export);
+            let copies: Vec<(usize, keyscore_core::Clip)> =
+                found.into_iter().map(|(i, _, c)| (i, c.clone())).collect();
+            (copies, text, midi)
         };
         let top = copies.iter().map(|(i, _)| *i).min().unwrap_or(0);
         for (i, _) in &mut copies {
             *i -= top;
         }
-        copies.sort_by_key(|(i, c)| (*i, c.start()));
         let count = copies.len();
-        clipboard::store_clips(cx, copies);
-        self.say(format!("클립 {count}개를 복사했다"), cx);
+        clipboard::store_clips(cx, copies, text.as_deref(), midi.as_deref());
+        // 다른 앱에 건넬 형식이 빠졌으면 알린다(노트 복사와 같다). 앱 안 붙여넣기는 구조를 쓴다.
+        let missing: Vec<&str> = [(text.is_none(), "텍스트"), (midi.is_none(), "SMF")]
+            .into_iter()
+            .filter_map(|(gone, name)| gone.then_some(name))
+            .collect();
+        if missing.is_empty() {
+            self.say(format!("클립 {count}개를 복사했다"), cx);
+        } else {
+            self.say(
+                format!(
+                    "클립 {count}개를 복사했다(다른 앱용 {}를 만들지 못했다)",
+                    missing.join("·")
+                ),
+                cx,
+            );
+        }
     }
 
-    /// 붙여넣기: 가장 이른 시작을 커서 틱에, 가장 위 트랙을 현재 트랙에(5절 4). 겹치면 뒤로 민다(4절 4).
+    /// 붙여넣기: 가장 이른 시작을 커서 틱에(다른 앱 내용은 그 틱 0을), 가장 위 트랙을 현재 트랙에(5절 4). 겹치면
+    /// 뒤로 민다(4절 4).
     fn clip_paste(&mut self, cx: &mut Context<Self>) {
-        let copies = clipboard::clip_contents(cx);
+        let copies = match clipboard::clip_paste_contents(cx) {
+            Ok(copies) => copies,
+            Err(why) => {
+                self.say(format!("붙여넣기: {why}"), cx);
+                return;
+            }
+        };
         if copies.is_empty() {
             self.say(
                 "붙여넣기: 클립 클립보드가 비어 있다(배치 뷰에서 클립을 복사한다)",
@@ -472,12 +501,8 @@ impl ProjectWindow {
             self.say("붙여넣기: 트랙이 없다", cx);
             return;
         };
+        // 내용의 원점(틱 0)을 커서 틱에 맞춘다(`clip_paste_contents`).
         let cursor = self.pianoroll.cursor().tick.get();
-        let first = copies
-            .iter()
-            .map(|(_, c)| c.start().get())
-            .min()
-            .unwrap_or(0);
         let items: Result<Vec<_>, String> = {
             let project = self.project_snapshot(cx);
             copies
@@ -487,7 +512,9 @@ impl ProjectWindow {
                         .tracks()
                         .get(base + row)
                         .ok_or_else(|| "아래에 트랙이 모자란다".to_owned())?;
-                    let start = (c.start().get() - first)
+                    let start = c
+                        .start()
+                        .get()
                         .checked_add(cursor)
                         .ok_or_else(|| "곡 끝을 넘는다".to_owned())?;
                     let copy = c.relocated(Tick::new(start)).map_err(|e| e.to_string())?;
