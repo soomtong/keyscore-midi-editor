@@ -200,10 +200,9 @@ impl ProjectWindow {
         // 클릭은 키 입력이 아니므로 되돌리기 묶음을 여기서 끊는다(5.7 「다른 키가 끼면」)
         self.seal_history(cx);
         self.clear_operator(cx);
-        // 칸을 누르면 비주얼이 끝난다(S4-T2 결정 6절 6)
-        if self.arrangement.visual().is_some() {
-            self.end_arrangement_visual(cx);
-        }
+        // 칸을 누르면 비주얼이 끝난다(S4-T2 결정 6절 6). 고른 클립은 남긴다: `v`로 고른 뒤 마우스로 끌 수 있어야 하고
+        // (REQ 7.4), 피아노롤도 누름이 비주얼만 끝낸다(S4-T4b 리뷰 1 지적 1). 빈 곳을 누르면 뗄 때 선택이 빈다.
+        self.settle_arrangement_visual(cx);
     }
 
     /// 칸을 눌렀을 때: 그 행의 트랙을 현재 트랙으로, 커서 틱을 그 칸으로(S4-T1, MS-5).
