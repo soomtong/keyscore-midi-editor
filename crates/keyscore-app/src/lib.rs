@@ -81,7 +81,7 @@ pub fn init(cx: &mut App, settings_path: PathBuf) {
     autosave::init(cx);
     theme::apply(AppSettings::get(cx).theme, cx);
     cx.on_action(|_: &New, cx| {
-        open_project_window(Project::new(), cx).detach();
+        open_new_project_window(cx).detach();
     });
     // 프로젝트 창은 자기 처리기(`ProjectWindow::window_close`)가 저장 확인을 거쳐 닫는다. 이것은 그 밖의 창
     // (설정 창)이다.
@@ -216,6 +216,12 @@ pub fn fail_next_window_opens(cx: &mut App, count: usize) {
 /// 보장되지 않으므로(시험 플랫폼에서는 창이 열렸다) 결과가 필요 없으면 `detach`한다.
 pub type OpenWindowTask = Task<Result<(AnyWindowHandle, Entity<ProjectWindow>), OpenError>>;
 
+/// 「제목 없음」 새 창을 새 프로젝트 기본값(REQ 2, [`Project::starter`])으로 연다. `Cmd+N`, 앱 시작의 첫 창,
+/// 시트를 띄우려고 여는 빈 창이 쓴다(결정 `2026-12-16-s4-t5-new-project-and-clipboard.md` 2절 3).
+pub fn open_new_project_window(cx: &mut App) -> OpenWindowTask {
+    open_project_window(Project::starter(), cx)
+}
+
 /// 프로젝트 하나로 새 창을 연다. 창은 돌려준 작업이 끝날 때 생긴다.
 ///
 /// 작업의 오류는 [`OpenError`].
@@ -268,7 +274,7 @@ pub fn run() {
             }
             // 포트 소멸·복귀 감시(OUT-3). 엔진이 없으면 아무 일도 하지 않는다.
             ports::start_monitor(cx);
-            let first = open_project_window(Project::new(), cx);
+            let first = open_new_project_window(cx);
             cx.activate(true);
             // 끝난 세션의 자동 저장본이 있으면 첫 창에서 복구를 묻는다(IO-5, 8.4). 창은 다음 틱에 생기므로 그
             // 창이 열린 뒤 묻는다. 그래야 시트가 첫 창에 뜨고 빈 창을 하나 더 열지 않는다.

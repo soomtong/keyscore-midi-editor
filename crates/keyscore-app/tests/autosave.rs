@@ -727,3 +727,32 @@ fn closed_view_kept_alive_does_not_autosave_again(cx: &mut TestAppContext) {
         left.first().map(|p| meta_of(p))
     );
 }
+
+// ---------- S4-T5a 새 프로젝트 기본값 ----------
+
+/// 창이 하나도 없을 때 복구 시트를 띄우려고 여는 빈 창도 새 프로젝트 기본값이다(결정
+/// `2026-12-16-s4-t5-new-project-and-clipboard.md` 2절 3).
+#[gpui_kit::test]
+fn recovery_without_window_opens_starter_window(cx: &mut TestAppContext) {
+    start(cx, "starter-host");
+    let auto = autosave_dir(cx);
+    plant_dead(&auto, "song", &ksq::to_string(&sample()), None, None);
+    assert_eq!(windows(cx).len(), 0);
+    cx.update(autosave::offer_recovery);
+    cx.run_until_parked();
+    assert!(cx.has_pending_prompt(), "복구 시트가 없다");
+    let all = windows(cx);
+    assert_eq!(all.len(), 1);
+    let names: Vec<String> = cx.read(|cx| {
+        all[0]
+            .read(cx)
+            .document()
+            .read(cx)
+            .project()
+            .tracks()
+            .iter()
+            .map(|t| t.name().to_owned())
+            .collect()
+    });
+    assert_eq!(names, ["Lead", "Drums"]);
+}
