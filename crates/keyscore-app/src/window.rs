@@ -1330,7 +1330,6 @@ impl ProjectWindow {
         }
     }
 
-    /// 자리표시자 영역. 내용은 S2-T5 이후 채운다.
     /// 주 뷰 위의 세그먼트 버튼(REQ 7.6 「피아노롤 ↔ 배치 뷰: 메인 영역 상단의 세그먼트 버튼」). 누르면 메뉴
     /// 보기 > 배치 뷰·`v`와 같은 `view::Toggle`을 낸다. 이미 그 뷰면 내지 않는다. Normal 밖에서의 결과도 모드
     /// FSM이 메뉴와 같게 정한다(결정 `2026-12-16-s4-t5-new-project-and-clipboard.md` 3절).
@@ -1391,6 +1390,7 @@ impl ProjectWindow {
             .into_any_element()
     }
 
+    /// 자리표시자 영역. 내용은 S2-T5 이후 채운다.
     fn region(id: &'static str, label: &'static str, cx: &App) -> impl IntoElement {
         div()
             .id(id)
