@@ -252,6 +252,10 @@ impl Element for ArrangementElement {
         );
         // 러버밴드는 장면 입력이 아니라 진행 중 조작에서 온다(S4-T4a)
         scene.band = inner.gesture.as_ref().and_then(|g| g.band_rect(&viewport));
+        match inner.gesture.as_ref() {
+            Some(g) => g.ghost_rects(&viewport, &mut scene.drag),
+            None => scene.drag.clear(),
+        }
         window.insert_hitbox(bounds, HitboxBehavior::Normal)
     }
 
@@ -338,7 +342,8 @@ impl ArrangementElement {
                 self.paint_labels(block, block_bounds, window, cx);
             }
         }
-        if let Some(ghost) = scene.ghost {
+        // Step 고스트와 드래그 고스트(S4-T4b)는 같은 점선 블록이다
+        for ghost in scene.ghost.iter().chain(&scene.drag) {
             let color = if ghost.blocked {
                 palette.ghost_blocked
             } else {
