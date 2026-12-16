@@ -63,3 +63,14 @@ keyscore-core starter: 3 통과, keyscore-app new_project: 11 통과, autosave �
 - 새 창 기본 트랙은 편집이 아니라 문서 생성 때의 내용이다. 「손대지 않은 창」 판정(`is_pristine`)과 열기 대체, 닫기 시트 없음이 그대로인지 본다.
 - 버튼 누름이 포커스를 주 뷰에 남기는지(`segment_click_keeps_keys_on_main_view`), Step에서의 결과가 메뉴와 같은지 본다.
 - `Project::new()`로 여는 길(SMF 가져오기 새 창, 시험)은 그대로 빈 프로젝트다.
+
+## 리뷰 1 대응
+
+| # | 심각도 | 대응 | 커밋 |
+| --- | --- | --- | --- |
+| 1 | 차단 | 고침. 세그먼트 버튼의 `on_click`이 먼저 `focus_document`를 부른다(이미 그 뷰여도). 인스펙터·트랙 목록 버튼과 같은 방식이다. 리뷰어 시험 `review_s4_t5a_r1` 실패 3이 통과로 바뀌었다(7/7). | 0650d14 |
+| 2 | 수정 | 고침. 리뷰어 시험 셋이 입력란 포커스 경로를 덮는다. 고침을 빼면 새 시험 `segment_click_treats_typed_name_like_other_panel_buttons`가 실패한다. | 0650d14 |
+| 3 | 제안 | 받아들임. `region`의 문서 주석을 제자리로 돌렸다. | 42d5363 |
+| 4 | 제안 | 받아들임. `segment_click_treats_typed_name_like_other_panel_buttons`: 이름 입력란에 친 글은 세그먼트를 누를 때와 `track-add`를 누를 때 같은 결과이고, 누른 뒤의 `v`는 주 뷰로 간다. | 0650d14 |
+
+수정 뒤 `new_project` 12/12, `review_s4_t5a_r1` 7/7, clippy·fmt 통과.
