@@ -1,4 +1,4 @@
-# HANDOFF: KeyScore S4-T4a 병합 — 다음은 S4-T4b 클립 드래그 이동·조절
+# HANDOFF: KeyScore S4-T4 병합 — 다음은 S4-T5 새 프로젝트 기본값·최근 파일·창 간 클립보드
 
 
 ## 끼어든 정비: 공식 GPUI 0.3 이전(2026-12-15, 병합)
@@ -7,7 +7,7 @@
 - gpui-kit `=1.0.0`(공식 `gpui`·`gpui_platform` 0.3.0, 문서 https://gpui.rs/docs/). 창 열기는 비동기다. `open_project_window`·`files::open_path`가 `Task`를 돌려주고, 시험은 `tests/support`의 `OpenNow::open_now`로 연다. 같은 파일 두 창 금지는 `files.rs`의 `PendingOpens`(Rc/Weak 생존, 요청 때의 `FileId`)가 지킨다.
 - 전체 시험 3115 통과, 실패 22는 모두 CoreMIDI `-304`(따로 돌리면 통과). `deny.toml`의 권고 무시는 모두 지웠다.
 - REQ 문구 제안(1절, 9.1, 9.4, 12절, 8.4, 참고문헌)은 결정 문서의 표에 있다. REQ는 사람이 고친다.
-- 다음은 S4-T4.
+- 다음은 S4-T5.
 
 ## 목표
 
@@ -139,7 +139,8 @@
 - [x] S4-T2d 배치 뷰 vim 클립 단위 병합(b5ddcf3, 리뷰 3회: 1·2회차 「수정 후 재리뷰」 → 3회차 「병합 가능」, `docs/reports/s4-t2d/`). 결정 `2026-12-11-s4-t2-clip-operations.md` 6절(에이전트 해석): 트랙 = 글의 줄. 오퍼레이터 + 모션은 현재 트랙에서 시간 구간과 겹치는 클립, `a c` 커서 클립, `i b` 커서 마디, `i n` 없음, `j` `k`는 대기 취소, `v` 줄 단위·`V` 트랙 전체·`Ctrl+v` 직사각형, `.`은 배치 뷰 Normal의 `d` `c`만, vim 배치 뷰 `w` `b` `e` 클립 이동·`H` `L` `<` `>` 클립 끝 트림. 순수 계산 `src/arrangement/vim.rs`, 창 `src/arrangement_vim.rs`. 키 컨텍스트 경로 상수는 `static`(붙든 경로를 `ptr::eq`로 견주므로 `const`면 주소가 갈라진다). 전체 시험 3072 통과·10 실패(MIDI `-304`, 따로 통과)
 - [x] S4-T3 트랙 관리와 `Tab` 트랙 이동 병합(3bd6e39, 리뷰 2회: 1회차 「수정 후 재리뷰」(새 클립으로 들어온 노트를 기억하지 않음) → 2회차 「병합 가능」, `docs/reports/s4-t3/`). 새 트랙 자동 채널이 드럼 10을 건너뜀(15채널이 차면 채널 1 + 포트 권고). `Tab`/`Shift+Tab`/vim `(` `)`는 커서 틱 유지, 음높이를 목적지 트랙의 마지막 편집 음(없으면 C4)으로 옮기고 뷰포트를 맞춤. 기억은 `ProjectDocument::last_edited_pitch`(저장 안 함, undo 무관). 나머지 트랙 Action은 S2-T5b에 있던 것을 시험으로 고정(`tests/track_management.rs`). 전체 시험(de780d3) 3065 통과·14 실패(MIDI `-304`·시간 시험, 따로 통과)
 - [x] S4-T4a 배치 뷰 마우스 선택 병합(9a0b754, 리뷰 3회 모두 「수정 후 재리뷰」 → 결정 `2026-12-15-s4-t4a-review-limit.md` A(사람 승인)의 좁은 확인 1회 「병합 가능」, `docs/reports/s4-t4a/`). 결정 `docs/decisions/2026-12-15-s4-t4-clip-mouse.md`(S4-T4 전체, 에이전트 해석, 1절에서 T4a·T4b로 나눔). 순수 계산 `src/arrangement/mouse.rs`, 창 처리기 `src/arrangement_mouse.rs`. 클릭·`Cmd`·같은 트랙 `Shift`, 트랙×시간 러버밴드(누른 점은 내용 위치, 문서 판이 바뀌면 취소), 더블클릭(클립 열기·마디 빈 클립), 누름은 뷰포트를 움직이지 않음. 전체 시험(609991f) 3143 통과·16 실패(MIDI `-304`, 따로 통과)
-- [ ] 다음: S4-T4b 드래그 이동·조절(결정 `2026-12-15-s4-t4-clip-mouse.md` 5절). 본체 이동은 붙여넣기 밀기 규칙을 쓰되 클립 id를 유지해야 한다: 대상끼리·이웃과 자리가 엇갈려 `MoveClip` 차례만으로는 중간 상태가 겹칠 수 있으니 core에 계획 함수(예: `arrange::plan_drag`)와 필요하면 여러 클립을 한 번에 옮기는 편집을 둔다. 고스트는 `Gesture`에 `Move` 변형을 더해 피아노롤 `pianoroll_mouse.rs`의 `Drag`·`plan_move`와 같은 구조로. 지금 `Gesture::Clip`은 끌어도 아무 일이 없다
+- [x] S4-T4b 클립 드래그 이동·끝 조절·`Alt` 복제 병합(9f7e02b, 리뷰 2회: 1회차 「수정 후 재리뷰」(차단: 칸 누름이 비주얼 선택을 비움 → 비주얼만 끝냄) → 2회차 「병합 가능」, `docs/reports/s4-t4b/`). core: 공개 편집 `Edit::MoveClips`(여러 클립 id 유지 원자적 이동), `arrange::plan_drag_move/copy/trim`. app: `arrangement/mouse.rs`(`clip_drag_shift`, `ghost_blocks`, `Gesture::Move`), `arrangement_mouse.rs`. 전체 시험(61c842d) 3217 통과·19 실패(MIDI 바이너리 4개, 따로 통과)
+- [ ] 사람 확인(S4-T4b): 결정 `2026-12-15-s4-t4-clip-mouse.md` 5절의 에이전트 해석. 특히 5절 7: 여러 트랙 대상을 함께 끌 때 기준 자리가 하나라(키 붙여넣기와 같은 규칙), 겹치지 않아도 대상이 끈 자리보다 더 가거나 다른 트랙의 대상 밖 클립이 밀릴 수 있다(리뷰 1 지적 2 반론, 리뷰 2 제안 1). 끝 조절 같은 양(MS-2), `Alt` 복제 뒤 커서는 누른 칸, 칸 누름은 비주얼을 끝내되 선택을 남김(2절 3)
 - [ ] 사람 확인(S4-T4a): 결정 `2026-12-15-s4-t4-clip-mouse.md` 2–3절의 에이전트 해석(여러 트랙 클립 선택, 트랙 아래 빈 자리 러버밴드, 더블클릭 빈 곳 클립을 빈 구간으로 줄임, 수식키 두 번째 누름은 넣기·빼기, 누름은 스크롤하지 않음). 실제 창의 감각
 - [ ] 사람 확인(S4-T3): 결정 `2026-12-11-s4-t3-track-management.md`의 에이전트 해석(10 건너뛰기 뒤 16번째 트랙은 채널 1, 마지막 편집 음은 저장하지 않음·`Tab` 계열에만, 클립 없는 목적지에서 뷰 유지, 트랙 복제 안 만듦, 여러 클립 복제 때 `ClipId` 순 마지막, 텍스트 가져오기도 기억을 바꿈)
 - [ ] 사람 확인(S4-T2d): 결정 6절 해석, 특히 「트랙 = 줄」 비주얼(피아노롤의 읽기 순서와 다름)과 `d j` 없음, 마지막 클립에서 `d w`는 대상 없음
@@ -208,7 +209,7 @@ REQ 문구: 사람이 에이전트에게 수정을 허락한 범위(결정 문�
 
 ## 다음 에이전트에게
 
-1. 다음은 S4-T4b 클립 드래그 이동·조절(결정 `2026-12-15-s4-t4-clip-mouse.md` 5절, 위 「남은 작업」의 다음 줄). 게이트는 S3-T6과 같은 기준(상대 위치 유지, 드래그 한 번 = undo 하나, `Esc` 취소). 그다음 S4-T5, S4 출구. 이 세션은 사람 Mac(macOS 27.0.1, Rust 1.100.1)에서 돌았고 앱 빌드·시험·벤치·`cargo deny`가 다 된다. 리뷰어 지시에 `CARGO_TARGET_DIR=target/review`와 「MIDI·재생 시험과 전체 시험을 돌리지 않음」을 넣는다. 전체 시험은 백그라운드 `--no-fail-fast`(약 20–35분). CoreMIDI `-304` 실패는 실패 바이너리를 따로 다시 돌려 확인한다. 벤치는 직전 부하에 따라 10% 넘게 흔들리므로(S4-T2a 보고서) 실패하면 조용한 상태에서 한 번 더 잰다. 디스크 2026-12-11 기준 199 GiB.
+1. 다음은 S4-T5 새 프로젝트 기본값·최근 파일·창 간 클립보드(단계 파일 S4-T5). 그다음 S4 출구. 이 세션은 사람 Mac(macOS 27.0.1, Rust 1.100.1)에서 돌았고 앱 빌드·시험·벤치·`cargo deny`가 다 된다. 리뷰어 지시에 「기본 target 디렉터리만 쓰고 새 CARGO_TARGET_DIR를 만들지 않음」과 「MIDI·재생 시험과 전체 시험을 돌리지 않음」을 넣는다. 전체 시험은 백그라운드 `--no-fail-fast`(약 20–35분). CoreMIDI `-304` 실패는 실패 바이너리를 따로 다시 돌려 확인한다. 벤치는 직전 부하에 따라 10% 넘게 흔들리므로(S4-T2a 보고서) 실패하면 조용한 상태에서 한 번 더 잰다. 디스크: 2026-12-16에 가득 찼다(target 디렉터리가 테스트 바이너리마다 GPUI를 링크해 크다). 이번 세션의 캐시 `target/alt`·`target/review`를 지웠고 여유 약 52 GiB, `target/debug`는 140 GiB다. 별도 CARGO_TARGET_DIR를 쓰지 않는다.
 2. S2 출구는 서명됐다. 보고서 「사람이 확인할 항목」 가운데 「추후 점검」 항목(메뉴 키 등가물, 팔레트 첫 Esc, 크래시 복구, 가져오기·내보내기, 포트 매핑 시트, 핫플러그·서버 재시작, IME, 타이밍 시험)은 사람이 나중에 보며 S3을 막지 않는다. 사람이 결함을 알리면 Task 브랜치로 고친다.
 3. Task 루프: 브랜치 `s3/t<번호>-<slug>` → `docs/reports/s3-t<번호>/plan.md` → 테스트 먼저(뼈대 `todo!()`로 실패 확인) → 구현 → 게이트 전부(커밋 전에) → `report.md` → 새 에이전트로 적대적 리뷰(`general-purpose`, 구현 맥락 없이, 양식 `plan/templates/adversarial-review.md`, 산출물만 남기고 커밋 금지, 기존 `.proptest-regressions` 삭제 금지) → 지적마다 커밋 하나 → 재리뷰(최대 3회) → `git merge --no-ff`.
 4. 자동 게이트: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `cargo deny check`, `scripts/check-deps.sh`, `scripts/check-deps.test.sh`, `scripts/bench-check.test.sh`. `core`·`text`에 외부 의존을 더하면 `scripts/check-deps.sh`의 허용 목록도 고친다.
