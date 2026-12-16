@@ -73,9 +73,9 @@ arrangement 23, arrangement_clip_keys 14, arrangement_vim 17, mouse_select 26, m
 
 - [x] fmt
 - [x] clippy -D warnings
-- [ ] test: (채움)
+- [x] test: `cargo test --workspace --no-fail-fast`(61c842d) 3217 통과, 19 실패. 실패는 모두 MIDI·재생 바이너리(mouse_drag_preview, port_mapping, transport_bar, keyscore-midi os_ports)이고, 로그에 CoreMIDI `-304`가 9번 나온다. 따로 돌리면 1/1, 20/20, 6/6, 6/6 통과한다. os_ports는 첫 단독 실행에서 6개 모두 실패하고 두 번째에 통과했다(알려진 환경 문제, 이 브랜치는 `keyscore-midi`를 건드리지 않는다).
 - [x] deny
-- [ ] 단계별 추가 게이트: check-deps ok, check-deps.test(채움), bench-check.test 8/8. 벤치는 다시 재지 않았다: 장면 빌드는 그대로이고 드래그 고스트는 끄는 동안에만 생긴다.
+- [ ] 단계별 추가 게이트: check-deps ok, check-deps.test 16/16, bench-check.test 8/8. 벤치는 다시 재지 않았다: 장면 빌드는 그대로이고 드래그 고스트는 끄는 동안에만 생긴다.
 
 ## 알려진 한계
 
