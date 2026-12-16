@@ -5,7 +5,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use crate::{Clip, ClipId, Document, Edit, MeterMap, ModelError, Project, Tick, Track, TrackId};
+use crate::{
+    Clip, ClipId, ClipMove, Document, Edit, MeterMap, ModelError, Project, Tick, Track, TrackId,
+};
 
 /// 대상 클립(트랙, 클립).
 pub type ClipRef = (TrackId, ClipId);
@@ -431,6 +433,248 @@ pub fn plan_place(
         clip: Box::new(c),
     }));
     Ok((checked(project, edits)?, placements))
+}
+
+/// 클립 드래그 본체 이동의 계획(S4-T4b).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DragPlan {
+    /// 적용할 편집(하나의 [`Edit::MoveClips`]).
+    pub edits: Vec<Edit>,
+    /// 옮긴 대상의 새 자리(트랙, id), 대상 순서대로.
+    pub moved: Vec<ClipRef>,
+    /// 출력(채널·포트)이 달라지는 (출발, 도착) 쌍(경고용).
+    pub changes: Vec<TrackChange>,
+}
+
+/// 클립 드래그 본체 이동(결정 `2026-12-15-s4-t4-clip-mouse.md` 5절 7).
+///
+/// # Errors
+///
+/// 대상이 잘못되면 그 오류, 0 앞이면 [`ArrangeError::BeforeStart`], 트랙 범위 밖이면 [`ArrangeError::NoTrack`].
+pub fn plan_drag_move(
+    project: &Project,
+    targets: &[ClipRef],
+    dt: i64,
+    dtrack: i64,
+) -> Result<DragPlan, ArrangeError> {
+    let clips = lookup(project, targets)?;
+    let shifted = shifted(project, &clips, dt, dtrack)?;
+    let moving: HashSet<ClipId> = targets.iter().map(|r| r.1).collect();
+    let mut dests: Vec<&Track> = Vec::new();
+    for (to, _) in &shifted {
+        let t = project.track(*to).ok_or(ModelError::UnknownTrack)?;
+        if !dests.iter().any(|d| d.id() == t.id()) {
+            dests.push(t);
+        }
+    }
+    // 대상 밖 클립만 본다(대상은 자기 옛 자리를 막지 않는다, 5절 7)
+    let others = |t: &'_ Track, from: u64| -> Vec<(ClipId, Tick, u64)> {
+        t.clips_ending_after(from)
+            .filter(|(id, _)| !moving.contains(id))
+            .map(|(id, c)| (id, c.start(), c.end()))
+            .collect()
+    };
+    let first = shifted
+        .iter()
+        .map(|(_, s)| s.get())
+        .min()
+        .ok_or(ArrangeError::NoClips)?;
+    let anchor = straddle_free(&dests, first, |t, at| {
+        others(t, at)
+            .first()
+            .filter(|(_, s, _)| s.get() < at)
+            .map(|(_, _, e)| *e)
+    });
+    let shift = anchor - first;
+    let mut moves = Vec::with_capacity(clips.len());
+    let mut refs = Vec::with_capacity(clips.len());
+    let mut changes: Vec<TrackChange> = Vec::new();
+    for (((from, id), clip), (to, start)) in clips.iter().zip(&shifted) {
+        let start = start.checked_add(shift)?;
+        // 숨김 꼬리까지 u64 안인지(적용 검사와 같은 오류를 계획에서 낸다)
+        start.checked_add(clip.extent())?;
+        moves.push(ClipMove {
+            from: *from,
+            id: *id,
+            to: *to,
+            start,
+        });
+        refs.push((*to, *id));
+        let change = TrackChange {
+            from: *from,
+            to: *to,
+        };
+        let (a, b) = (
+            project.track(*from).ok_or(ModelError::UnknownTrack)?,
+            project.track(*to).ok_or(ModelError::UnknownTrack)?,
+        );
+        if output_differs(a, b) && !changes.contains(&change) {
+            changes.push(change);
+        }
+    }
+    for t in &dests {
+        let latest_end = moves
+            .iter()
+            .zip(&clips)
+            .filter(|(m, _)| m.to == t.id())
+            .map(|(m, (_, c))| m.start.get().saturating_add(c.length()))
+            .max()
+            .unwrap_or(anchor);
+        let later: Vec<(ClipId, Tick, u64)> = others(t, anchor)
+            .into_iter()
+            .filter(|(_, s, _)| s.get() >= anchor)
+            .collect();
+        let Some(first_later) = later.first().map(|(_, s, _)| s.get()) else {
+            continue;
+        };
+        if latest_end <= first_later {
+            continue;
+        }
+        let push = latest_end - first_later;
+        for (id, s, _) in later {
+            moves.push(ClipMove {
+                from: t.id(),
+                id,
+                to: t.id(),
+                start: s.checked_add(push)?,
+            });
+        }
+    }
+    let edits = checked(project, vec![Edit::MoveClips { moves }])?;
+    Ok(DragPlan {
+        edits,
+        moved: refs,
+        changes,
+    })
+}
+
+/// 대상마다 (목적지 트랙, 시작 + `dt`). 0 앞이면 [`ArrangeError::BeforeStart`], 트랙 범위 밖이면
+/// [`ArrangeError::NoTrack`].
+fn shifted(
+    project: &Project,
+    clips: &[(ClipRef, &Clip)],
+    dt: i64,
+    dtrack: i64,
+) -> Result<Vec<(TrackId, Tick)>, ArrangeError> {
+    let tracks = project.tracks();
+    clips
+        .iter()
+        .map(|((track, _), clip)| {
+            let index = project
+                .track_index(*track)
+                .ok_or(ModelError::UnknownTrack)?;
+            let to = i64::try_from(index)
+                .ok()
+                .and_then(|i| i.checked_add(dtrack))
+                .and_then(|i| usize::try_from(i).ok())
+                .filter(|i| *i < tracks.len())
+                .ok_or(ArrangeError::NoTrack)?;
+            let start = i128::from(clip.start().get()) + i128::from(dt);
+            if start < 0 {
+                return Err(ArrangeError::BeforeStart);
+            }
+            let start = u64::try_from(start).map_err(|_| ModelError::TickOverflow)?;
+            Ok((tracks[to].id(), Tick::new(start)))
+        })
+        .collect()
+}
+
+/// 기준 자리 `from`이 어느 목적지 트랙에서 클립 한가운데이면 그 클립 끝으로 옮긴다(다시 걸리지 않을 때까지,
+/// 결정 4절 4). `straddled(트랙, 자리)`는 그 자리를 품은(시작 < 자리 < 끝) 클립의 끝이다. 옮길 때마다 기준이
+/// 늘어나고 클립 수는 유한하므로 끝난다.
+fn straddle_free(
+    dests: &[&Track],
+    from: u64,
+    straddled: impl Fn(&Track, u64) -> Option<u64>,
+) -> u64 {
+    let mut anchor = from;
+    while let Some(end) = dests.iter().filter_map(|t| straddled(t, anchor)).max() {
+        anchor = end;
+    }
+    anchor
+}
+
+/// 클립 드래그 `Alt` 복제의 계획(S4-T4b).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CopyPlan {
+    pub edits: Vec<Edit>,
+    /// 사본이 놓인 자리, 대상 순서대로.
+    pub placed: Vec<Placement>,
+    /// 출력(채널·포트)이 다른 트랙에 놓는 (출발, 도착) 쌍(경고용).
+    pub changes: Vec<TrackChange>,
+}
+
+/// 클립 드래그 `Alt` 복제(5절 9).
+///
+/// # Errors
+///
+/// [`plan_drag_move`]와 같다.
+pub fn plan_drag_copy(
+    project: &Project,
+    targets: &[ClipRef],
+    dt: i64,
+    dtrack: i64,
+) -> Result<CopyPlan, ArrangeError> {
+    let clips = lookup(project, targets)?;
+    let shifted = shifted(project, &clips, dt, dtrack)?;
+    let mut changes: Vec<TrackChange> = Vec::new();
+    let mut items = Vec::with_capacity(clips.len());
+    for (((from, _), clip), (to, start)) in clips.iter().zip(shifted) {
+        let change = TrackChange { from: *from, to };
+        let (a, b) = (
+            project.track(*from).ok_or(ModelError::UnknownTrack)?,
+            project.track(to).ok_or(ModelError::UnknownTrack)?,
+        );
+        if output_differs(a, b) && !changes.contains(&change) {
+            changes.push(change);
+        }
+        // 숨긴 노트까지 독립 사본이다(붙여넣기와 같다)
+        items.push((to, clip.relocated(start)?));
+    }
+    let (edits, placed) = plan_place(project, items)?;
+    Ok(CopyPlan {
+        edits,
+        placed,
+        changes,
+    })
+}
+
+/// 클립 드래그 끝(시작) 조절(5절 8).
+///
+/// # Errors
+///
+/// 0 앞이면 [`ArrangeError::BeforeStart`], 겹치면 `Model(ClipOverlap)`.
+pub fn plan_drag_trim(
+    project: &Project,
+    targets: &[ClipRef],
+    delta: i64,
+    start_side: bool,
+) -> Result<Vec<Edit>, ArrangeError> {
+    let mut edits = Vec::new();
+    for ((track, id), clip) in lookup(project, targets)? {
+        let (start, end) = (i128::from(clip.start().get()), i128::from(clip.end()));
+        let (new_start, new_end) = if start_side {
+            (start + i128::from(delta), end)
+        } else {
+            (start, end + i128::from(delta))
+        };
+        if new_start < 0 {
+            return Err(ArrangeError::BeforeStart);
+        }
+        // 1틱 미만이 되는 대상은 그대로 둔다(피아노롤 6절 7과 같다)
+        if new_end <= new_start || (new_start, new_end) == (start, end) {
+            continue;
+        }
+        let start = u64::try_from(new_start).map_err(|_| ModelError::TickOverflow)?;
+        let length = u64::try_from(new_end - new_start).map_err(|_| ModelError::TickOverflow)?;
+        edits.push(Edit::SetClipBounds {
+            track,
+            id,
+            start: Tick::new(start),
+            length,
+        });
+    }
+    checked(project, edits)
 }
 
 /// 복제 간격(결정 `2026-10-26-duplicate-offset-grid.md` B, 배치 뷰의 한 스텝 = `start`가 든 마디). 폭
