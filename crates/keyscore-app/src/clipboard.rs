@@ -396,8 +396,11 @@ fn clips_by_row(project: &Project) -> Vec<(usize, Clip)> {
         .collect()
 }
 
-/// 배치 뷰 붙여넣기 내용: (첫 트랙에서 센 행, 절대 시작의 클립). 시스템 클립보드가 우리가 쓴 그대로면 클립
-/// 클립보드(비면 빈 목록), 다른 앱이 바꿨으면 그 SMF, 없으면 텍스트를 클립으로 읽는다(4절 2·3).
+/// 배치 뷰 붙여넣기 내용: (첫 트랙에서 센 행, 틱 0을 원점으로 한 시작의 클립). 붙이는 쪽은 원점을 커서 틱에
+/// 맞춘다. 시스템 클립보드가 우리가 쓴 그대로면 클립 클립보드(가장 이른 시작이 0이 되게 옮김, 비면 빈 목록),
+/// 다른 앱이 바꿨으면 그 SMF, 없으면 텍스트를 클립으로 읽는다. 다른 앱 내용은 그 틱 0이 원점이다. 우리가 내보낸
+/// 내용은 가장 이른 시작을 틱 0에 두므로, 첫 마디가 빈 클립도 다른 프로세스를 거쳐 같은 자리에 붙는다(4절 2·3,
+/// 리뷰 1 지적 2).
 ///
 /// # Errors
 ///
@@ -405,7 +408,21 @@ fn clips_by_row(project: &Project) -> Vec<(usize, Clip)> {
 pub fn clip_paste_contents(cx: &App) -> Result<Vec<(usize, Clip)>, String> {
     let board = pasteboard(cx);
     if is_ours(cx, &board) {
-        return Ok(clip_contents(cx));
+        let clips = clip_contents(cx);
+        let first = clips
+            .iter()
+            .map(|(_, c)| c.start())
+            .min()
+            .unwrap_or(Tick::ZERO);
+        // 앞으로만 옮기므로 실패하지 않는다. 실패하면 붙일 수 없는 내용으로 알린다.
+        return clips
+            .into_iter()
+            .map(|(row, c)| {
+                let start = Tick::new(c.start().get() - first.get());
+                c.relocated(start).map(|c| (row, c))
+            })
+            .collect::<Result<_, _>>()
+            .map_err(|e| e.to_string());
     }
     let project = if let Some(midi) = board.dataForType(&NSString::from_str(MIDI_TYPE)) {
         smf_project(&midi.to_vec())?

@@ -480,7 +480,8 @@ impl ProjectWindow {
         }
     }
 
-    /// 붙여넣기: 가장 이른 시작을 커서 틱에, 가장 위 트랙을 현재 트랙에(5절 4). 겹치면 뒤로 민다(4절 4).
+    /// 붙여넣기: 가장 이른 시작을 커서 틱에(다른 앱 내용은 그 틱 0을), 가장 위 트랙을 현재 트랙에(5절 4). 겹치면
+    /// 뒤로 민다(4절 4).
     fn clip_paste(&mut self, cx: &mut Context<Self>) {
         let copies = match clipboard::clip_paste_contents(cx) {
             Ok(copies) => copies,
@@ -500,12 +501,8 @@ impl ProjectWindow {
             self.say("붙여넣기: 트랙이 없다", cx);
             return;
         };
+        // 내용의 원점(틱 0)을 커서 틱에 맞춘다(`clip_paste_contents`).
         let cursor = self.pianoroll.cursor().tick.get();
-        let first = copies
-            .iter()
-            .map(|(_, c)| c.start().get())
-            .min()
-            .unwrap_or(0);
         let items: Result<Vec<_>, String> = {
             let project = self.project_snapshot(cx);
             copies
@@ -515,7 +512,9 @@ impl ProjectWindow {
                         .tracks()
                         .get(base + row)
                         .ok_or_else(|| "아래에 트랙이 모자란다".to_owned())?;
-                    let start = (c.start().get() - first)
+                    let start = c
+                        .start()
+                        .get()
                         .checked_add(cursor)
                         .ok_or_else(|| "곡 끝을 넘는다".to_owned())?;
                     let copy = c.relocated(Tick::new(start)).map_err(|e| e.to_string())?;
