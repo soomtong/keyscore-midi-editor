@@ -99,3 +99,7 @@ arrangement 23, arrangement_clip_keys 14, arrangement_vim 17, mouse_select 26, m
 | 3 | 수정 | 보완. 앱 UI 시험의 실패를 사후에 확인했다. 드래그 시작(`Gesture::Move` 만들기)만 끈 코드로 `arrangement_mouse_drag`를 돌리면 15개 가운데 13개가 실패한다. 통과한 둘(`small_drag_snaps_back_and_does_not_edit`, `drag_after_cmd_toggle_out_does_nothing`)은 「편집 없음」을 확인하는 시험이라 그 결과가 맞다. 코드는 되돌렸다. 순서 위반 자체는 사실이라 기록으로 남긴다. | — |
 | 4 | 제안 | 받지 않음. 빈 `MoveClips`는 다른 무변화 편집(같은 이름으로 `SetClipName` 등)처럼 적용되고, 계획 함수와 앱은 빈 묶음을 만들지 않는다(앱은 Δ 0이면 편집하지 않는다). | — |
 | 5 | 제안 | 받아들임. 결정 5절 11에 「`Alt` 복제면 커서·현재 트랙은 누른 칸」을 적었다(지금 동작). | (이 커밋) |
+
+## 리뷰 2 대응
+
+판정 「병합 가능」. 제안 1(공통 기준 자리가 대상을 끈 자리보다 더 보낼 수 있음)은 결정 5절 7에 예를 적고 HANDOFF 사람 확인 항목에 올렸다. 제안 2(`plan_drag_move`는 Δ 0이어도 계획한다)는 문서 주석에 적었다. review_s4_t4b_r2 app 17/17, core 3/3.
