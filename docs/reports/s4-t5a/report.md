@@ -74,3 +74,7 @@ keyscore-core starter: 3 통과, keyscore-app new_project: 11 통과, autosave �
 | 4 | 제안 | 받아들임. `segment_click_treats_typed_name_like_other_panel_buttons`: 이름 입력란에 친 글은 세그먼트를 누를 때와 `track-add`를 누를 때 같은 결과이고, 누른 뒤의 `v`는 주 뷰로 간다. | 0650d14 |
 
 수정 뒤 `new_project` 12/12, `review_s4_t5a_r1` 7/7, clippy·fmt 통과.
+
+## 리뷰 2 대응
+
+판정 「병합 가능」. 제안 2(리뷰 시험을 PR에 넣기)는 받아들여 `review_s4_t5a_r2.rs`(8/8)를 커밋했다. 제안 1(비활성 창의 패널 버튼 누름은 치던 값이 화면에 남는다, 이 Task 전부터 모든 패널 버튼이 같음)은 범위 밖이라 HANDOFF의 후속 항목에 올린다. 실제 앱에서 재현되면 별도 Task로 연다.
