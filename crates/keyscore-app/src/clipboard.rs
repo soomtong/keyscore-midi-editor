@@ -367,7 +367,15 @@ fn export_clip_project(source: &Project, copies: &[(&Track, &Clip)]) -> Option<P
         let mut visible =
             Clip::new(Tick::new(clip.start().get() - first.get()), clip.length()).ok()?;
         for n in clip.notes() {
-            visible.insert_note(n.clone()).ok()?;
+            // 클립 끝에 걸친 노트(분할·트림의 숨김 꼬리)는 클립 끝에서 자른다. SMF 내보내기(IO-2)와 같은 규칙이고,
+            // 들리는 만큼만 건넨다(리뷰 1 지적 1).
+            let n = if n.end() > clip.length() {
+                let length = u32::try_from(clip.length() - n.start().get()).ok()?;
+                n.with_length(length).ok()?
+            } else {
+                n.clone()
+            };
+            visible.insert_note(n).ok()?;
         }
         tracks[index].1.insert_clip(visible).ok()?;
     }
