@@ -182,7 +182,7 @@
 - [ ] 사람의 수동 확인 대기: Surge XT 수신(SP-3), 실제 키보드·IME(SP-1), 120 Hz 디스플레이(SP-2)
 
 결정 대기(`rg -l "상태: 결정 대기" docs/decisions/`):
-- `2026-10-26-duplicate-offset-grid.md` — 복제·반복 간격 격자 정렬(추천 B). 결정 나면 그때의 S3 Task에서 반영
+- (결정됨) `2026-10-26-duplicate-offset-grid.md` — B로 결정(2026-12-11), S4-T2b·T2c에서 반영
 - `2026-10-11-ai-model-defaults.md` — S7 전
 - `2026-10-12-quantize-grid-lengths.md` — S5 전
 
