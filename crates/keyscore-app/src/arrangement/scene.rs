@@ -62,6 +62,8 @@ pub struct Scene {
     pub playhead: Option<f32>,
     /// 러버밴드 직사각형(S4-T4a). 장면 입력이 아니라 진행 중 마우스 조작에서 오므로 `build` 뒤 `Element`가 채운다.
     pub band: Option<Rect>,
+    /// 클립 드래그 고스트(S4-T4b). 러버밴드와 같이 `build` 뒤 `Element`가 채운다.
+    pub drag: Vec<Ghost>,
 }
 
 /// 장면 입력.

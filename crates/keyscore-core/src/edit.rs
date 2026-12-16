@@ -96,6 +96,12 @@ pub enum Edit {
         to: TrackId,
         start: Tick,
     },
+    /// 여러 클립을 id 그대로 한 번에 옮긴다(S4-T4b 클립 드래그). 모든 이동을 함께 검사하므로 대상끼리·이웃과
+    /// 자리가 엇갈려도 차례가 문제 되지 않는다. 하나라도 안 되면(없는 클립, 같은 클립 두 번, 겹침, 넘침) 아무것도
+    /// 바꾸지 않는다. 빈 묶음은 아무것도 하지 않는다.
+    MoveClips {
+        moves: Vec<ClipMove>,
+    },
     SetClipName {
         track: TrackId,
         id: ClipId,
@@ -147,6 +153,15 @@ pub enum Edit {
         signature: Option<TimeSignature>,
     },
     SetKey(Key),
+}
+
+/// [`Edit::MoveClips`]의 이동 하나: 트랙 `from`의 클립 `id`를 트랙 `to`의 `start`로.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClipMove {
+    pub from: TrackId,
+    pub id: ClipId,
+    pub to: TrackId,
+    pub start: Tick,
 }
 
 /// 히스토리가 적용·보관하는 연산. 공개 [`Edit`]에 역편집 전용 연산을 더한 것이다.
@@ -232,6 +247,10 @@ pub(crate) enum Op {
         id: ClipId,
         to: TrackId,
         start: Tick,
+    },
+    /// 역은 모든 이동을 거꾸로 한 같은 연산이다.
+    MoveClips {
+        moves: Vec<ClipMove>,
     },
     UnsplitClip {
         track: TrackId,
@@ -358,6 +377,7 @@ impl From<Edit> for Op {
                 to,
                 start,
             },
+            Edit::MoveClips { moves } => Op::MoveClips { moves },
             Edit::SetClipName { track, id, name } => Op::SetClipName { track, id, name },
             Edit::SetClipColor { track, id, color } => Op::SetClipColor { track, id, color },
             Edit::InsertNote { track, clip, note } => Op::InsertNote { track, clip, note },
@@ -570,6 +590,7 @@ impl Op {
                 track_mut(project, to)?.insert_clip_with_id(id, moved)?;
                 Ok(inverse)
             }
+            Op::MoveClips { moves } => move_clips(project, &moves),
             Op::UnsplitClip {
                 track,
                 left,
@@ -799,6 +820,7 @@ impl Op {
                     2 * std::mem::size_of::<Note>() + note_heap_bytes(from) + note_heap_bytes(to)
                 })
                 .sum(),
+            Op::MoveClips { moves } => std::mem::size_of_val(moves.as_slice()),
             _ => 0,
         };
         std::mem::size_of::<Op>() + heap
@@ -898,6 +920,53 @@ fn track_bytes(track: &Track) -> usize {
         + map_bytes(track.extra())
         + map_bytes(track.port_extra())
         + track.clips().map(|(_, c)| clip_bytes(c)).sum::<usize>()
+}
+
+/// [`Op::MoveClips`]: 모든 이동을 먼저 검사하고(클립이 있는가, 같은 클립 두 번, 넘침), 옮길 클립을 모두 빼낸 뒤
+/// 새 자리에 넣는다. 넣다가 실패하면(겹침) 넣은 것을 빼고 빼낸 것을 원래 자리에 되돌린다. 되돌린 상태는 원래
+/// 상태와 같아 되돌리기는 실패하지 않는다.
+fn move_clips(project: &mut Project, moves: &[ClipMove]) -> Result<Op, ModelError> {
+    let mut seen = std::collections::HashSet::with_capacity(moves.len());
+    let mut relocated = Vec::with_capacity(moves.len());
+    let mut inverse = Vec::with_capacity(moves.len());
+    for m in moves {
+        if !seen.insert(m.id) {
+            return Err(ModelError::DuplicateClipId);
+        }
+        project.track(m.to).ok_or(ModelError::UnknownTrack)?;
+        let clip = project
+            .track(m.from)
+            .ok_or(ModelError::UnknownTrack)?
+            .clip(m.id)
+            .ok_or(ModelError::UnknownClip)?;
+        relocated.push(clip.relocated(m.start)?);
+        inverse.push(ClipMove {
+            from: m.to,
+            id: m.id,
+            to: m.from,
+            start: clip.start(),
+        });
+    }
+    let mut taken = Vec::with_capacity(moves.len());
+    for m in moves {
+        let clip = track_mut(project, m.from)?
+            .remove_clip(m.id)
+            .ok_or(ModelError::UnknownClip)?;
+        taken.push((m.from, m.id, clip));
+    }
+    for (i, (m, clip)) in moves.iter().zip(relocated).enumerate() {
+        if let Err(e) = track_mut(project, m.to)?.insert_clip_with_id(m.id, clip) {
+            for put in &moves[..i] {
+                track_mut(project, put.to)?.remove_clip(put.id);
+            }
+            for (track, id, clip) in taken {
+                track_mut(project, track)?.insert_clip_with_id(id, clip)?;
+            }
+            return Err(e);
+        }
+    }
+    inverse.reverse();
+    Ok(Op::MoveClips { moves: inverse })
 }
 
 #[cfg(test)]

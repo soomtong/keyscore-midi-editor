@@ -1056,6 +1056,7 @@ impl ProjectWindow {
             .on_modifiers_changed(cx.listener(
                 |this, e: &gpui_kit::ModifiersChangedEvent, _, cx| {
                     this.piano_roll_modifiers(e.modifiers, cx);
+                    this.arrangement_modifiers(e.modifiers, cx);
                 },
             ))
     }

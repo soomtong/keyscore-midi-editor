@@ -585,7 +585,7 @@ impl ProjectWindow {
 }
 
 /// 출력이 달라지는 쌍마다 「채널 n → m」 또는 「포트 a → b」(5절 7). 없으면 `None`.
-fn change_warning(project: &Project, changes: &[TrackChange]) -> Option<String> {
+pub(crate) fn change_warning(project: &Project, changes: &[TrackChange]) -> Option<String> {
     let parts = changes.iter().filter_map(|ch| {
         let from = project.track(ch.from)?;
         let to = project.track(ch.to)?;

@@ -26,7 +26,7 @@ pub mod transform;
 
 pub use clip::{Clip, ClipId};
 pub use document::Document;
-pub use edit::{Edit, TrackProp};
+pub use edit::{ClipMove, Edit, TrackProp};
 pub use error::ModelError;
 pub use history::CoalesceKey;
 pub use key::{Key, PitchClass};
