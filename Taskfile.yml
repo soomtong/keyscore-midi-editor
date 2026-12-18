@@ -1,0 +1,117 @@
+# Taskfile.yml
+#
+# 로컬 개발의 진입점이다. 자주 쓰는 cargo·스크립트 명령에 이름을 붙여 묶는다.
+# 무엇이 있는지는 인자 없이 실행해서 확인한다:
+#
+#   task
+#
+# 처음이라면:  task build  →  task run
+# 병합 전 자동 게이트(CLAUDE.md 「자동 게이트」):  task gates
+# 실제 실행 정의는 cargo와 scripts/에 있다. 여기서는 이름만 묶는다.
+
+version: '3'
+
+tasks:
+  # ---------------------------------------------------------------- help
+
+  default:
+    desc: 태스크 목록을 보여준다 (인자 없이 task 를 실행하면 여기로 온다)
+    silent: true
+    cmds:
+      - task --list --sort none
+
+  # ---------------------------------------------------------------- run
+
+  build:
+    desc: 워크스페이스 전체를 debug 빌드한다
+    cmds:
+      - cargo build --workspace
+
+  run:
+    desc: 앱을 릴리스 빌드로 띄운다 (인자는 `task run -- <인자>`)
+    interactive: true
+    cmds:
+      - cargo run -p keyscore-app --release -- {{.CLI_ARGS}}
+
+  play:
+    desc: .ksq 를 CoreMIDI 로 재생한다 (예 `task play -- assets/fixtures/04-band.ksq --wait 10`)
+    interactive: true
+    cmds:
+      - cargo run -p ksq-play --release -- {{.CLI_ARGS}}
+
+  ksq:
+    desc: ksq-cli 의 ksq 를 실행한다 (예 `task ksq -- fixtures assets/fixtures`)
+    cmds:
+      - cargo run -q -p ksq-cli --bin ksq -- {{.CLI_ARGS}}
+
+  # ---------------------------------------------------------------- gates
+
+  gates:
+    desc: 자동 게이트를 모두 돌린다 (fmt → clippy → test → deny → 의존 방향)
+    cmds:
+      - task: fmt:check
+      - task: clippy
+      - task: test
+      - task: deny
+      - task: deps
+
+  fmt:check:
+    desc: 게이트 1 — cargo fmt 검사
+    cmds:
+      - cargo fmt --all -- --check
+
+  clippy:
+    desc: 게이트 2 — cargo clippy (경고를 오류로)
+    cmds:
+      - cargo clippy --workspace --all-targets -- -D warnings
+
+  test:
+    desc: 게이트 3 — cargo test (특정 crate 는 `task test -- -p keyscore-core`)
+    cmds:
+      - cargo test --workspace {{.CLI_ARGS}}
+
+  deny:
+    desc: 게이트 4 — cargo deny (라이선스·권고)
+    cmds:
+      - cargo deny check
+
+  deps:
+    desc: crate 의존 방향 검사와 그 회귀 테스트 (scripts/check-deps.sh)
+    cmds:
+      - scripts/check-deps.sh
+      - scripts/check-deps.test.sh
+
+  # ---------------------------------------------------------------- checks
+
+  bench:
+    desc: criterion 벤치를 돌려 benches/baseline.json 과 비교한다 (10% 회귀면 실패)
+    cmds:
+      - python3 -I scripts/bench-check.py {{.CLI_ARGS}}
+
+  bench:update:
+    desc: 이 기기에서 벤치 기준값을 다시 잡는다
+    cmds:
+      - python3 -I scripts/bench-check.py --update
+
+  bench:selftest:
+    desc: bench-check 스크립트 회귀 테스트
+    cmds:
+      - scripts/bench-check.test.sh
+
+  soak:
+    desc: keyscore-midi 통합 테스트를 여러 번 돌린다 (예 `task soak -- 20 5`, 회차·쉬는 초)
+    cmds:
+      - scripts/midi-soak.sh {{.CLI_ARGS}}
+
+  # ---------------------------------------------------------------- misc
+
+  fmt:
+    desc: Rust 포맷을 적용한다
+    cmds:
+      - cargo fmt --all
+
+  clean:
+    desc: target/ 빌드 캐시를 지운다
+    prompt: target/ 전체를 지운다. 계속할까?
+    cmds:
+      - cargo clean
